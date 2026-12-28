@@ -10,7 +10,8 @@ python -m unittest discover -s tests
 python scripts/build_site.py
 npm install --no-save --package-lock=false playwright
 node tests/e2e/browser.cjs
-godot --headless --path examples/godot-platformer --quit-after 5
+cargo test --locked
+cargo build --release --locked
 ```
 
-Browser checks require Chrome, Node and access to jsDelivr. They check page loads, filter behavior, rendered canvas and errors. Verify wins and losses manually. For Unity follow [the scene recipe](examples/unity-topdown/README.md). Run [behavior evaluations](tests/evaluations/scenarios.md) separately. Never count an unavailable engine as passing.
+Browser checks require Chrome and Node. Verify filtering, mobile width, logo loading and the absence of retired game links. Run [behavior evaluations](tests/evaluations/scenarios.md) separately. Use the [frame trace guide](docs/performance.md) for the Rust CLI.

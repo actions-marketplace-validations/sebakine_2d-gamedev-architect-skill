@@ -15,5 +15,5 @@ jobs:
       - run: python3 scripts/build_site.py
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist/site
+          path: dist/public
       - uses: actions/deploy-pages@v4

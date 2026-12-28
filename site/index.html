@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GDA · GameDev Architect | 2D game development AI skill</title>
-<meta name="description" content="Plan and test a 2D game with an open-source agent skill for Godot 4, Unity, Phaser and KAPLAY. Explore 23 commands and play two demos.">
+<meta name="description" content="Plan and test a 2D game with an open-source agent skill for Godot 4, Unity, Phaser and KAPLAY. Explore 23 commands and measure frame pacing with Rust.">
 <link rel="icon" href="assets/branding/gda.svg">
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:28px 6%;max-width:1150px;background:#101129;color:#f6f5ff;font:18px/1.6 system-ui}nav,header{display:flex;align-items:center;justify-content:space-between;gap:20px}header{padding:60px 0}h1{font-size:clamp(38px,7vw,84px);letter-spacing:-.055em;line-height:1;margin:18px 0}h2{margin:42px 0 12px}a,b{color:#78ffd4}a{margin-right:16px}button,input,pre{font:inherit;border:1px solid #675caa;border-radius:10px;padding:10px 16px;background:#222443;color:white}button{cursor:pointer}pre{overflow:auto;font:15px/1.6 monospace}small{color:#afa4ff;font-weight:bold;letter-spacing:.14em}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:18px}section a{padding:16px;background:#202141;border-radius:10px;margin:0;text-decoration:none}section a:hover{background:#36325c}img{width:25%}span{display:block;color:white;font-size:15px}footer{margin:48px 0}@media(max-width:620px){header{flex-direction:column-reverse;align-items:start;padding:24px 0}}
 </style></head><body>
-<nav><strong>GDA / 01</strong><div><a href="https://github.com/sebakine/2d-gamedev-architect-skill">GitHub</a><button id="lang">Español</button></div></nav>
+<nav><strong>GDA</strong><div><a href="https://github.com/sebakine/2d-gamedev-architect-skill">GitHub</a><button id="lang">Español</button></div></nav>
 <header><div><small>GODOT 4 · UNITY · PHASER · KAPLAY</small><h1>GameDev<br>Architect</h1>
 <b data-es="Diseña. Construye. Prueba. Publica.">Design. Build. Playtest. Ship.</b>
 <p data-es="Una skill abierta para convertir tu idea en un nivel 2D jugable en dos semanas.">An open-source AI skill to plan a playable 2D level in two weeks.</p>
@@ -17,17 +17,16 @@
 cd 2d-gamedev-architect-skill
 python scripts/install.py --host cursor --root ../game</pre>
 <p data-es="Elige cursor, windsurf, antigravity o generic. Abre el juego y pide al agente que use GDA con /pitch.">Choose cursor, windsurf, antigravity or generic. Open your game and ask the agent to use GDA with /pitch.</p>
-<h2 data-es="Prueba los juegos">Play the samples</h2>
-<a href="examples/phaser-arcade/">Phaser · Catch</a><a href="examples/kaplay-mobile/">KAPLAY · Tap</a>
+<h2 data-es="Analiza el rendimiento con Rust">Check frame pacing with Rust</h2>
+<p data-es="Desde el repositorio, analiza una columna de milisegundos por fotograma. Para 60 FPS, el percentil 95 debe quedar dentro de 16,67 ms.">From a checkout, analyze one column of milliseconds per frame. At 60 FPS, the 95th percentile must fit within 16.67 ms.</p>
+<pre>cargo run --release --locked -- frames frames.csv 60</pre>
+<a href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/performance.md" data-es="Formato CSV y métricas">CSV format and metrics</a>
 <h2 data-es="Explora las 23 rutas">Explore 23 commands</h2>
 <input id="filter" aria-label="Filter / Filtrar" placeholder="/pitch">
 <section id="cards"></section>
 <h2 data-es="¿Cuánto contexto usa?">How much context?</h2>
 <p data-es="694 tokens para el enrutador y 85 para la plantilla de estado con o200k_base. El módulo activo, el índice y el proyecto añaden contexto.">694 router tokens and 85 state template tokens with o200k_base. The route index, active module and project add context.</p>
-<h2 data-es="¿Incluye un motor?">Is an engine included?</h2><p data-es="Usa tu motor habitual. Las demos web cargan sus bibliotecas desde jsDelivr.">Bring your own engine. Web demos load libraries from jsDelivr.</p>
-<h2 id="demo" data-es="Ejemplo de flujo">Workflow example</h2>
-<video controls muted preload="none" style="width:100%" src="assets/workflow.mp4"></video>
-<p data-es="Recoge una batería, planifica nueve horas, prueba el reinicio y verifica la puerta dos veces.">Collect a battery, plan nine hours, prototype the reset and test the gate twice.</p>
+<h2 data-es="¿Incluye un motor?">Is an engine included?</h2><p data-es="GDA trabaja con tu editor y tu motor. Si tu agente no reconoce la skill, indícale el archivo SKILL.md instalado.">Use your preferred editor and engine. If discovery fails, point the agent to the installed SKILL.md file.</p>
 <footer>MIT · sebakine · <a href="https://github.com/sebakine/2d-gamedev-architect-skill/issues">Issues</a></footer>
 <script type="module">
 const routes=await (await fetch('routes.json')).json();

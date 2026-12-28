@@ -20,7 +20,7 @@ def install(root: Path, host: str) -> Path:
         if source.is_dir():
             shutil.copytree(source, dest / item,
                             ignore=shutil.ignore_patterns('__pycache__', 'install.py',
-                                                         'validate_skill.py', 'measure_tokens.py'))
+                                                         'build_site.py', 'validate_skill.py', 'measure_tokens.py'))
         else:
             shutil.copy2(source, dest)
     return dest
