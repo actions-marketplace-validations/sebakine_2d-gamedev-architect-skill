@@ -1,0 +1,16 @@
+Phase=/pitch
+Engine=undecided
+Framework=undecided
+Target=undecided
+Resolution=undecided
+PPU=undecided
+Genre=undecided
+Language=auto
+Sprint=0
+Loop=undecided
+Slice=unplanned
+Contracts=pending
+Locked=none
+Task=discover
+Blocker=none
+Next=confirm player goal and constraints
