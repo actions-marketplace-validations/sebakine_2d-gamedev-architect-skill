@@ -1,0 +1,10 @@
+name: Bug report
+description: Steps, expected outcome, actual outcome and version
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: Steps, expected outcome, actual outcome and version
+      description: Omit secrets and private data.
+    validations:
+      required: true

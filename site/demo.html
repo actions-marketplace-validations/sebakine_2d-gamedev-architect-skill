@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>GDA workflow</title><style>
+body{background:#11132a;color:#fff;font:26px system-ui;margin:6%}header{display:flex;align-items:center;gap:20px;font-weight:bold}img{width:72px}h1{color:#82ffda}p{font-size:32px}progress{width:100%;accent-color:#8c80ff}small{color:#aca3ff}</style>
+<header><img alt="" src="assets/branding/gda.svg">GDA · GameDev Architect</header>
+<h1></h1><p></p><small></small><progress max="4"></progress>
+<script>
+const steps=[
+['01 /pitch','Help a beetle power the gate. Collect a battery and avoid the pit.','docs/GDD.md · One level, one goal'],
+['02 /plan','Two weeks × six hours. Reserve three hours for integration.','docs/ROADMAP.md · 9 hours of tasks'],
+['03 /prototype','Connect input → movement → gate. Reset the battery after a fall.','docs/STATE.md · Task=verify restart'],
+['04 /qa','Run the same room twice. Check the gate opens only with the battery.','docs/QA.md · Record pass, fail or untested']];
+let i=0;
+function show(){
+ const [title,body,evidence]=steps[i];
+ document.querySelector('h1').textContent=title;
+ document.querySelector('p').textContent=body;
+ document.querySelector('small').textContent=evidence;
+ document.querySelector('progress').value=i+1;
+}
+show();setInterval(()=>{if(i<3){i++;show()}},3000);
+</script></html>

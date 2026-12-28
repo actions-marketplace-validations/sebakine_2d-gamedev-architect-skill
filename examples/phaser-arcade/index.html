@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>GDA · Catch</title>
+<style>body{background:#101426;color:white;text-align:center;font:18px system-ui}canvas{max-width:100%}</style>
+<h1>Catch the spark</h1><p>Move with arrows or drag. Catch three. Click to retry.</p>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+<script>
+class Catch extends Phaser.Scene {
+  create(){
+    this.score=0;
+    this.pad=this.add.rectangle(180,370,86,14,0x59efbc);
+    this.spark=this.add.circle(180,20,10,0xffb356);
+    this.keys=this.input.keyboard.createCursorKeys();
+    this.label=this.add.text(12,12,'0 / 3');
+    this.input.on('pointerdown',()=>{if(this.done)this.scene.restart()});
+    this.done=false;
+  }
+  update(time,ms){
+    if(this.done)return;
+    const direction=Number(this.keys.right.isDown)-Number(this.keys.left.isDown);
+    const pointer=this.input.activePointer;
+    this.pad.x=Phaser.Math.Clamp(pointer.isDown?pointer.x:this.pad.x+direction*ms*.36,43,317);
+    this.spark.y+=Math.min(ms,50)*.18;
+    if(this.spark.y<360)return;
+    if(Math.abs(this.pad.x-this.spark.x)>49)this.finish('Miss');
+    else if(++this.score===3)this.finish('Win!');
+    else{
+      this.label.setText(this.score+' / 3');
+      this.spark.setPosition(this.score===1?75:285,20);
+    }
+  }
+  finish(message){this.done=true;this.label.setText(message+' · Click to retry')}
+}
+new Phaser.Game({type:Phaser.CANVAS,width:360,height:400,backgroundColor:'#252950',scene:Catch});
+</script></html>

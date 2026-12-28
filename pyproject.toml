@@ -1,0 +1,8 @@
+[project]
+name = "gda-skill"
+version = "1.0.0rc1"
+requires-python = ">=3.10"
+[project.optional-dependencies]
+test = ["PyYAML>=6.0", "tiktoken>=0.9"]
+[tool.ruff]
+line-length = 100

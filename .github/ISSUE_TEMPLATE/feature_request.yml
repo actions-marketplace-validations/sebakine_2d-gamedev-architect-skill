@@ -1,0 +1,10 @@
+name: Feature request
+description: Developer problem, proposed behavior and acceptance example
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: Developer problem, proposed behavior and acceptance example
+      description: Omit secrets and private data.
+    validations:
+      required: true

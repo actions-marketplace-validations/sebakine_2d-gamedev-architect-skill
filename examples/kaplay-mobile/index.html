@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GDA · Tap</title>
+<style>body{background:#101426;color:white;text-align:center;font:16px system-ui}canvas{max-width:100%;touch-action:none}</style>
+<p>Tap five sparks in ten seconds. Tap again to retry.</p><canvas id="board"></canvas>
+<script type="module">
+import kaplay from "https://cdn.jsdelivr.net/npm/kaplay@3001.0.19/dist/kaplay.mjs";
+const k=kaplay({canvas:document.querySelector('canvas'),width:320,height:420,background:[30,34,65],global:false});
+k.scene("play",()=>{
+  let hits=0;
+  const label=k.add([k.text("0 / 5",{size:24}),k.pos(10,12)]);
+  const spark=k.add([k.rect(62,62),k.pos(120,190),k.color(95,240,194),k.area()]);
+  spark.onClick(()=>{
+    label.text=++hits+" / 5";
+    spark.pos=k.vec2(k.rand(8,248),k.rand(60,340));
+    if(hits===5) k.go("end","Win!");
+  });
+  k.wait(10,()=>k.go("end","Time up"));
+});
+k.scene("end",message=>{
+  k.add([k.text(message+" / Retry",{size:22}),k.pos(36,180)]);
+  k.onClick(()=>k.go("play"));
+});
+k.go("play");
+</script></html>

@@ -1,0 +1,10 @@
+name: Documentation
+description: Page, confusing passage and suggested wording
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: Page, confusing passage and suggested wording
+      description: Omit secrets and private data.
+    validations:
+      required: true

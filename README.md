@@ -1,10 +1,31 @@
-# 2D GameDev Architect — AI agent skill for Godot 4, Unity and HTML5
+<p align="center"><img width="110" src="assets/branding/gda.svg" alt="GDA"></p>
+<h1 align="center">GDA · GameDev Architect</h1>
+<p align="center"><strong>Design. Build. Playtest. Ship.</strong></p>
+<p align="center"><a href="https://sebakine.github.io/2d-gamedev-architect-skill/">Website</a> · <a href="docs/commands.md">23 commands</a> · <a href="https://github.com/sebakine/2d-gamedev-architect-skill/releases">Releases</a> · <a href="CONTRIBUTING.md">Contributing</a></p>
+
+[![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml)
+![MIT](https://img.shields.io/github/license/sebakine/2d-gamedev-architect-skill)
+![Version](https://img.shields.io/github/v/release/sebakine/2d-gamedev-architect-skill?include_prereleases)
 
 **English** · [Español](README.es.md) · [Download ZIP](https://github.com/sebakine/2d-gamedev-architect-skill/archive/refs/heads/main.zip) · [Issues](https://github.com/sebakine/2d-gamedev-architect-skill/issues)
+
+## AI agent skill for Godot 4, Unity and HTML5
 
 Turn a game idea into one playable level with a clear goal, a way to lose and a working restart. This open-source **2D game development skill** guides your AI coding agent through game design, sprint planning, clean architecture, testing and release review.
 
 Use it with Godot 4, Unity or HTML5 games built with Phaser or KAPLAY, including mobile targets. Keep your current editor and engine. The skill supplies instructions, typed examples and an optional Python initializer.
+
+From a checkout, install only the runtime in your game with Python 3.10+. Replace cursor with windsurf, antigravity or generic.
+
+```sh
+python scripts/install.py --host cursor --root ../game
+```
+
+[Phaser · Catch](https://sebakine.github.io/2d-gamedev-architect-skill/examples/phaser-arcade/) · [KAPLAY · Tap](https://sebakine.github.io/2d-gamedev-architect-skill/examples/kaplay-mobile/) · [Demo](https://sebakine.github.io/2d-gamedev-architect-skill/#demo) · [Godot](examples/godot-platformer) · [Unity](examples/unity-topdown/README.md)
+
+<img src="assets/phaser-arcade.png" width="220" alt="Phaser Catch"> <img src="assets/kaplay-mobile.png" width="210" alt="KAPLAY Tap">
+
+[Compatibility](docs/compatibility.md) · [FAQ](docs/faq.md) · [Roadmap](ROADMAP.md) · [Testing](TESTING.md) · [Docs](docs/commands.md)
 
 ## What problems does it solve?
 
