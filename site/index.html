@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GDA · GameDev Architect | 2D game development AI skill</title>
-<meta name="description" content="Plan and test a 2D game with an open-source agent skill for Godot 4, Unity, Phaser and KAPLAY. Explore 29 commands and measure frame pacing with Rust.">
+<title>GDA · GameDev Architect | 2D & 2.5D game development AI skill</title>
+<meta name="description" content="Plan, architect and test 2D & 2.5D games with 12 studio specialists for Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust).">
 <link rel="icon" href="assets/branding/gda.svg">
 <style>
 /* Hallmark v2.0.0 | theme: custom-obsidian-mint | genre: modern-minimal | signature: live-cli-blueprint */
@@ -307,6 +307,7 @@ header{animation:rise 260ms var(--ease-out) both}
     <a class="nav-hide" href="#quickstart" data-es="Inicio rápido">Quickstart</a>
     <a class="nav-hide" href="#commands" data-es="29 rutas">29 commands</a>
     <a class="nav-hide" href="#faq" data-es="FAQ">FAQ</a>
+    <a class="nav-hide" href="https://github.com/sebakine/2d-gamedev-architect-skill#readme" data-es="Guía">Guide</a>
     <a href="https://github.com/sebakine/2d-gamedev-architect-skill">GitHub</a>
     <a id="lang" href="es.html">Español</a>
   </div>
@@ -316,22 +317,23 @@ header{animation:rise 260ms var(--ease-out) both}
 <header>
   <div>
     <h1>GameDev Architect</h1>
-    <p class="lead" data-es="Diseña, estructura y verifica videojuegos 2D con agentes de IA.">Scope, architect, and verify 2D games with AI agents.</p>
+    <p class="lead" data-es="Diseña, estructura y verifica videojuegos 2D y 2.5D con agentes de IA.">Scope, architect, and verify 2D & 2.5D games with AI agents.</p>
     <div class="engines">
       <span class="engine-tag">Godot 4</span>
       <span class="engine-tag">Unity</span>
       <span class="engine-tag">Phaser</span>
       <span class="engine-tag">Kaplay</span>
+      <span class="engine-tag">Bevy</span>
     </div>
     <div class="cta-row">
-      <a class="btn btn-primary" href="https://github.com/sebakine/2d-gamedev-architect-skill/releases" data-es="Descargar v1.2.0">Download v1.2.0</a>
-      <a class="btn btn-ghost" id="guide" data-es="Guía completa" href="https://github.com/sebakine/2d-gamedev-architect-skill#readme">Full guide</a>
+      <a class="btn btn-primary" href="https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory" data-es="Instalar en Claude">Install in Claude</a>
+      <a class="btn btn-ghost" href="https://github.com/sebakine/2d-gamedev-architect-skill/releases" data-es="Descargar v1.2.0">Download v1.2.0</a>
     </div>
     <div class="metrics">
       <div class="metric"><strong>29</strong><span data-es="Rutas guiadas">Guided routes</span></div>
-      <div class="metric"><strong>1,487</strong><span data-es="Tokens por fase">Median tokens</span></div>
+      <div class="metric"><strong>12</strong><span data-es="Especialistas">Studio roles</span></div>
       <div class="metric"><strong>15 ms</strong><span data-es="Escaneo indexado">Indexed scan</span></div>
-      <div class="metric"><strong>6</strong><span data-es="Herramientas MCP">MCP tools</span></div>
+      <div class="metric"><strong>7</strong><span data-es="Herramientas MCP">MCP tools</span></div>
     </div>
   </div>
   <aside class="hero-panel" aria-label="GDA CLI Preview">
@@ -366,12 +368,12 @@ header{animation:rise 260ms var(--ease-out) both}
         <p data-es="Un docs/STATE.md de 30 líneas guarda motor, fase y decisiones bloqueadas para retomar con /resume.">A 30-line docs/STATE.md tracks engine, phase, and locked decisions so you resume cleanly with /resume.</p>
       </div>
       <div class="ledger-row">
-        <h3 data-es="Analizador estático en Rust">Static Rust analyzer</h3>
-        <p data-es="Detecta ciclos, God Objects, señales rotas en .tscn, GUIDs faltantes en Unity, scripts huérfanos y PNG o WAV pesados.">Flags cycles, God Objects, broken .tscn signals, missing Unity GUIDs, orphan scripts, and heavy PNG or WAV files.</p>
+        <h3 data-es="Analizador estático y anti-slop en Rust">Static Rust & anti-slop analyzer</h3>
+        <p data-es="Detecta ciclos, God Objects, señales rotas en .tscn, GUIDs faltantes en Unity, scripts huérfanos, APIs obsoletas con gda slop y PNG o WAV pesados.">Flags cycles, God Objects, broken .tscn signals, missing Unity GUIDs, orphan scripts, engine anti-patterns via gda slop, and heavy PNG or WAV files.</p>
       </div>
       <div class="ledger-row">
         <h3 data-es="Servidor MCP local y GitHub Action">Local MCP server and GitHub Action</h3>
-        <p data-es="Expone 6 herramientas, 56 recursos y 29 prompts con gda mcp, o añade gates y SARIF a tu CI en 5 líneas.">Expose 6 tools, 56 resources, and 29 prompts via gda mcp, or add strict CI gates and SARIF reports in 5 lines.</p>
+        <p data-es="Expone 7 herramientas, 61 recursos y 29 prompts con gda mcp, o añade gates y SARIF a tu CI en 5 líneas.">Expose 7 tools, 61 resources, and 29 prompts via gda mcp, or add strict CI gates and SARIF reports in 5 lines.</p>
       </div>
     </div>
   </div>
@@ -408,7 +410,7 @@ header{animation:rise 260ms var(--ease-out) both}
   </div>
   <div id="t-claude" class="pane active">
     <div class="code-box"><pre class="code">/plugin install gda --marketplace sebakine/2d-gamedev-architect-skill</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
-    <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/plugins.md" data-es="Ver guía de plugins locales">Plugin guide for local hosts</a>
+    <a class="note-link" href="https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory" data-es="Instalar en 1 clic desde el Directorio Oficial de Claude">Install in 1 click from the Claude Official Directory</a>
   </div>
   <div id="t-rust" class="pane">
     <div class="code-box"><pre class="code">gda install --host cursor --root ../my-game
@@ -495,6 +497,7 @@ gda report gameplay.json qa.json --sarif</pre><button class="copy-btn" data-es="
 <footer>
   <span>MIT, sebakine, GDA v1.2.0</span>
   <div class="foot-links">
+    <a href="https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory" data-es="Directorio Claude">Claude Directory</a>
     <a href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/compatibility.md" data-es="Compatibilidad">Compatibility</a>
     <a href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/commands.md" data-es="Comandos">Commands</a>
     <a href="https://github.com/sebakine/2d-gamedev-architect-skill/issues">Issues</a>

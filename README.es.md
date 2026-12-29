@@ -2,11 +2,11 @@
 
 <div align="center">
 
-### Lleva tu idea de videojuego 2D a un nivel jugable — sin código espagueti de IA
+### Lleva tu idea de videojuego 2D o 2.5D a un nivel jugable — sin código espagueti de IA
 
-[English](README.md) · [Español](README.es.md) · [Sitio web](https://sebakine.github.io/2d-gamedev-architect-skill/) · [29 comandos](docs/commands.md) · [Ejemplos](examples/godot-battery-room/docs/GDD.md) · [Versiones](https://github.com/sebakine/2d-gamedev-architect-skill/releases)
+[English](README.md) · [Español](README.es.md) · [Claude Directory](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory) · [Sitio web](https://sebakine.github.io/2d-gamedev-architect-skill/) · [29 comandos](docs/commands.md) · [Ejemplos](examples/godot-battery-room/docs/GDD.md) · [Versiones](https://github.com/sebakine/2d-gamedev-architect-skill/releases)
 
-[![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-6dfada)](LICENSE) ![Rust CLI](https://img.shields.io/badge/Rust-CLI%20%2B%20MCP-e98952) ![Motores](https://img.shields.io/badge/Motores-Godot%204%20%7C%20Unity%20%7C%20Phaser%20%7C%20KAPLAY-7461ed)
+[![Claude Directory](https://img.shields.io/badge/Claude%20Directory-Instalar%20Plugin-d97757)](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory) [![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-6dfada)](LICENSE) ![Rust CLI](https://img.shields.io/badge/Rust-CLI%20%2B%20MCP-e98952) ![Motores](https://img.shields.io/badge/Motores-Godot%204%20%7C%20Unity%20%7C%20Phaser%20%7C%20KAPLAY%20%7C%20Bevy-7461ed)
 
 </div>
 
@@ -36,7 +36,8 @@ Elige **un solo método** de instalación y abre la carpeta de tu juego en tu ed
 
 ### Paso 1 — Instala GDA
 
-**Opción A · Marketplace de Claude Code (1 comando)**
+**Opción A · Directorio Oficial de Claude (1 clic en Claude Code, Cowork y Claude apps)**
+Instala directamente desde el **[Directorio Oficial de Plugins de Claude](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory)**, o ejecuta en Claude Code:
 ```sh
 /plugin install gda --marketplace sebakine/2d-gamedev-architect-skill
 ```
@@ -51,7 +52,7 @@ gda next ../mi-juego
 <details>
 <summary><b>Más opciones de instalación:</b> Servidor MCP (<code>gda mcp</code>), ZIP sin terminal o Python</summary>
 
-* **Servidor MCP local** (expone 6 herramientas, 56 recursos y 29 prompts a Antigravity, Claude Code, Cursor o Codex):
+* **Servidor MCP local** (expone 7 herramientas, 61 recursos y 29 prompts a Antigravity, Claude Code, Cursor o Codex):
   ```sh
   gda mcp config --host claude
   ```
@@ -81,6 +82,7 @@ En el chat de tu agente dentro de tu proyecto de juego, escribe:
 
 ```sh
 gda analyze ../mi-juego --index --strict   # Ciclos, God Objects, señales/recursos rotos en .tscn, GUIDs Unity, PNG/WAV pesados
+gda slop ../mi-juego --strict              # Detecta AI-slop de motor (APIs Godot 3, Find/logs en bucle, panics Bevy)
 gda graph ../mi-juego --mermaid            # Exporta el grafo de dependencias en Mermaid
 gda frames frames.csv 60 --json            # Verifica si el percentil 95 cumple 60 FPS
 ```
@@ -135,7 +137,7 @@ Ninguna IA reemplaza tu dirección creativa. GDA elimina el 90% de los problemas
 
 <details>
 <summary><b>¿Puedo usarlo en un juego que ya empecé?</b></summary>
-Sí. Ejecuta <code>gda doctor .</code> o pide a tu agente <code>/doctor</code> o <code>/bootstrap</code>. GDA inspecciona tu proyecto Godot, Unity, Phaser o KAPLAY en modo solo lectura antes de tocar una sola línea de código.
+Sí. Ejecuta <code>gda doctor .</code> o pide a tu agente <code>/doctor</code> o <code>/bootstrap</code>. GDA inspecciona tu proyecto Godot, Unity, Phaser, KAPLAY o Bevy en modo solo lectura antes de tocar una sola línea de código.
 </details>
 
 <details>

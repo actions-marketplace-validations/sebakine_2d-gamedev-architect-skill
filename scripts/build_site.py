@@ -25,11 +25,11 @@ def build_page(lang: str, filename: str) -> None:
         page = re.sub(r' data-es="([^"]*)">[^<]*', r'>\1', page)
         page = page.replace('lang="en"', 'lang="es"').replace('#readme', '/blob/main/README.es.md')
         page = page.replace('href="es.html">Español', 'href="./">English')
-    title = ('GDA | Skill de IA para crear videojuegos 2D' if es else
-             'GDA | AI agent skill for 2D game development')
-    description = ('Diseña y prueba juegos' if es else 'Design and test games') + (
-        ' en Godot 4, Unity, Phaser y KAPLAY con Claude Code, Codex, Antigravity y Cursor.'
-        if es else ' in Godot 4, Unity, Phaser and KAPLAY with Claude Code, Codex, Antigravity and Cursor.')
+    title = ('GDA | Skill de IA para crear videojuegos 2D y 2.5D' if es else
+             'GDA | AI agent skill for 2D & 2.5D game development')
+    description = ('Diseña, estructura y prueba juegos 2D/2.5D' if es else 'Design, architect and test 2D/2.5D games') + (
+        ' en Godot 4, Unity, Phaser, KAPLAY y Bevy (Rust) con 12 especialistas para Claude Code, Codex, Antigravity y Cursor.'
+        if es else ' in Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust) with 12 studio specialists for Claude Code, Codex, Antigravity and Cursor.')
     canonical = url + (filename if es else '')
     schema = {'@context': 'https://schema.org', '@type': 'SoftwareSourceCode',
               'name': 'GDA · GameDev Architect', 'url': canonical, 'codeRepository': repo,
@@ -61,9 +61,10 @@ build_page('es', 'es.html')
 <url><loc>{url}</loc></url><url><loc>{url}es.html</loc></url></urlset>""", encoding='utf8')
 (out / 'llms.txt').write_text(f"""# GDA — GameDev Architect
 
-> An MIT-licensed SKILL.md workflow for 2D game design, implementation review and QA.
-> Engines: Godot 4, Unity, Phaser and KAPLAY. Hosts: Claude Code, Codex, Cursor and Antigravity.
+> An MIT-licensed SKILL.md workflow, Rust CLI, and local MCP server for 2D & 2.5D game design, architecture, anti-slop audits, and QA.
+> Engines: Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust). Specialists: 12 studio roles. Hosts: Claude Code, Codex, Cursor, Gemini CLI and Antigravity.
 
+- [Claude Official Directory](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory)
 - [English guide]({url})
 - [Guía en español]({url}es.html)
 - [Install]({repo}/blob/main/docs/installation.md)

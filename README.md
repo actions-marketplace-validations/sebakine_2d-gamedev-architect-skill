@@ -2,11 +2,11 @@
 
 <div align="center">
 
-### Turn a 2D game idea into a playable level — without AI spaghetti code
+### Turn a 2D or 2.5D game idea into a playable level — without AI spaghetti code
 
-[English](README.md) · [Español](README.es.md) · [Website](https://sebakine.github.io/2d-gamedev-architect-skill/) · [29 Commands](docs/commands.md) · [Examples](examples/godot-battery-room/docs/GDD.md) · [Releases](https://github.com/sebakine/2d-gamedev-architect-skill/releases)
+[English](README.md) · [Español](README.es.md) · [Claude Directory](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory) · [Website](https://sebakine.github.io/2d-gamedev-architect-skill/) · [29 Commands](docs/commands.md) · [Examples](examples/godot-battery-room/docs/GDD.md) · [Releases](https://github.com/sebakine/2d-gamedev-architect-skill/releases)
 
-[![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-6dfada)](LICENSE) ![Rust CLI](https://img.shields.io/badge/Rust-CLI%20%2B%20MCP-e98952) ![Engines](https://img.shields.io/badge/Engines-Godot%204%20%7C%20Unity%20%7C%20Phaser%20%7C%20KAPLAY-7461ed)
+[![Claude Directory](https://img.shields.io/badge/Claude%20Directory-Install%20Plugin-d97757)](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory) [![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-6dfada)](LICENSE) ![Rust CLI](https://img.shields.io/badge/Rust-CLI%20%2B%20MCP-e98952) ![Engines](https://img.shields.io/badge/Engines-Godot%204%20%7C%20Unity%20%7C%20Phaser%20%7C%20KAPLAY%20%7C%20Bevy-7461ed)
 
 </div>
 
@@ -36,7 +36,8 @@ Pick **one** setup method and open your game folder in your AI editor (**Claude 
 
 ### Step 1 — Install GDA
 
-**Option A · Claude Code Marketplace (1 command)**
+**Option A · Claude Official Directory (1-click in Claude Code, Cowork & Claude apps)**
+Install directly from the **[Claude Plugin Directory](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory)**, or run in Claude Code:
 ```sh
 /plugin install gda --marketplace sebakine/2d-gamedev-architect-skill
 ```
@@ -51,7 +52,7 @@ gda next ../my-game
 <details>
 <summary><b>More install options:</b> MCP Server (<code>gda mcp</code>), ZIP without terminal, or Python</summary>
 
-* **Native MCP Server** (exposes 6 tools, 56 resources & 29 prompts to Antigravity, Claude Code, Cursor or Codex):
+* **Native MCP Server** (exposes 7 tools, 61 resources & 29 prompts to Antigravity, Claude Code, Cursor or Codex):
   ```sh
   gda mcp config --host claude
   ```
@@ -81,6 +82,7 @@ Open your AI agent chat in your game folder and paste:
 
 ```sh
 gda analyze ../my-game --index --strict   # Cycles, God Objects, broken .tscn signals/resources, Unity GUIDs, heavy PNG/WAV
+gda slop ../my-game --strict              # Detect engine AI-slop (Godot 3 legacy APIs, hot-loop Find/logs, Bevy panics)
 gda graph ../my-game --mermaid            # Export script dependency graph as Mermaid
 gda frames frames.csv 60 --json           # Verify p95 frame time fits 60 FPS
 ```
@@ -135,7 +137,7 @@ No AI tool replaces your creative direction. GDA prevents the 90% of technical a
 
 <details>
 <summary><b>Can I use GDA on a game I already started?</b></summary>
-Yes. Run <code>gda doctor .</code> or ask your agent for <code>/doctor</code> or <code>/bootstrap</code>. GDA inspects your existing Godot, Unity, Phaser or KAPLAY project in read-only mode before suggesting any changes.
+Yes. Run <code>gda doctor .</code> or ask your agent for <code>/doctor</code> or <code>/bootstrap</code>. GDA inspects your existing Godot, Unity, Phaser, KAPLAY or Bevy project in read-only mode before suggesting any changes.
 </details>
 
 <details>
