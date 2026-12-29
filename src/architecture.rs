@@ -402,11 +402,7 @@ pub fn facts(file: &str, text: &str, len: u64, mtime: Option<u128>) -> ScriptFac
     }
 }
 
-pub fn review(
-    files: &BTreeMap<String, ScriptFacts>,
-    cfg: &AnalyzeConfig,
-    findings: &mut Vec<String>,
-) -> usize {
+pub fn build_graph(files: &BTreeMap<String, ScriptFacts>) -> BTreeMap<String, BTreeSet<String>> {
     let mut ns_to_files: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for (file, data) in files {
         for ns in &data.namespaces {
@@ -420,6 +416,39 @@ pub fn review(
     let mut graph = BTreeMap::new();
     let mut candidate = String::new();
     for (file, data) in files {
+        let mut targets = BTreeSet::new();
+        for name in &data.imports {
+            if let Some(ns) = name.strip_prefix("cs:") {
+                if let Some(providers) = ns_to_files.get(ns) {
+                    for &provider in providers {
+                        if provider != file.as_str() {
+                            targets.insert(provider.to_owned());
+                        }
+                    }
+                }
+                continue;
+            }
+            for suffix in ["", ".ts", ".js", ".tsx", ".mjs", "/index.ts", "/index.js"] {
+                candidate.clear();
+                candidate.push_str(name);
+                candidate.push_str(suffix);
+                if let Some((key, _)) = files.get_key_value(candidate.as_str()) {
+                    targets.insert(key.clone());
+                    break;
+                }
+            }
+        }
+        graph.insert(file.clone(), targets);
+    }
+    graph
+}
+
+pub fn review(
+    files: &BTreeMap<String, ScriptFacts>,
+    cfg: &AnalyzeConfig,
+    findings: &mut Vec<String>,
+) -> usize {
+    for (file, data) in files {
         if data.lines > cfg.max_lines {
             findings.push(format!(
                 "{file}: {} lines, review responsibilities",
@@ -432,35 +461,13 @@ pub fn review(
                 json!(data.roles)
             ));
         }
-        let mut targets = BTreeSet::new();
-        for name in &data.imports {
-            if let Some(ns) = name.strip_prefix("cs:") {
-                if let Some(providers) = ns_to_files.get(ns) {
-                    for &provider in providers {
-                        if provider != file.as_str() {
-                            targets.insert(provider);
-                        }
-                    }
-                }
-                continue;
-            }
-            for suffix in ["", ".ts", ".js", ".tsx", ".mjs", "/index.ts", "/index.js"] {
-                candidate.clear();
-                candidate.push_str(name);
-                candidate.push_str(suffix);
-                if let Some((key, _)) = files.get_key_value(candidate.as_str()) {
-                    targets.insert(key.as_str());
-                    break;
-                }
-            }
-        }
-        graph.insert(file.as_str(), targets);
     }
+    let graph = build_graph(files);
     let mut done = BTreeSet::new();
     let mut active = BTreeMap::new();
     let mut path = Vec::new();
-    for &start in graph.keys() {
-        let mut stack = vec![(start, false)];
+    for start in graph.keys() {
+        let mut stack = vec![(start.as_str(), false)];
         while let Some((node, exit)) = stack.pop() {
             if exit {
                 path.pop();
@@ -481,7 +488,7 @@ pub fn review(
             active.insert(node, path.len());
             path.push(node);
             stack.push((node, true));
-            stack.extend(graph[node].iter().map(|&child| (child, false)));
+            stack.extend(graph[node].iter().map(|child| (child.as_str(), false)));
         }
     }
     graph.values().map(BTreeSet::len).sum()

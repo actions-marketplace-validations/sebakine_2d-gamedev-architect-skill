@@ -70,13 +70,13 @@ fn percentile(sorted: &[f64], p: usize) -> f64 {
 fn completions(shell: &str) -> Result<bool, String> {
     match shell {
         "bash" => println!(
-            "_gda() {{\n  local cur=\"${{COMP_WORDS[COMP_CWORD]}}\"\n  if [[ $COMP_CWORD -eq 1 ]]; then\n    COMPREPLY=( $(compgen -W \"doctor validate next analyze report state frames routes hosts install update uninstall mcp completions --version --help\" -- \"$cur\") )\n  fi\n}}\ncomplete -F _gda gda"
+            "_gda() {{\n  local cur=\"${{COMP_WORDS[COMP_CWORD]}}\"\n  if [[ $COMP_CWORD -eq 1 ]]; then\n    COMPREPLY=( $(compgen -W \"doctor validate next analyze graph watch report state frames routes hosts install update uninstall mcp completions --version --help\" -- \"$cur\") )\n  fi\n}}\ncomplete -F _gda gda"
         ),
         "zsh" => println!(
-            "#compdef gda\n_gda() {{\n  local -a cmds\n  cmds=(doctor validate next analyze report state frames routes hosts install update uninstall mcp completions)\n  _describe 'command' cmds\n}}\ncompdef _gda gda"
+            "#compdef gda\n_gda() {{\n  local -a cmds\n  cmds=(doctor validate next analyze graph watch report state frames routes hosts install update uninstall mcp completions)\n  _describe 'command' cmds\n}}\ncompdef _gda gda"
         ),
         "powershell" => println!(
-            "Register-ArgumentCompleter -Native -CommandName gda -ScriptBlock {{\n  param($wordToComplete, $commandAst, $cursorPosition)\n  @('doctor','validate','next','analyze','report','state','frames','routes','hosts','install','update','uninstall','mcp','completions') | Where-Object {{ $_ -like \"$wordToComplete*\" }} | ForEach-Object {{ [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_) }}\n}}"
+            "Register-ArgumentCompleter -Native -CommandName gda -ScriptBlock {{\n  param($wordToComplete, $commandAst, $cursorPosition)\n  @('doctor','validate','next','analyze','graph','watch','report','state','frames','routes','hosts','install','update','uninstall','mcp','completions') | Where-Object {{ $_ -like \"$wordToComplete*\" }} | ForEach-Object {{ [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_) }}\n}}"
         ),
         _ => return Err("Usage: gda completions <bash|zsh|powershell>".into()),
     }
@@ -85,7 +85,7 @@ fn completions(shell: &str) -> Result<bool, String> {
 
 fn run() -> Result<bool, String> {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    let usage = "gda report FILE.json [MORE.json ...] [--json|--sarif]\ngda next [ROOT] [/phase]\ngda state init|get|set ...\ngda hosts [--root DIR]\ngda install|update|uninstall --host NAME [--root DIR] [--dry-run]\ngda analyze [ROOT] [--index] [--json|--markdown] [--strict]\ngda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS [--json] [--column NAME]\ngda mcp\ngda completions <bash|zsh|powershell>";
+    let usage = "gda report FILE.json [MORE.json ...] [--json|--sarif]\ngda next [ROOT] [/phase]\ngda state init|get|set ...\ngda hosts [--root DIR]\ngda install|update|uninstall --host NAME [--root DIR] [--dry-run]\ngda analyze [ROOT] [--index] [--json|--markdown] [--strict]\ngda graph [ROOT] [--mermaid|--dot|--json]\ngda watch [ROOT] [--interval MS] [--once]\ngda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS [--json] [--column NAME]\ngda mcp [config --host NAME]\ngda completions <bash|zsh|powershell>";
     match args.first().and_then(|v| v.to_str()) {
         Some("--version") if args.len() == 1 => {
             println!("gda {}", env!("CARGO_PKG_VERSION"));
@@ -122,6 +122,8 @@ fn run() -> Result<bool, String> {
         Some("hosts" | "install" | "update" | "uninstall") => return install::run(&args),
         Some("report") => return report::run(&args[1..]),
         Some("analyze") => return analyze::run(&args[1..]),
+        Some("graph") => return analyze::run_graph(&args[1..]),
+        Some("watch") => return analyze::run_watch(&args[1..]),
         Some("state") => return state::run(&args[1..]),
         Some("mcp") => return mcp::run(&args[1..]),
         Some("completions") => {

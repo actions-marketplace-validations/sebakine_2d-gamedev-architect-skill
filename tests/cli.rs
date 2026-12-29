@@ -542,3 +542,56 @@ fn mcp_resources_prompts_and_config() {
 
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn graph_exports_and_watch_once() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-graph-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+    fs::write(root.join("main.ts"), "import './player';\n").unwrap();
+    fs::write(root.join("player.ts"), "export const speed = 10;\n").unwrap();
+
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_gda"))
+            .current_dir(&root)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+
+    let mmd = run(&["graph", "--mermaid"]);
+    assert!(mmd.status.success(), "{mmd:?}");
+    let mmd_str = String::from_utf8_lossy(&mmd.stdout);
+    assert!(mmd_str.contains("flowchart LR"));
+    assert!(mmd_str.contains("main.ts"));
+    assert!(mmd_str.contains("-->"));
+
+    let dot = run(&["graph", "--dot"]);
+    assert!(dot.status.success(), "{dot:?}");
+    let dot_str = String::from_utf8_lossy(&dot.stdout);
+    assert!(dot_str.contains("digraph GDA"));
+    assert!(dot_str.contains("->"));
+
+    let js = run(&["graph", "--json"]);
+    assert!(js.status.success(), "{js:?}");
+    let parsed: serde_json::Value = serde_json::from_slice(&js.stdout).unwrap();
+    assert_eq!(parsed["nodes"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        parsed["edges"][0],
+        serde_json::json!(["main.ts", "player.ts"])
+    );
+
+    let watch = run(&["watch", "--once", "--interval", "100"]);
+    assert!(watch.status.success(), "{watch:?}");
+    let watch_str = String::from_utf8_lossy(&watch.stdout);
+    assert!(watch_str.contains("[gda watch] scripts=2 edges=1"));
+    assert!(root.join(".gda-index.json").is_file());
+
+    fs::remove_dir_all(root).unwrap();
+}

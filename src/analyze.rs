@@ -307,3 +307,210 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
     }
     Ok(!strict || finding_count == 0)
 }
+
+fn collect_scripts(root: &Path) -> io::Result<BTreeMap<String, ScriptFacts>> {
+    let cfg = AnalyzeConfig::load(root)?;
+    let mut files = BTreeMap::new();
+    let mut pending = vec![root.to_owned()];
+    while let Some(dir) = pending.pop() {
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            let kind = entry.file_type()?;
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if kind.is_symlink() || name.starts_with('.') {
+                continue;
+            }
+            if kind.is_dir() {
+                if !matches!(
+                    &*name,
+                    "Library"
+                        | "Temp"
+                        | "Logs"
+                        | "node_modules"
+                        | "target"
+                        | "build"
+                        | "dist"
+                        | "obj"
+                        | "bin"
+                        | "2d-gamedev-architect-skill"
+                ) && !cfg.ignore_dirs.contains(name.as_ref())
+                {
+                    pending.push(path);
+                }
+                continue;
+            }
+            if !kind.is_file() {
+                continue;
+            }
+            let ext = path.extension().and_then(|x| x.to_str()).unwrap_or("");
+            if !matches!(ext, "gd" | "cs" | "js" | "ts" | "mjs" | "tsx") {
+                continue;
+            }
+            let meta = entry.metadata()?;
+            if meta.len() > 4_000_000 {
+                continue;
+            }
+            let rel = path
+                .strip_prefix(root)
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/");
+            let facts = architecture::facts(&rel, &fs::read_to_string(&path)?, meta.len(), None);
+            files.insert(rel, facts);
+        }
+    }
+    Ok(files)
+}
+
+pub fn run_graph(args: &[OsString]) -> Result<bool, String> {
+    let usage = "Usage: gda graph [ROOT] [--mermaid|--dot|--json]";
+    let mut root = None;
+    let mut fmt = "mermaid";
+    let mut fmt_set = false;
+    for arg in args {
+        match arg.to_str() {
+            Some("-h" | "--help") => {
+                println!("{usage}");
+                return Ok(true);
+            }
+            Some("--mermaid") => {
+                if fmt_set {
+                    return Err("Choose one output format".into());
+                }
+                fmt = "mermaid";
+                fmt_set = true;
+            }
+            Some("--dot") => {
+                if fmt_set {
+                    return Err("Choose one output format".into());
+                }
+                fmt = "dot";
+                fmt_set = true;
+            }
+            Some("--json") => {
+                if fmt_set {
+                    return Err("Choose one output format".into());
+                }
+                fmt = "json";
+                fmt_set = true;
+            }
+            _ if root.is_none() && !arg.to_string_lossy().starts_with('-') => {
+                root = Some(Path::new(arg))
+            }
+            _ => return Err(usage.into()),
+        }
+    }
+    let root = root
+        .unwrap_or(Path::new("."))
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    if !root.is_dir() {
+        return Err("Expected a game directory".into());
+    }
+    let files = collect_scripts(&root).map_err(|e| e.to_string())?;
+    let graph = architecture::build_graph(&files);
+    let nodes: Vec<&String> = graph.keys().collect();
+    let ids: BTreeMap<&str, String> = nodes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| (n.as_str(), format!("n{i}")))
+        .collect();
+    match fmt {
+        "json" => {
+            let mut edges = Vec::new();
+            for (src, targets) in &graph {
+                for dst in targets {
+                    edges.push(json!([src, dst]));
+                }
+            }
+            println!("{}", json!({ "nodes": nodes, "edges": edges }));
+        }
+        "dot" => {
+            println!("digraph GDA {{");
+            for (src, id) in &ids {
+                println!("  {id} [label=\"{}\"];", src.replace('"', "\\\""));
+            }
+            for (src, targets) in &graph {
+                for dst in targets {
+                    println!("  {} -> {};", ids[src.as_str()], ids[dst.as_str()]);
+                }
+            }
+            println!("}}");
+        }
+        _ => {
+            println!("flowchart LR");
+            for (src, id) in &ids {
+                println!("  {id}[\"{}\"]", src.replace('"', "'"));
+            }
+            for (src, targets) in &graph {
+                for dst in targets {
+                    println!("  {} --> {}", ids[src.as_str()], ids[dst.as_str()]);
+                }
+            }
+        }
+    }
+    Ok(true)
+}
+
+pub fn run_watch(args: &[OsString]) -> Result<bool, String> {
+    let usage = "Usage: gda watch [ROOT] [--interval MS] [--once]";
+    let mut root = None;
+    let mut interval_ms = 1500u64;
+    let mut once = false;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].to_str() {
+            Some("-h" | "--help") => {
+                println!("{usage}");
+                return Ok(true);
+            }
+            Some("--once") => once = true,
+            Some("--interval") => {
+                i += 1;
+                let ms: u64 = args
+                    .get(i)
+                    .and_then(|v| v.to_str())
+                    .and_then(|s| s.parse().ok())
+                    .filter(|&v| v >= 100)
+                    .ok_or("Interval must be an integer >= 100 ms")?;
+                interval_ms = ms;
+            }
+            _ if root.is_none() && !args[i].to_string_lossy().starts_with('-') => {
+                root = Some(Path::new(&args[i]))
+            }
+            _ => return Err(usage.into()),
+        }
+        i += 1;
+    }
+    let root = root.unwrap_or(Path::new("."));
+    let mut last_snapshot: Option<String> = None;
+    loop {
+        let data = analyze_project(root, true).map_err(|e| e.to_string())?;
+        let findings = data["findings"].as_array().unwrap();
+        let snapshot = json!({
+            "scripts": data["scripts"],
+            "edges": data["script_edges"],
+            "findings": findings
+        })
+        .to_string();
+        if last_snapshot.as_deref() != Some(snapshot.as_str()) {
+            println!(
+                "[gda watch] scripts={} edges={} reused={} findings={}",
+                data["scripts"],
+                data["script_edges"],
+                data["reused_scripts"],
+                findings.len()
+            );
+            for item in findings {
+                println!("  REVIEW {}", item.as_str().unwrap_or(""));
+            }
+            last_snapshot = Some(snapshot);
+        }
+        if once {
+            return Ok(findings.is_empty());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(interval_ms));
+    }
+}

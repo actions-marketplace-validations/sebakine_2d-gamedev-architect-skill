@@ -1,0 +1,58 @@
+name: "GDA — 2D GameDev Architect Check"
+description: "Run GDA state validation, architecture analysis (--strict), and optional SARIF report generation on a 2D game repository."
+author: "sebakine"
+branding:
+  icon: "layers"
+  color: "purple"
+inputs:
+  root:
+    description: "Path to the 2D game root directory"
+    required: false
+    default: "."
+  validate:
+    description: "Run `gda validate` (requires docs/STATE.md)"
+    required: false
+    default: "true"
+  strict:
+    description: "Fail the workflow if `gda analyze` reports any architecture findings"
+    required: false
+    default: "true"
+  review-files:
+    description: "Optional space-separated reviewer JSON files to consolidate into SARIF"
+    required: false
+    default: ""
+  sarif-out:
+    description: "Output path for SARIF file when review-files is provided"
+    required: false
+    default: "gda-review.sarif"
+outputs:
+  findings:
+    description: "Number of architecture findings reported by gda analyze"
+    value: ${{ steps.run.outputs.findings }}
+runs:
+  using: "composite"
+  steps:
+    - name: Build GDA CLI
+      shell: bash
+      run: cargo build --release --locked --manifest-path "${{ github.action_path }}/Cargo.toml"
+    - name: Run GDA checks
+      id: run
+      shell: bash
+      run: |
+        GDA="${{ github.action_path }}/target/release/gda"
+        if [ "${{ inputs.validate }}" = "true" ]; then
+          "$GDA" validate "${{ inputs.root }}" --json
+        else
+          "$GDA" doctor "${{ inputs.root }}" --json
+        fi
+        ARGS=("${{ inputs.root }}" "--index" "--json")
+        if [ "${{ inputs.strict }}" = "true" ]; then
+          ARGS+=("--strict")
+        fi
+        OUT="$("$GDA" analyze "${ARGS[@]}")"
+        echo "$OUT"
+        COUNT="$(python3 -c 'import json,sys; print(len(json.loads(sys.stdin.read())["findings"]))' <<< "$OUT")"
+        echo "findings=$COUNT" >> "$GITHUB_OUTPUT"
+        if [ -n "${{ inputs.review-files }}" ]; then
+          "$GDA" report ${{ inputs.review-files }} --sarif > "${{ inputs.sarif-out }}"
+        fi

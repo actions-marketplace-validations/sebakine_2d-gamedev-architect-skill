@@ -9,6 +9,8 @@ Install from the repository with `cargo install --path . --locked`. Alternativel
 | `gda next ../game /prototype` | Recommend a phase using state and prerequisites. [Routing guide](plugins.md) |
 | `gda state init\|get\|set ...` | Atomically initialize, read or update `docs/STATE.md` respecting `Locked` keys |
 | `gda analyze ../game [--index] [--strict]` | Lexer-based dependency/cycle/God Object/asset scan (configurable via `.gdarc.json`) |
+| `gda graph ../game [--mermaid\|--dot\|--json]` | Export the local script dependency graph as Mermaid, Graphviz DOT or JSON |
+| `gda watch ../game [--interval MS] [--once]` | Continuously watch and re-analyze using `.gda-index.json` when scripts change |
 | `gda report a.json b.json [--json\|--sarif]` | Consolidate review evidence to Markdown, JSON or SARIF 2.1.0 |
 | `gda frames frames.csv 60 [--json] [--column NAME]` | Check the [frame pacing budget](performance.md) (supports multi-column CSV) |
 | `gda mcp` | Start a local JSON-RPC 2.0 MCP server over stdio exposing 6 tools, 56 resources and 29 phase prompts |
