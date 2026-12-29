@@ -18,49 +18,8 @@ Hitbox emits attack ID, target and damage request. Hurtbox filters masks and for
 
 ## Equivalent domain FSMs
 
-Save as a GDScript file named `locomotion` in Movement/Domain. Resolve after contact and launch have been reconciled.
-
-```gdscript
-class_name Locomotion
-extends RefCounted
-
-enum Mode { GROUNDED, RISING, FALLING }
-signal changed(previous: Mode, current: Mode)
-var _mode: Mode = Mode.GROUNDED
-
-func resolve(grounded: bool, vertical_speed: float) -> Mode:
-    var next: Mode = Mode.GROUNDED
-    if not grounded:
-        next = Mode.RISING if vertical_speed < 0.0 else Mode.FALLING
-    if next != _mode:
-        var previous: Mode = _mode
-        _mode = next
-        changed.emit(previous, next)
-    return _mode
-```
-
-Save as `Locomotion.cs`. Use the same down-positive convention at this boundary.
-
-```csharp
-using System;
-
-public sealed class Locomotion
-{
-    public enum Mode { Grounded, Rising, Falling }
-    public event Action<Mode, Mode>? Changed;
-    private Mode current = Mode.Grounded;
-
-    public Mode Resolve(bool grounded, float verticalSpeed)
-    {
-        Mode next = grounded ? Mode.Grounded
-            : verticalSpeed < 0f ? Mode.Rising : Mode.Falling;
-        if (current == next) return current;
-        Mode previous = current;
-        current = next;
-        Changed?.Invoke(previous, current);
-        return current;
-    }
-}
-```
+Implement identical pure domain state machines with zero engine-node references and down-positive vertical speed:
+- **Godot 4 (GDScript `Locomotion` extending `RefCounted` in `Movement/Domain`)**: define `enum Mode { GROUNDED, RISING, FALLING }`, typed `signal changed(previous: Mode, current: Mode)` and `resolve(grounded: bool, vertical_speed: float) -> Mode`. Return `GROUNDED` when grounded, `RISING` when `vertical_speed < 0.0`, else `FALLING`; emit `changed(previous, next)` only when the state changes.
+- **Unity (C# `public sealed class Locomotion` in `Movement/Domain`)**: define `enum Mode { Grounded, Rising, Falling }`, typed event `Action<Mode, Mode>? Changed` and `Resolve(bool grounded, float verticalSpeed)`. Use the exact same state rule and fire `Changed` only on actual transitions.
 
 Listeners may enqueue commands for the next tick only. Test walking off a ledge, apex, repeated samples and landing. Record each event's owner, payload units, lifetime and disposal site. Set Contracts=confirmed only after review. Advance to the active board item.

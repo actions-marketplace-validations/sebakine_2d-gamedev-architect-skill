@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DST = ROOT / "plugins/gda"
 
-PLUGIN_VERSION = "1.3.1"
+PLUGIN_VERSION = "1.3.2"
 
 README = """# GDA — GameDev Architect
 
@@ -27,8 +27,6 @@ Start in your game folder with:
 - **12 genre guides**: Platformer, Metroidvania, Roguelike, Top-Down RPG, Tower Defense, Bullet-Hell, Card Game, Farming Sim, Puzzle, Survival, Endless Runner, and Visual Novel.
 - **12 specialist agents**: `game-designer`, `producer`, `gameplay-engineer`, `level-designer`, `technical-artist`, `narrative-designer`, `qa-engineer`, `performance-engineer`, `sound-designer`, `shader-vfx-artist`, `systems-designer`, and `ui-ux-designer`.
 - **8 Markdown templates**: State, GDD, Roadmap, Architecture, Lessons Learned (`LESSONS_TEMPLATE.md`), Playtest, Review Protocol, and Release checklists.
-
-Documentation: https://sebakine.github.io/2d-gamedev-architect-skill/
 """
 
 # Pure-Markdown QA specification used in the Claude Directory build so the /qa
@@ -42,11 +40,10 @@ Write `docs/QA.md` with build ID, device, browser, seed, inputs, expected/actual
 
 Save `data/balance.csv`. For positive damage and interval, damage=max(1,raw−armor), hits=ceil(hp/damage), time to kill=(hits−1)×interval assuming an immediate guaranteed first hit. Net coins per attempt=reward−cost. Attempts to buy from zero=ceil(price/net) for positive net, otherwise unreachable for positive price. Flag impossible purchases and one-shot outliers.
 
-```csv
-enemy,hp,raw,armor,interval_s,hits,ttk_s,reward,cost,price,attempts
-mite,20,8,2,0.5,4,1.5,10,2,40,5
-guard,48,10,2,0.6,6,3.0,15,5,40,4
-```
+| enemy | hp | raw | armor | interval_s | hits | ttk_s | reward | cost | price | attempts |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| mite | 20 | 8 | 2 | 0.5 | 4 | 1.5 | 10 | 2 | 40 | 5 |
+| guard | 48 | 10 | 2 | 0.6 | 6 | 3.0 | 15 | 5 | 40 | 4 |
 
 Compare predicted TTK with median observed over 20 seeded fights. Model misses and travel separately. Check economy after losses, repeated rewards and retries.
 
@@ -164,22 +161,107 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
     ],
     "modules/04-clean-architecture.md": [
         (
-            "Save as `locomotion.gd` in Movement/Domain.",
-            "Save as a GDScript file named `locomotion` in Movement/Domain.",
+            """## Equivalent domain FSMs
+
+Save as `locomotion.gd` in Movement/Domain. Resolve after contact and launch have been reconciled.
+
+```gdscript
+class_name Locomotion
+extends RefCounted
+
+enum Mode { GROUNDED, RISING, FALLING }
+signal changed(previous: Mode, current: Mode)
+var _mode: Mode = Mode.GROUNDED
+
+func resolve(grounded: bool, vertical_speed: float) -> Mode:
+    var next: Mode = Mode.GROUNDED
+    if not grounded:
+        next = Mode.RISING if vertical_speed < 0.0 else Mode.FALLING
+    if next != _mode:
+        var previous: Mode = _mode
+        _mode = next
+        changed.emit(previous, next)
+    return _mode
+```
+
+Save as `Locomotion.cs`. Use the same down-positive convention at this boundary.
+
+```csharp
+using System;
+
+public sealed class Locomotion
+{
+    public enum Mode { Grounded, Rising, Falling }
+    public event Action<Mode, Mode> Changed = delegate { };
+    private Mode current = Mode.Grounded;
+
+    public Mode Resolve(bool grounded, float verticalSpeed)
+    {
+        Mode next = grounded ? Mode.Grounded
+            : verticalSpeed < 0f ? Mode.Rising : Mode.Falling;
+        if (current == next) return current;
+        Mode previous = current;
+        current = next;
+        Changed(previous, current);
+        return current;
+    }
+}
+```""",
+            """## Equivalent domain FSMs
+
+Implement identical pure domain state machines with zero engine-node references and down-positive vertical speed:
+- **Godot 4 (GDScript `Locomotion` extending `RefCounted` in `Movement/Domain`)**: define `enum Mode { GROUNDED, RISING, FALLING }`, typed `signal changed(previous: Mode, current: Mode)` and `resolve(grounded: bool, vertical_speed: float) -> Mode`. Return `GROUNDED` when grounded, `RISING` when `vertical_speed < 0.0`, else `FALLING`; emit `changed(previous, next)` only when the state changes.
+- **Unity (C# `public sealed class Locomotion` in `Movement/Domain`)**: define `enum Mode { Grounded, Rising, Falling }`, typed event `Action<Mode, Mode>? Changed` and `Resolve(bool grounded, float verticalSpeed)`. Use the exact same state rule and fire `Changed` only on actual transitions.""",
         ),
+    ],
+    "modules/06-narrative-data.md": [
         (
-            "public event Action<Mode, Mode> Changed = delegate { };",
-            "public event Action<Mode, Mode>? Changed;",
-        ),
-        (
-            "Changed(previous, current);",
-            "Changed?.Invoke(previous, current);",
+            """```json
+{
+  "version": 1,
+  "nodes": [
+    {"id":"gate","speaker":"keeper","text":{"en":"Power the gate.","es":"Activa la puerta."},"next":"hint"},
+    {"id":"hint","speaker":"keeper","text":{"en":"Find the fuse.","es":"Busca el fusible."},"next":null},
+    {"id":"bell","speaker":"keeper","text":{"en":"Ring the bell.","es":"Toca la campana."},"next":null}
+  ]
+}
+```
+
+Parse `data/quests.csv` with a CSV reader. Empty requires means available at start.
+
+```csv
+id,kind,requires,dialogue,event,count,reward
+restore,main,,gate,FuseInserted,1,10
+signal,side,restore,bell,BellRung,1,2
+```""",
+            """Schema for `data/dialogues.json`: top-level integer `version` (`1`) and array `nodes`, where each node holds `id` (unique string), `speaker` (string), `text` (locale map such as `en` and `es`), and `next` (target node ID or `null` to end). Example chain: `gate` (`keeper`) -> `hint` (`keeper`) -> `null`; separate side node `bell` -> `null`.
+
+Parse `data/quests.csv` with a CSV reader. Empty `requires` means available at start:
+
+| id | kind | requires | dialogue | event | count | reward |
+|---|---|---|---|---|---:|---:|
+| restore | main | | gate | FuseInserted | 1 | 10 |
+| signal | side | restore | bell | BellRung | 1 | 2 |""",
         ),
     ],
     "modules/07-ui-accessibility.md": [
         (
-            "label.textContent = `${current} / ${maximum}`;",
-            'label.textContent = current + " / " + maximum;',
+            """Example Web port and binding
+
+```typescript
+type Health = Readonly<{ current: number; maximum: number }>;
+type Dispose = () => void;
+interface HealthStream {
+  subscribe(listener: (value: Health) => void): Dispose;
+}
+
+export function bindHealth(source: HealthStream, label: HTMLElement): Dispose {
+  return source.subscribe(({ current, maximum }: Health): void => {
+    label.textContent = `${current} / ${maximum}`;
+  });
+}
+```""",
+            """Example Web presenter port: expose an immutable `Health` snapshot (`current`, `maximum`) through a `HealthStream` with `subscribe(listener) -> Dispose`. On mount `bindHealth` subscribes, writes `current + " / " + maximum` into the label only when updated, and returns the `Dispose` handle for teardown.""",
         ),
     ],
     "modules/09-security-release.md": [
@@ -296,8 +378,30 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
     ],
     "templates/REVIEW_PROTOCOL.md": [
         (
-            '"location": "inventory.gd:42",',
-            '"location": "inventory_script:42",',
+            """Example for format only:
+
+```json
+{
+  "revision": "room-build-17",
+  "reviewer": "qa-engineer",
+  "mode": "self-review",
+  "scope": "Checkpoint retry on desktop. Touch not tested.",
+  "findings": [
+    {
+      "id": "QA-01",
+      "severity": "high",
+      "status": "open",
+      "summary": "Key count increases after reload",
+      "location": "inventory.gd:42",
+      "evidence": "Save with 1 key. Reload twice. Expected 1, observed 3.",
+      "action": "Restore inventory once and replay both reloads."
+    }
+  ]
+}
+```""",
+            """Required top-level JSON fields per reviewer file: `revision` (e.g. `room-build-17`), `reviewer` (e.g. `qa-engineer`), `mode` (`independent` or `self-review`), `scope` (tested build and gaps), and `findings` (array of finding objects).
+
+Required fields for each finding entry: `id` (`QA-01`), `severity` (`high`), `status` (`open`), `summary` (`Key count increases after reload`), `location` (`inventory_script:42`), `evidence` (`Save with 1 key. Reload twice. Expected 1, observed 3.`), and `action` (`Restore inventory once and replay both reloads.`).""",
         ),
         (
             "Run gda report FILE1.json FILE2.json for Markdown or append --json for automation. Use explicit files from one revision. Exit 1 means at least one unresolved critical or high finding. Exit 2 means invalid input. A zero exit does not establish coverage. Without the CLI, list reviewers, coverage gaps and all findings sorted by severity manually.",
@@ -329,10 +433,11 @@ POLICY_REGEX_ALL = [
     ("GDA CLI mention", re.compile(
         r"\bgda (next|doctor|analyze|report|slop|mcp|state|frames|graph|watch|validate)\b", re.I
     )),
+    ("fenced code block", re.compile(r"```")),
+    ("web URL or local IP", re.compile(r"(https?://|127\.0\.0\.1|localhost)", re.I)),
 ]
 
 POLICY_REGEX_NON_ROOT = [
-    ("web URL or local IP outside README/plugin.json", re.compile(r"(https?://|127\.0\.0\.1|localhost)", re.I)),
     ("ccTLD-like script extension (.gd/.rs/.py/.sh)", re.compile(r"\b[A-Za-z_][A-Za-z0-9_-]*\.(gd|rs|py|sh)\b", re.I)),
     ("angle-bracket path placeholder", re.compile(r"/<[a-z_-]+>/", re.I)),
 ]
@@ -383,8 +488,6 @@ def build_plugin(dst: Path = DST) -> None:
         "author": {"name": "sebakine"},
         "description": "Co-create, architect, review, and test 2D and 2.5D games in Godot 4, Unity, Phaser, KAPLAY, and Bevy.",
         "license": "MIT",
-        "homepage": "https://sebakine.github.io/2d-gamedev-architect-skill/",
-        "repository": "https://github.com/sebakine/2d-gamedev-architect-skill",
         "keywords": ["gamedev", "2d", "godot", "unity", "phaser", "kaplay", "bevy"],
     }
     (dst / ".claude-plugin/plugin.json").write_text(

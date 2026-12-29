@@ -6,11 +6,10 @@ Write `docs/QA.md` with build ID, device, browser, seed, inputs, expected/actual
 
 Save `data/balance.csv`. For positive damage and interval, damage=max(1,raw−armor), hits=ceil(hp/damage), time to kill=(hits−1)×interval assuming an immediate guaranteed first hit. Net coins per attempt=reward−cost. Attempts to buy from zero=ceil(price/net) for positive net, otherwise unreachable for positive price. Flag impossible purchases and one-shot outliers.
 
-```csv
-enemy,hp,raw,armor,interval_s,hits,ttk_s,reward,cost,price,attempts
-mite,20,8,2,0.5,4,1.5,10,2,40,5
-guard,48,10,2,0.6,6,3.0,15,5,40,4
-```
+| enemy | hp | raw | armor | interval_s | hits | ttk_s | reward | cost | price | attempts |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| mite | 20 | 8 | 2 | 0.5 | 4 | 1.5 | 10 | 2 | 40 | 5 |
+| guard | 48 | 10 | 2 | 0.6 | 6 | 3.0 | 15 | 5 | 40 | 4 |
 
 Compare predicted TTK with median observed over 20 seeded fights. Model misses and travel separately. Check economy after losses, repeated rewards and retries.
 

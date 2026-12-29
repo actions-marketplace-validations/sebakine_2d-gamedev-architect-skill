@@ -15,5 +15,3 @@ Start in your game folder with:
 - **12 genre guides**: Platformer, Metroidvania, Roguelike, Top-Down RPG, Tower Defense, Bullet-Hell, Card Game, Farming Sim, Puzzle, Survival, Endless Runner, and Visual Novel.
 - **12 specialist agents**: `game-designer`, `producer`, `gameplay-engineer`, `level-designer`, `technical-artist`, `narrative-designer`, `qa-engineer`, `performance-engineer`, `sound-designer`, `shader-vfx-artist`, `systems-designer`, and `ui-ux-designer`.
 - **8 Markdown templates**: State, GDD, Roadmap, Architecture, Lessons Learned (`LESSONS_TEMPLATE.md`), Playtest, Review Protocol, and Release checklists.
-
-Documentation: https://sebakine.github.io/2d-gamedev-architect-skill/
