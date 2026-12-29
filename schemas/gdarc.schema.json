@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sebakine.github.io/2d-gamedev-architect-skill/schemas/gdarc.schema.json",
+  "title": "GDA Analyzer Configuration (.gdarc.json)",
+  "type": "object",
+  "properties": {
+    "max_lines": { "type": "integer", "minimum": 1, "default": 500 },
+    "max_texture_mib": { "type": "integer", "minimum": 1, "default": 16 },
+    "god_object_threshold": { "type": "integer", "minimum": 1, "default": 3 },
+    "ignore_dirs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "default": []
+    }
+  },
+  "additionalProperties": false
+}

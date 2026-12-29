@@ -6,6 +6,126 @@ use std::{
     path::Path,
 };
 
+pub struct AnalyzeConfig {
+    pub max_lines: u64,
+    pub max_texture_mib: u64,
+    pub god_object_threshold: usize,
+    pub ignore_dirs: BTreeSet<String>,
+}
+
+impl Default for AnalyzeConfig {
+    fn default() -> Self {
+        Self {
+            max_lines: 500,
+            max_texture_mib: 16,
+            god_object_threshold: 3,
+            ignore_dirs: BTreeSet::new(),
+        }
+    }
+}
+
+impl AnalyzeConfig {
+    pub fn load(root: &Path) -> io::Result<Self> {
+        let mut cfg = Self::default();
+        let path = root.join(".gdarc.json");
+        if !path.try_exists()? {
+            return Ok(cfg);
+        }
+        if path.symlink_metadata()?.is_symlink() || !path.is_file() {
+            return Err(io::Error::other("Invalid .gdarc.json path"));
+        }
+        let text = std::fs::read_to_string(&path)?;
+        let data: Value =
+            serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(io::Error::other)?;
+        if let Some(v) = data.get("max_lines").and_then(Value::as_u64) {
+            if v > 0 {
+                cfg.max_lines = v;
+            }
+        }
+        if let Some(v) = data.get("max_texture_mib").and_then(Value::as_u64) {
+            if v > 0 {
+                cfg.max_texture_mib = v;
+            }
+        }
+        if let Some(v) = data.get("god_object_threshold").and_then(Value::as_u64) {
+            if v > 0 {
+                cfg.god_object_threshold = usize::try_from(v).unwrap_or(3);
+            }
+        }
+        if let Some(arr) = data.get("ignore_dirs").and_then(Value::as_array) {
+            for item in arr.iter().filter_map(Value::as_str) {
+                if !item.is_empty() {
+                    cfg.ignore_dirs.insert(item.to_owned());
+                }
+            }
+        }
+        Ok(cfg)
+    }
+}
+
+pub struct ScriptFacts {
+    pub lines: u64,
+    pub imports: Vec<String>,
+    pub namespaces: Vec<String>,
+    pub roles: BTreeMap<String, usize>,
+    pub len: u64,
+    pub mtime: Option<u128>,
+}
+
+impl ScriptFacts {
+    pub fn from_value(value: &Value) -> Option<Self> {
+        let stamp = value.get("stamp")?.as_array()?;
+        if stamp.len() != 2 {
+            return None;
+        }
+        let len = stamp[0].as_u64()?;
+        let mtime = match &stamp[1] {
+            Value::Null => None,
+            Value::String(s) => Some(s.parse::<u128>().ok()?),
+            _ => return None,
+        };
+        let lines = value.get("lines")?.as_u64()?;
+        let imports = value
+            .get("imports")?
+            .as_array()?
+            .iter()
+            .map(|v| v.as_str().map(str::to_owned))
+            .collect::<Option<Vec<_>>>()?;
+        let namespaces = value
+            .get("namespaces")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let mut roles = BTreeMap::new();
+        for (k, v) in value.get("roles")?.as_object()? {
+            roles.insert(k.clone(), usize::try_from(v.as_u64()?).ok()?);
+        }
+        Some(Self {
+            lines,
+            imports,
+            namespaces,
+            roles,
+            len,
+            mtime,
+        })
+    }
+
+    pub fn to_value(&self) -> Value {
+        json!({
+            "lines": self.lines,
+            "imports": self.imports,
+            "namespaces": self.namespaces,
+            "roles": self.roles,
+            "stamp": [self.len, self.mtime.map(|n| n.to_string())],
+        })
+    }
+}
+
 fn resolve(file: &str, raw: &str) -> Option<String> {
     let mut parts: Vec<_> = file.split('/').collect();
     parts.pop();
@@ -29,36 +149,218 @@ fn resolve(file: &str, raw: &str) -> Option<String> {
     Some(parts.join("/"))
 }
 
-fn dependency(line: &str) -> Option<&str> {
-    let value = if line.starts_with("import ") || line.starts_with("export ") {
-        line.split_once(" from ")
-            .map(|(_, v)| v)
-            .or_else(|| line.strip_prefix("import "))?
-    } else {
-        ["preload(", "load(", "require(", "import("]
-            .iter()
-            .find_map(|token| line.split_once(token).map(|(_, v)| v))?
+fn is_ident_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_'
+}
+
+fn contains_marker(line: &str, marker: &str) -> bool {
+    let bytes = line.as_bytes();
+    let mbytes = marker.as_bytes();
+    let mut offset = 0;
+    while let Some(pos) = line[offset..].find(marker) {
+        let start = offset + pos;
+        let end = start + mbytes.len();
+        let left_ok = !is_ident_byte(mbytes[0]) || start == 0 || !is_ident_byte(bytes[start - 1]);
+        let right_ok = !is_ident_byte(mbytes[mbytes.len() - 1])
+            || end == bytes.len()
+            || !is_ident_byte(bytes[end]);
+        if left_ok && right_ok {
+            return true;
+        }
+        offset = start + 1;
     }
-    .trim_start();
-    let quote = value.chars().next()?;
+    false
+}
+
+/// Strip comments (//, /* ... */, and # for GDScript) while preserving line numbers.
+/// Returns (no_comments_with_strings, code_only_no_strings).
+fn lex_strip(text: &str, hash_comments: bool) -> (String, String) {
+    let bytes = text.as_bytes();
+    let len = bytes.len();
+    let mut no_comments = String::with_capacity(len);
+    let mut code_only = String::with_capacity(len);
+    let mut i = 0;
+    while i < len {
+        let b = bytes[i];
+        if b == b'/' && i + 1 < len && bytes[i + 1] == b'/' {
+            while i < len && bytes[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if b == b'/' && i + 1 < len && bytes[i + 1] == b'*' {
+            i += 2;
+            while i < len {
+                if bytes[i] == b'\n' {
+                    no_comments.push('\n');
+                    code_only.push('\n');
+                }
+                if bytes[i] == b'*' && i + 1 < len && bytes[i + 1] == b'/' {
+                    i += 2;
+                    break;
+                }
+                i += 1;
+            }
+            no_comments.push(' ');
+            code_only.push(' ');
+            continue;
+        }
+        if hash_comments && b == b'#' {
+            while i < len && bytes[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if matches!(b, b'"' | b'\'' | b'`') {
+            let quote = b;
+            no_comments.push(quote as char);
+            code_only.push(' ');
+            i += 1;
+            while i < len {
+                let c = bytes[i];
+                if c == b'\\' && i + 1 < len {
+                    no_comments.push('\\');
+                    let next = bytes[i + 1];
+                    if next == b'\n' {
+                        no_comments.push('\n');
+                        code_only.push('\n');
+                    } else if next.is_ascii() {
+                        no_comments.push(next as char);
+                    }
+                    i += 2;
+                    continue;
+                }
+                if c == b'\n' {
+                    no_comments.push('\n');
+                    code_only.push('\n');
+                    i += 1;
+                    if quote != b'`' {
+                        break;
+                    }
+                    continue;
+                }
+                if c == quote {
+                    no_comments.push(quote as char);
+                    i += 1;
+                    break;
+                }
+                let ch = text[i..].chars().next().unwrap();
+                no_comments.push(ch);
+                i += ch.len_utf8();
+            }
+            continue;
+        }
+        let ch = text[i..].chars().next().unwrap();
+        no_comments.push(ch);
+        code_only.push(ch);
+        i += ch.len_utf8();
+    }
+    (no_comments, code_only)
+}
+
+fn extract_quoted_after(s: &str) -> Option<&str> {
+    let trimmed = s.trim_start();
+    let quote = trimmed.chars().next()?;
     if !matches!(quote, '\'' | '"') {
         return None;
     }
-    Some(value[1..].split_once(quote)?.0)
+    Some(trimmed[1..].split_once(quote)?.0)
 }
 
-pub fn facts(file: &str, text: &str) -> Value {
-    let mut links = BTreeSet::new();
-    let mut roles = BTreeMap::new();
-    let mut count = 0;
-    for (i, line) in text.lines().enumerate() {
-        count += 1;
-        let line = line.trim();
-        if ["#", "//", "*"].iter().any(|p| line.starts_with(p)) {
-            continue;
+fn extract_dependencies(
+    file: &str,
+    no_comments: &str,
+    is_cs: bool,
+    links: &mut BTreeSet<String>,
+    namespaces: &mut BTreeSet<String>,
+) {
+    if is_cs {
+        for line in no_comments.lines() {
+            let trimmed = line.trim();
+            if let Some(rest) = trimmed.strip_prefix("namespace ") {
+                let ns = rest
+                    .split(|c: char| c == '{' || c == ';' || c.is_whitespace())
+                    .next()
+                    .unwrap_or("")
+                    .trim();
+                if !ns.is_empty() {
+                    namespaces.insert(ns.to_owned());
+                }
+            } else if let Some(rest) = trimmed.strip_prefix("using ") {
+                let rest = rest.strip_prefix("static ").unwrap_or(rest).trim();
+                if !rest.contains('=') {
+                    let ns = rest.trim_end_matches(';').trim();
+                    if !ns.is_empty() && !ns.starts_with("System") && !ns.starts_with("UnityEngine")
+                    {
+                        links.insert(format!("cs:{ns}"));
+                    }
+                }
+            }
         }
-        if let Some(target) = dependency(line).and_then(|raw| resolve(file, raw)) {
-            links.insert(target);
+        return;
+    }
+
+    // Handle single-line and multiline JS/TS imports/exports and function-style loaders.
+    for token in ["preload(", "load(", "require(", "import("] {
+        let mut rest = no_comments;
+        while let Some((_, tail)) = rest.split_once(token) {
+            if let Some(raw) = extract_quoted_after(tail) {
+                if let Some(target) = resolve(file, raw) {
+                    links.insert(target);
+                }
+            }
+            rest = tail;
+        }
+    }
+
+    // Multiline `import ... from '...'` and `export ... from '...'`
+    let mut rest = no_comments;
+    while let Some((before, tail)) = rest.split_once("from") {
+        let prev_ok = before
+            .as_bytes()
+            .last()
+            .is_none_or(|b| !is_ident_byte(*b));
+        let next_ok = tail
+            .as_bytes()
+            .first()
+            .is_some_and(|b| b.is_ascii_whitespace() || matches!(*b, b'\'' | b'"'));
+        if prev_ok && next_ok {
+            if let Some(raw) = extract_quoted_after(tail) {
+                if let Some(target) = resolve(file, raw) {
+                    links.insert(target);
+                }
+            }
+        }
+        rest = tail;
+    }
+
+    // Side-effect imports: `import './b';`
+    for line in no_comments.lines() {
+        let trimmed = line.trim();
+        if let Some(after) = trimmed.strip_prefix("import ") {
+            if let Some(raw) = extract_quoted_after(after) {
+                if let Some(target) = resolve(file, raw) {
+                    links.insert(target);
+                }
+            }
+        }
+    }
+}
+
+pub fn facts(file: &str, text: &str, len: u64, mtime: Option<u128>) -> ScriptFacts {
+    let is_gd = file.ends_with(".gd");
+    let is_cs = file.ends_with(".cs");
+    let (no_comments, code_only) = lex_strip(text, is_gd);
+    let mut links = BTreeSet::new();
+    let mut namespaces = BTreeSet::new();
+    extract_dependencies(file, &no_comments, is_cs, &mut links, &mut namespaces);
+
+    let mut roles = BTreeMap::new();
+    let count = text.lines().count() as u64;
+    for (i, line) in code_only.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
         }
         for (role, markers) in [
             (
@@ -88,36 +390,62 @@ pub fn facts(file: &str, text: &str) -> Value {
                 ["Label", "TextMeshPro", "getElementById(", "add.text("],
             ),
         ] {
-            if markers.iter().any(|m| line.contains(m)) {
-                roles.entry(role).or_insert(i + 1);
+            if !roles.contains_key(role) && markers.iter().any(|m| contains_marker(line, m)) {
+                roles.insert(role.to_owned(), i + 1);
             }
         }
     }
-    json!({"lines":count,"imports":links,"roles":roles})
+    ScriptFacts {
+        lines: count,
+        imports: links.into_iter().collect(),
+        namespaces: namespaces.into_iter().collect(),
+        roles,
+        len,
+        mtime,
+    }
 }
 
-pub fn review(files: &BTreeMap<String, Value>, findings: &mut Vec<String>) -> usize {
-    let mut graph = BTreeMap::new();
+pub fn review(
+    files: &BTreeMap<String, ScriptFacts>,
+    cfg: &AnalyzeConfig,
+    findings: &mut Vec<String>,
+) -> usize {
+    let mut ns_to_files: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for (file, data) in files {
-        let lines = data["lines"].as_u64().unwrap_or_default();
-        if lines > 500 {
-            findings.push(format!("{file}: {lines} lines, review responsibilities"))
+        for ns in &data.namespaces {
+            ns_to_files.entry(ns.as_str()).or_default().push(file.as_str());
         }
-        if data["roles"].as_object().is_some_and(|v| v.len() >= 3) {
+    }
+
+    let mut graph = BTreeMap::new();
+    let mut candidate = String::new();
+    for (file, data) in files {
+        if data.lines > cfg.max_lines {
+            findings.push(format!("{file}: {} lines, review responsibilities", data.lines))
+        }
+        if data.roles.len() >= cfg.god_object_threshold {
             findings.push(format!(
                 "{file}: possible God Object; responsibility markers at lines {}",
-                data["roles"]
+                json!(data.roles)
             ));
         }
         let mut targets = BTreeSet::new();
-        for name in data["imports"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-        {
+        for name in &data.imports {
+            if let Some(ns) = name.strip_prefix("cs:") {
+                if let Some(providers) = ns_to_files.get(ns) {
+                    for &provider in providers {
+                        if provider != file.as_str() {
+                            targets.insert(provider);
+                        }
+                    }
+                }
+                continue;
+            }
             for suffix in ["", ".ts", ".js", ".tsx", ".mjs", "/index.ts", "/index.js"] {
-                if let Some((key, _)) = files.get_key_value(&format!("{name}{suffix}")) {
+                candidate.clear();
+                candidate.push_str(name);
+                candidate.push_str(suffix);
+                if let Some((key, _)) = files.get_key_value(candidate.as_str()) {
                     targets.insert(key.as_str());
                     break;
                 }

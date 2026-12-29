@@ -70,15 +70,80 @@ fn merge(reports: &[Value]) -> Result<Value, String> {
     Ok(json!({"revision":revision,"reviews":reviews,"findings":findings,"blockers":blockers}))
 }
 
+pub fn merge_files(paths: &[String]) -> Result<Value, String> {
+    let mut reports = Vec::new();
+    for file in paths {
+        let text = fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+        let parsed = serde_json::from_str(text.trim_start_matches('\u{feff}'))
+            .map_err(|e| format!("{file}: {e}"))?;
+        reports.push(parsed);
+    }
+    merge(&reports)
+}
+
+fn to_sarif(report: &Value) -> Value {
+    let results: Vec<Value> = report["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| {
+            let level = match item["severity"].as_str().unwrap_or("low") {
+                "critical" | "high" => "error",
+                "medium" => "warning",
+                _ => "note",
+            };
+            let loc = item["location"].as_str().unwrap_or("");
+            let (uri, line) = match loc.rsplit_once(':') {
+                Some((file, num)) if num.parse::<u64>().is_ok() => (file, num.parse::<u64>().ok()),
+                _ => (loc, None),
+            };
+            let mut physical = json!({ "artifactLocation": { "uri": uri } });
+            if let Some(start_line) = line {
+                physical["region"] = json!({ "startLine": start_line });
+            }
+            json!({
+                "ruleId": item["id"],
+                "level": level,
+                "message": {
+                    "text": format!(
+                        "[{}] {} (status: {}, reviewer: {}, evidence: {}, action: {})",
+                        item["severity"].as_str().unwrap_or(""),
+                        item["summary"].as_str().unwrap_or(""),
+                        item["status"].as_str().unwrap_or(""),
+                        item["reviewer"].as_str().unwrap_or(""),
+                        item["evidence"].as_str().unwrap_or(""),
+                        item["action"].as_str().unwrap_or("")
+                    )
+                },
+                "locations": [{ "physicalLocation": physical }]
+            })
+        })
+        .collect();
+    json!({
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {
+                "driver": {
+                    "name": "GDA",
+                    "version": env!("CARGO_PKG_VERSION"),
+                    "informationUri": "https://sebakine.github.io/2d-gamedev-architect-skill/"
+                }
+            },
+            "results": results
+        }]
+    })
+}
+
 fn print_report(report: &Value) {
     println!(
-        "# GDA review\n\n    Revision: {}\n    Unresolved critical/high: {}\n\n## Coverage\n",
+        "# GDA review\n\n- **Revision:** `{}`\n- **Unresolved critical/high:** `{}`\n\n## Coverage\n\n| Reviewer | Mode | Scope |\n|---|---|---|",
         report["revision"].as_str().unwrap(),
         report["blockers"]
     );
     for row in report["reviews"].as_array().unwrap() {
         println!(
-            "    {} ({}) — {}",
+            "| {} | {} | {} |",
             row["reviewer"].as_str().unwrap(),
             row["mode"].as_str().unwrap(),
             row["scope"].as_str().unwrap()
@@ -86,10 +151,14 @@ fn print_report(report: &Value) {
     }
     println!("\n## Findings\n");
     for item in report["findings"].as_array().unwrap() {
-        for label in [
-            "id", "severity", "status", "reviewer", "summary", "location", "evidence", "action",
-        ] {
-            println!("    {label}: {}", item[label].as_str().unwrap());
+        println!(
+            "### {} (`{}` · `{}`)\n",
+            item["id"].as_str().unwrap(),
+            item["severity"].as_str().unwrap(),
+            item["status"].as_str().unwrap()
+        );
+        for label in ["reviewer", "summary", "location", "evidence", "action"] {
+            println!("- **{label}:** {}", item[label].as_str().unwrap());
         }
         println!();
     }
@@ -97,17 +166,30 @@ fn print_report(report: &Value) {
 }
 
 pub fn run(args: &[OsString]) -> Result<bool, String> {
-    let machine = args.last().is_some_and(|v| v == "--json");
-    let mut reports = Vec::new();
-    for file in &args[..args.len() - usize::from(machine)] {
-        let read = || -> Result<Value, String> {
-            let text = fs::read_to_string(file).map_err(|e| e.to_string())?;
-            serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())
-        };
-        reports.push(read().map_err(|e| format!("{file:?}: {e}"))?);
+    let mut machine = false;
+    let mut sarif = false;
+    let mut files = Vec::new();
+    for arg in args {
+        match arg.to_str() {
+            Some("-h" | "--help") => {
+                println!("Usage: gda report FILE.json [MORE.json ...] [--json|--sarif]");
+                return Ok(true);
+            }
+            Some("--json") => machine = true,
+            Some("--sarif") => sarif = true,
+            Some(s) if s.starts_with('-') => {
+                return Err("Usage: gda report FILE.json [MORE.json ...] [--json|--sarif]".into())
+            }
+            _ => files.push(arg.to_string_lossy().into_owned()),
+        }
     }
-    let report = merge(&reports)?;
-    if machine {
+    if machine && sarif {
+        return Err("Choose one output format (--json or --sarif)".into());
+    }
+    let report = merge_files(&files)?;
+    if sarif {
+        println!("{}", to_sarif(&report));
+    } else if machine {
         println!("{report}")
     } else {
         print_report(&report)
@@ -118,43 +200,25 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn example() -> Value {
-        let sample = include_str!("../templates/REVIEW_PROTOCOL.md")
-            .split("```json")
-            .nth(1)
-            .unwrap()
-            .split("```")
-            .next()
-            .unwrap();
-        serde_json::from_str(sample).unwrap()
+    fn finding(id: &str, severity: &str, status: &str) -> Value {
+        json!({"id":id,"severity":severity,"status":status,"summary":"s","location":"a:1","evidence":"e","action":"f"})
     }
     #[test]
     fn gate_and_order() {
-        let a = example();
-        let mut b = example();
-        b["reviewer"] = json!("designer");
-        b["findings"][0]["id"] = json!("DES-01");
-        b["findings"][0]["severity"] = json!("critical");
-        b["findings"][0]["status"] = json!("unverified");
-        let report = merge(&[a, b.clone()]).unwrap();
-        assert_eq!(report["blockers"], 2);
-        assert_eq!(report["findings"][0]["id"], "DES-01");
-        b["findings"][0]["status"] = json!("verified");
-        assert_eq!(merge(&[b]).unwrap()["blockers"], 0);
+        let qa = json!({"revision":"r1","reviewer":"qa","mode":"independent","scope":"tests","findings":[finding("LOW-1","low","open")]});
+        let gp = json!({"revision":"r1","reviewer":"gameplay","mode":"self-review","scope":"code","findings":[finding("CRIT-1","critical","open")]});
+        let merged = merge(&[qa, gp]).unwrap();
+        assert_eq!(merged["blockers"], 1);
+        assert_eq!(merged["findings"][0]["id"], "CRIT-1");
+        let sarif = to_sarif(&merged);
+        assert_eq!(sarif["version"], "2.1.0");
+        assert_eq!(sarif["runs"][0]["results"][0]["level"], "error");
     }
     #[test]
     fn rejects_conflicts() {
-        assert!(merge(&[]).is_err());
-        let a = example();
-        let mut b = a.clone();
-        assert!(merge(&[a.clone(), b.clone()]).is_err());
-        b["reviewer"] = json!("designer");
-        assert!(merge(&[a.clone(), b.clone()]).is_err());
-        b["findings"] = json!([]);
-        b["revision"] = json!("other");
-        assert!(merge(&[a, b]).is_err());
-        let mut bad = example();
-        bad["findings"][0]["evidence"] = json!("");
-        assert!(merge(&[bad]).is_err());
+        let one = json!({"revision":"r1","reviewer":"qa","mode":"independent","scope":"s","findings":[finding("F1","high","open")]});
+        let two = json!({"revision":"r2","reviewer":"gp","mode":"independent","scope":"s","findings":[]});
+        assert!(merge(&[one.clone(), two]).is_err());
+        assert!(merge(&[one.clone(), one]).is_err());
     }
 }

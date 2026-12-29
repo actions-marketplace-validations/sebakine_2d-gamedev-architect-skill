@@ -1,0 +1,5 @@
+config_version=5
+
+[application]
+config/name="Battery Room"
+run/main_scene="res://scenes/room.tscn"

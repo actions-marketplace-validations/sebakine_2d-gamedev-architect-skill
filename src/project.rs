@@ -93,7 +93,7 @@ fn detect(root: &Path) -> Result<Vec<(&'static str, String)>, String> {
     Ok(found)
 }
 
-pub fn inspect(root: &Path, validate: bool, machine: bool) -> Result<bool, String> {
+pub fn inspect_data(root: &Path, validate: bool) -> Result<(bool, Value), String> {
     let root = root.canonicalize().map_err(|e| format!("Project: {e}"))?;
     if !root.is_dir() {
         return Err("Expected a directory".into());
@@ -131,23 +131,32 @@ pub fn inspect(root: &Path, validate: bool, machine: bool) -> Result<bool, Strin
     }
     let phase = parsed.as_ref().map(|s| s["Phase"]);
     let ok = problems.is_empty();
+    Ok((
+        ok,
+        json!({"ok":ok,"markers":found,"phase":phase,"warnings":warnings,"errors":problems}),
+    ))
+}
+
+pub fn inspect(root: &Path, validate: bool, machine: bool) -> Result<bool, String> {
+    let (ok, data) = inspect_data(root, validate)?;
     if machine {
-        println!(
-            "{}",
-            json!({"ok":ok,"markers":found,"phase":phase,"warnings":warnings,"errors":problems})
-        );
+        println!("{data}");
     } else {
-        for (kind, source) in found {
-            println!("Engine: {kind} via {source}")
+        for pair in data["markers"].as_array().unwrap() {
+            println!(
+                "Engine: {} via {}",
+                pair[0].as_str().unwrap(),
+                pair[1].as_str().unwrap()
+            );
         }
-        if let Some(route) = phase {
+        if let Some(route) = data["phase"].as_str() {
             println!("Phase: {route}")
         }
-        for item in warnings {
-            println!("WARN {item}")
+        for item in data["warnings"].as_array().unwrap() {
+            println!("WARN {}", item.as_str().unwrap())
         }
-        for item in problems {
-            println!("ERROR {item}")
+        for item in data["errors"].as_array().unwrap() {
+            println!("ERROR {}", item.as_str().unwrap())
         }
         if ok {
             println!("No blocking findings")
@@ -155,7 +164,8 @@ pub fn inspect(root: &Path, validate: bool, machine: bool) -> Result<bool, Strin
     }
     Ok(ok)
 }
-pub fn next(root: &Path, request: Option<&str>) -> Result<bool, String> {
+
+pub fn next_data(root: &Path, request: Option<&str>) -> Result<Value, String> {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     if !root.is_dir() {
         return Err("Expected a project directory".into());
@@ -206,9 +216,11 @@ pub fn next(root: &Path, request: Option<&str>) -> Result<bool, String> {
             (route, reason) = ("/arch", "Confirm contracts before implementation")
         }
     }
-    println!(
-        "{}",
-        json!({"route":route,"module":routes[route],"reason":reason,"requested":request,"blocker":fields.as_ref().map(|f|f["Blocker"])})
-    );
+    Ok(json!({"route":route,"module":routes[route],"reason":reason,"requested":request,"blocker":fields.as_ref().map(|f|f["Blocker"])}))
+}
+
+pub fn next(root: &Path, request: Option<&str>) -> Result<bool, String> {
+    let data = next_data(root, request)?;
+    println!("{data}");
     Ok(true)
 }

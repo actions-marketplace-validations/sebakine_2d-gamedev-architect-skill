@@ -1,0 +1,16 @@
+Phase=/qa
+Engine=web
+Framework=phaser
+Target=web-desktop
+Resolution=1280x720
+PPU=32
+Genre=bullet-hell
+Language=en
+Sprint=1
+Loop=dodge-dash-survive-60s
+Slice=arena-01
+Contracts=confirmed
+Locked=Engine,Framework
+Task=verify-dash-cooldown
+Blocker=none
+Next=/release

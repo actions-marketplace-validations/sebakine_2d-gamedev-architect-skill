@@ -145,7 +145,7 @@ El agente consulta un estado de hasta 30 líneas y carga una sola fase. Puede co
 
 ## Evaluación reproducible
 
-RC9 superó 44 casos de enrutamiento de la CLI y 5 comprobaciones de protección de archivos y entradas. La comparación de un encargo con y sin GDA reveló una prueba de aceptación ausente que corregimos en `/pitch`. [Resultados, tiempos y límites](docs/quality.md).
+GDA 1.0.0 superó 44 casos de enrutamiento de la CLI, 5 comprobaciones de protección de archivos y entradas, auditoría OSV de dependencias (0 avisos) y pruebas de actualización desde `v1.0.0-rc.9` en los seis hosts. La comparación de un encargo con y sin GDA reveló una prueba de aceptación ausente que corregimos en `/pitch`. [Resultados, tiempos y límites](docs/quality.md).
 
 ## Participa
 

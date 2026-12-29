@@ -4,14 +4,36 @@ on:
     tags: ['v*']
 permissions:
   contents: read
+  id-token: write
+  attestations: write
 jobs:
   package:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked
+      - run: cargo build --release --locked
       - run: python3 -m unittest discover -s tests
+      - run: python3 tools/check_advisories.py
       - run: python3 scripts/install.py --host generic --root dist
+      - run: python3 tools/package_plugins.py
+      - name: Generate SHA-256 checksums
+        run: |
+          cd dist
+          sha256sum plugins/*.zip ../target/release/gda > SHA256SUMS.txt
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/plugins/*.zip
+            dist/SHA256SUMS.txt
+            target/release/gda
       - uses: actions/upload-artifact@v4
         with:
-          name: gda-runtime
-          path: dist/skills/
+          name: gda-release-artifacts
+          path: |
+            dist/skills/
+            dist/plugins/
+            dist/SHA256SUMS.txt
+            target/release/gda

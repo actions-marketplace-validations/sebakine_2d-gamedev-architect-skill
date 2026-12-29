@@ -160,20 +160,31 @@ fn incremental_review() {
         serde_json::from_slice::<serde_json::Value>(&result.stdout).unwrap()
     };
     let initial = scan(&[]);
-    assert!(!root.join(".gda-index-rc6.json").exists());
+    assert!(!root.join(".gda-index.json").exists());
     assert_eq!(initial["script_edges"], 2);
     assert_eq!(initial["png_rgba8_bytes"], 16777216);
     for expected in ["God Object", "a.ts -> b.ts -> a.ts", "GDD.md:2", "16 MiB"] {
         assert!(initial["findings"].to_string().contains(expected))
     }
     assert_eq!(scan(&["--index"]), initial);
+    let cache = root.join(".gda-index.json");
+    let before = fs::metadata(&cache).unwrap().modified().unwrap();
     assert_eq!(scan(&["--index"])["reused_scripts"], 2);
+    assert_eq!(before, fs::metadata(&cache).unwrap().modified().unwrap());
+    fs::write(&cache, r#"{"schema":"gda-rc6","files":{}}"#).unwrap();
+    let rebuilt = scan(&["--index"]);
+    assert_eq!(rebuilt["reused_scripts"], 0);
+    assert_eq!(rebuilt["script_edges"], 2);
     fs::write(root.join("b.ts"), "export const b=0;").unwrap();
     let changed = scan(&["--index"]);
     assert_eq!(changed["reused_scripts"], 1);
     assert_eq!(changed["script_edges"], 1);
     assert_eq!(changed["findings"], scan(&[])["findings"]);
     assert!(!changed["findings"].to_string().contains("cycle"));
+    fs::remove_file(root.join("b.ts")).unwrap();
+    assert_eq!(scan(&["--index"])["script_edges"], 0);
+    let saved: serde_json::Value = serde_json::from_slice(&fs::read(cache).unwrap()).unwrap();
+    assert!(saved["files"].get("b.ts").is_none());
     fs::remove_dir_all(root).unwrap();
 }
 #[test]
@@ -273,5 +284,154 @@ fn review_exit_codes_and_evidence() {
     check(&qa, 0);
     qa["revision"] = serde_json::json!("other");
     check(&qa, 2);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn lexer_unity_config_and_strict_gate() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-lexer-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir_all(root.join("Assets/Scripts")).unwrap();
+    fs::create_dir_all(root.join("ignored_dir")).unwrap();
+    fs::write(
+        root.join(".gdarc.json"),
+        r#"{"max_lines": 5, "ignore_dirs": ["ignored_dir"]}"#,
+    )
+    .unwrap();
+    // Should NOT trigger God Object: markers are inside block comment, string literal, and substring identifier.
+    fs::write(
+        root.join("clean.ts"),
+        "/* Input. move_and_slide( AudioSource */\nconst msg = \"Label TextMeshPro\";\nconst myLabel = 1;\n",
+    )
+    .unwrap();
+    // Ignored directory should not trigger max_lines.
+    fs::write(root.join("ignored_dir/huge.ts"), "let x = 1;\n".repeat(20)).unwrap();
+    // Multiline import cycle
+    fs::write(root.join("m1.ts"), "import {\n  x\n} from './m2';\n").unwrap();
+    fs::write(root.join("m2.ts"), "export const x = 1;\nimport './m1';\n").unwrap();
+    // C# namespace cycle + orphaned Unity .meta
+    fs::write(
+        root.join("Assets/Scripts/A.cs"),
+        "using Game.B;\nnamespace Game.A { class A {} }\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("Assets/Scripts/B.cs"),
+        "using Game.A;\nnamespace Game.B { class B {} }\n",
+    )
+    .unwrap();
+    fs::write(root.join("Assets/Scripts/Ghost.cs.meta"), "guid: 1234\n").unwrap();
+
+    let out = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["analyze", "--json", "--strict"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    let data: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let findings = data["findings"].to_string();
+    assert!(!findings.contains("God Object"), "{findings}");
+    assert!(!findings.contains("huge.ts"), "{findings}");
+    assert!(findings.contains("m1.ts -> m2.ts -> m1.ts"), "{findings}");
+    assert!(
+        findings.contains("Assets/Scripts/A.cs -> Assets/Scripts/B.cs -> Assets/Scripts/A.cs"),
+        "{findings}"
+    );
+    assert!(findings.contains("orphaned Unity .meta"), "{findings}");
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn state_cli_sarif_frames_and_mcp_server() {
+    use std::io::Write;
+    use std::process::Stdio;
+
+    let root = std::env::temp_dir().join(format!(
+        "gda-mcp-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+
+    // gda state init / set / lock enforcement
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_gda"))
+            .current_dir(&root)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    assert!(run(&["state", "init", "--json"]).status.success());
+    assert!(run(&["state", "set", "Engine=godot", "Locked=Engine", "--json"]).status.success());
+    // Modifying locked key without --unlock must fail
+    assert!(!run(&["state", "set", "Engine=unity"]).status.success());
+    // Modifying locked key with --unlock succeeds
+    assert!(run(&["state", "set", "Engine=web", "--unlock", "Engine"]).status.success());
+    let get_out = run(&["state", "get", "Engine"]);
+    assert_eq!(String::from_utf8_lossy(&get_out.stdout).trim(), "web");
+
+    // gda frames --json --column
+    fs::write(
+        root.join("trace.csv"),
+        "frame_ms,cpu_ms,gpu_ms\n14.0,6.5,7.0\n15.0,7.0,7.5\n",
+    )
+    .unwrap();
+    let f_out = run(&["frames", "trace.csv", "60", "--json", "--column", "cpu_ms"]);
+    assert!(f_out.status.success());
+    let f_json: serde_json::Value = serde_json::from_slice(&f_out.stdout).unwrap();
+    assert_eq!(f_json["ok"], true);
+    assert_eq!(f_json["column"], "cpu_ms");
+
+    // gda completions
+    let c_out = run(&["completions", "powershell"]);
+    assert!(c_out.status.success());
+    assert!(String::from_utf8_lossy(&c_out.stdout).contains("Register-ArgumentCompleter"));
+
+    // gda mcp JSON-RPC over stdio
+    let mut child = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .arg("mcp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    {
+        let stdin = child.stdin.as_mut().unwrap();
+        let reqs = [
+            serde_json::json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}),
+            serde_json::json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
+            serde_json::json!({"jsonrpc":"2.0","id":2,"method":"tools/list"}),
+            serde_json::json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"gda_read_state","arguments":{"root":root}}}),
+            serde_json::json!({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"gda_next","arguments":{"root":root}}}),
+        ];
+        for r in reqs {
+            writeln!(stdin, "{r}").unwrap();
+        }
+    }
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let lines: Vec<serde_json::Value> = String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(lines.len(), 4);
+    assert_eq!(lines[0]["result"]["serverInfo"]["name"], "gda");
+    assert_eq!(lines[1]["result"]["tools"].as_array().unwrap().len(), 6);
+    assert_eq!(lines[2]["result"]["isError"], false);
+    assert!(lines[2]["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("\"Engine\":\"web\""));
+    assert_eq!(lines[3]["result"]["isError"], false);
+
     fs::remove_dir_all(root).unwrap();
 }

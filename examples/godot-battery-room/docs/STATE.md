@@ -1,0 +1,16 @@
+Phase=/qa
+Engine=godot
+Framework=godot4
+Target=desktop
+Resolution=1280x720
+PPU=16
+Genre=platformer
+Language=en
+Sprint=1
+Loop=collect-battery-open-gate
+Slice=room-01
+Contracts=confirmed
+Locked=Engine,Genre
+Task=verify-gate-prereq
+Blocker=none
+Next=/release

@@ -1,27 +1,63 @@
-use crate::architecture;
-use serde_json::{json, Value};
-use std::{collections::BTreeMap, ffi::OsString, io::Write, time::SystemTime};
-use std::{collections::BTreeSet, fs, io, path::Path};
+use crate::architecture::{self, AnalyzeConfig, ScriptFacts};
+use serde_json::{json, Map, Value};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ffi::OsString,
+    fs,
+    io::{self, BufWriter, Write},
+    path::Path,
+    time::SystemTime,
+};
+
+const INDEX_FILE: &str = ".gda-index.json";
+const INDEX_SCHEMA: &str = "gda-v1";
+
+fn load_index(cache: &Path) -> io::Result<Option<BTreeMap<String, ScriptFacts>>> {
+    if !cache.try_exists()? {
+        return Ok(None);
+    }
+    if cache.symlink_metadata()?.is_symlink() || !cache.is_file() {
+        return Err(io::Error::other("Invalid index path"));
+    }
+    let Ok(data) = serde_json::from_slice::<Value>(&fs::read(cache)?) else {
+        return Ok(None);
+    };
+    if data["schema"] != INDEX_SCHEMA {
+        return Ok(None);
+    }
+    let Some(entries) = data["files"].as_object() else {
+        return Ok(None);
+    };
+    let mut loaded = BTreeMap::new();
+    for (rel, val) in entries {
+        if let Some(facts) = ScriptFacts::from_value(val) {
+            loaded.insert(rel.clone(), facts);
+        }
+    }
+    Ok(Some(loaded))
+}
+
+pub fn analyze_project(root: &Path, index: bool) -> io::Result<Value> {
+    let root = root.canonicalize()?;
+    if !root.is_dir() {
+        return Err(io::Error::other("Expected a game directory"));
+    }
+    scan(&root, index)
+}
 
 fn scan(root: &Path, index: bool) -> io::Result<Value> {
-    let cache = root.join(".gda-index-rc6.json");
-    let previous: Value = if index && cache.try_exists()? {
-        if cache.symlink_metadata()?.is_symlink() || !cache.is_file() {
-            return Err(io::Error::other("Invalid index path"));
-        }
-        let data: Value = serde_json::from_slice(&fs::read(&cache)?).map_err(io::Error::other)?;
-        if data["schema"] != "gda-rc6" {
-            return Err(io::Error::other("Unexpected index format"));
-        }
-        data
-    } else {
-        Value::Null
-    };
+    let cfg = AnalyzeConfig::load(root)?;
+    let max_texture_bytes = cfg.max_texture_mib.saturating_mul(1024 * 1024);
+    let cache = root.join(INDEX_FILE);
+    let mut previous = if index { load_index(&cache)? } else { None };
+    let previous_count = previous.as_ref().map(BTreeMap::len);
     let mut files = BTreeMap::new();
     let mut reused = 0;
     let mut textures = BTreeMap::new();
     let mut total = 0u64;
     let mut paths = BTreeSet::new();
+    let mut dirs = BTreeSet::new();
+    let mut meta_files = Vec::new();
     let mut promises = Vec::new();
     let mut pending = vec![root.to_owned()];
     let mut scripts = 0;
@@ -51,9 +87,15 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                         | "obj"
                         | "bin"
                         | "2d-gamedev-architect-skill"
-                ) && path.canonicalize()?.starts_with(root)
+                ) && !cfg.ignore_dirs.contains(name.as_ref())
                 {
-                    pending.push(path)
+                    let rel_dir = path
+                        .strip_prefix(root)
+                        .unwrap()
+                        .to_string_lossy()
+                        .replace('\\', "/");
+                    dirs.insert(rel_dir);
+                    pending.push(path);
                 }
                 continue;
             }
@@ -66,6 +108,10 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                 .to_string_lossy()
                 .replace('\\', "/");
             paths.insert(rel.clone());
+            if rel.starts_with("Assets/") && rel.ends_with(".meta") {
+                meta_files.push(rel.clone());
+                continue;
+            }
             if rel.starts_with("docs/")
                 && rel.ends_with(".md")
                 && entry.metadata()?.len() <= 4_000_000
@@ -82,7 +128,7 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                     total = total
                         .checked_add(bytes)
                         .ok_or_else(|| io::Error::other("Texture size overflow"))?;
-                    if bytes >= 16 * 1024 * 1024 {
+                    if bytes >= max_texture_bytes {
                         findings.push(format!("{rel}: {} MiB RGBA8 base texture", bytes / 1048576));
                     }
                     textures.insert(rel, bytes);
@@ -102,30 +148,28 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
             if ext == "scn" {
                 continue;
             }
-            if entry.metadata()?.len() > 4_000_000 {
+            let meta = entry.metadata()?;
+            let file_len = meta.len();
+            if file_len > 4_000_000 {
                 findings.push(format!("{rel}: skipped file over 4 MB"));
                 continue;
             }
             if script {
-                let meta = entry.metadata()?;
-                let modified = meta
+                let mtime = meta
                     .modified()?
                     .duration_since(SystemTime::UNIX_EPOCH)
                     .ok()
-                    .map(|d| d.as_nanos().to_string());
-                let stamp = json!([meta.len(), modified]);
-                let old = &previous["files"][&rel];
-                let mut facts = if index
-                    && modified.is_some()
-                    && old["stamp"] == stamp
-                    && old["imports"].is_array()
-                {
+                    .map(|d| d.as_nanos());
+                let cached = previous
+                    .as_mut()
+                    .and_then(|map| map.remove(&rel))
+                    .filter(|old| mtime.is_some() && old.len == file_len && old.mtime == mtime);
+                let facts = if let Some(old) = cached {
                     reused += 1;
-                    old.clone()
+                    old
                 } else {
-                    architecture::facts(&rel, &fs::read_to_string(&path)?)
+                    architecture::facts(&rel, &fs::read_to_string(&path)?, file_len, mtime)
                 };
-                facts["stamp"] = stamp;
                 files.insert(rel, facts);
                 continue;
             }
@@ -166,6 +210,12 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
             }
         }
     }
+    for meta in meta_files {
+        let target = meta.strip_suffix(".meta").unwrap();
+        if !paths.contains(target) && !dirs.contains(target) {
+            findings.push(format!("{meta}: orphaned Unity .meta without asset"));
+        }
+    }
     for (doc, line, asset) in promises {
         if !paths.contains(&asset) {
             findings.push(format!(
@@ -173,14 +223,19 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
             ))
         }
     }
-    let edges = architecture::review(&files, &mut findings);
-    if index {
+    let edges = architecture::review(&files, &cfg, &mut findings);
+    if index && (previous_count != Some(files.len()) || reused != files.len()) {
+        let mut serialized = Map::with_capacity(files.len());
+        for (rel, facts) in &files {
+            serialized.insert(rel.clone(), facts.to_value());
+        }
         let temp = root.join(format!(".gda-stage-{}.tmp", std::process::id()));
-        let mut out = fs::OpenOptions::new()
+        let file = fs::OpenOptions::new()
             .create_new(true)
             .write(true)
             .open(&temp)?;
-        serde_json::to_writer(&mut out, &json!({"schema":"gda-rc6","files":files}))
+        let mut out = BufWriter::new(file);
+        serde_json::to_writer(&mut out, &json!({"schema":INDEX_SCHEMA,"files":serialized}))
             .map_err(io::Error::other)?;
         out.flush()?;
         drop(out);
@@ -191,51 +246,64 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
         json!({"script_edges":edges,"reused_scripts":reused,"png_rgba8_bytes":total,"png_files":textures.len(),"scripts":scripts,"scene_assets":scenes,"dependencies":dependencies,"findings":findings}),
     )
 }
+
 pub fn run(args: &[OsString]) -> Result<bool, String> {
     let mut root = None;
-    let (mut index, mut machine, mut markdown) = (false, false, false);
+    let (mut index, mut machine, mut markdown, mut strict) = (false, false, false, false);
     for arg in args {
         match arg.to_str() {
+            Some("-h" | "--help") => {
+                println!("Usage: gda analyze [ROOT] [--index] [--json|--markdown] [--strict]");
+                return Ok(true);
+            }
             Some("--index") => index = true,
             Some("--json") => machine = true,
             Some("--markdown") => markdown = true,
+            Some("--strict") => strict = true,
             _ if root.is_none() && !arg.to_string_lossy().starts_with('-') => {
                 root = Some(Path::new(arg))
             }
-            _ => return Err("Expected analyze [ROOT] [--index] [--json|--markdown]".into()),
+            _ => {
+                return Err(
+                    "Expected analyze [ROOT] [--index] [--json|--markdown] [--strict]".into(),
+                )
+            }
         }
     }
     if machine && markdown {
         return Err("Choose one output format".into());
     }
     let root = root.unwrap_or(Path::new("."));
-    if !root.is_dir() {
-        return Err("Expected a game directory".into());
-    }
-    let result = root
-        .canonicalize()
-        .and_then(|path| scan(&path, index))
-        .map_err(|e| e.to_string())?;
+    let result = analyze_project(root, index).map_err(|e| e.to_string())?;
+    let finding_count = result["findings"].as_array().map_or(0, Vec::len);
     if machine {
         println!("{result}")
     } else {
         if markdown {
-            println!("# GDA project review\n\n    Inventory")
+            println!("# GDA project review\n\n## Inventory\n")
         }
-        println!("    Local script edges: {} | Reused scripts: {} | PNGs: {} | Estimated RGBA8: {:.2} MiB",result["script_edges"],result["reused_scripts"],result["png_files"],result["png_rgba8_bytes"].as_u64().unwrap() as f64/1048576.);
         println!(
-            "    Scripts: {} | Scene assets: {} | Direct packages: {}",
+            "- Local script edges: {} | Reused scripts: {} | PNGs: {} | Estimated RGBA8: {:.2} MiB",
+            result["script_edges"],
+            result["reused_scripts"],
+            result["png_files"],
+            result["png_rgba8_bytes"].as_u64().unwrap() as f64 / 1048576.
+        );
+        println!(
+            "- Scripts: {} | Scene assets: {} | Direct packages: {}",
             result["scripts"], result["scene_assets"], result["dependencies"]
         );
         if markdown {
-            println!("\n## Review candidates ({})\n\nConfirm findings in the engine before changing gameplay. Trace cycles before extracting ports. Compare large textures with import settings. Reconcile missing paths with the design owner.\n",result["findings"].as_array().unwrap().len())
+            println!(
+                "\n## Review candidates ({finding_count})\n\nConfirm findings in the engine before changing gameplay. Trace cycles before extracting ports. Compare large textures with import settings. Reconcile missing paths with the design owner.\n"
+            )
         }
         for finding in result["findings"].as_array().unwrap() {
             println!(
-                "    REVIEW {}",
+                "- REVIEW {}",
                 finding.as_str().unwrap().replace(['\n', '\r', '\t'], " ")
             )
         }
     }
-    Ok(true)
+    Ok(!strict || finding_count == 0)
 }

@@ -2,7 +2,7 @@
 
 Choose one matching archive from https://github.com/sebakine/2d-gamedev-architect-skill/releases and extract it into a dedicated directory. Keep all nine skill folders together. Use the plugin or the standalone installation in a session to avoid duplicate discovery.
 
-- Claude Code: from the game root run `claude --plugin-dir /path/to/extracted-plugin`. Select `/gda:gda` or a namespaced specialist. Validate locally with `claude plugin validate /path/to/extracted-plugin`.
+- Claude Code: from the game root run `claude --plugin-dir /path/to/extracted-plugin`. Select `/gda:gda` or a namespaced specialist. Validate locally with `claude plugin validate /path/to/extracted-plugin`. Once published to a marketplace, install in one step with `/plugin install gda --marketplace sebakine/2d-gamedev-architect-skill`.
 - Codex: the archive uses the Agent Plugins root manifest. On clients without local plugin loading, copy the nine folders inside skills/ to .agents/skills/ in your game. Invoke `$gda` or `$gda-qa-engineer` from the skill picker.
 - Antigravity: use the root plugin.json archive. Validate with `agy plugin validate /path/to/extracted-plugin` where supported. Alternatively place all nine skill folders under .agents/skills/.
 - Cursor: use the .cursor-plugin archive with a compatible loader or place all nine skill folders under .cursor/skills/. Ask Agent to use gda with /review and the path to a design document.

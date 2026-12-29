@@ -4,11 +4,16 @@ Install from the repository with `cargo install --path . --locked`. Alternativel
 
 | Command | What it checks |
 |---|---|
-| `gda doctor ../game` | Identify root markers and check state if present |
-| `gda validate ../game --json` | Require state and flag conflicts for CI |
+| `gda doctor ../game [--json]` | Identify root markers and check state if present |
+| `gda validate ../game [--json]` | Require state and flag conflicts for CI |
 | `gda next ../game /prototype` | Recommend a phase using state and prerequisites. [Routing guide](plugins.md) |
+| `gda state init\|get\|set ...` | Atomically initialize, read or update `docs/STATE.md` respecting `Locked` keys |
+| `gda analyze ../game [--index] [--strict]` | Lexer-based dependency/cycle/God Object/asset scan (configurable via `.gdarc.json`) |
+| `gda report a.json b.json [--json\|--sarif]` | Consolidate review evidence to Markdown, JSON or SARIF 2.1.0 |
+| `gda frames frames.csv 60 [--json] [--column NAME]` | Check the [frame pacing budget](performance.md) (supports multi-column CSV) |
+| `gda mcp` | Start a local JSON-RPC 2.0 MCP server over stdio exposing 6 typed GDA tools |
+| `gda completions <bash\|zsh\|powershell>` | Generate shell completion scripts |
 | `gda routes` | Print embedded routes and module paths |
-| `gda frames frames.csv 60` | Check the [frame pacing budget](performance.md) |
 
 Omit the directory to inspect the current working directory. Point at one game at a time. GDA reads project.godot, ProjectSettings/ProjectVersion.txt, direct Phaser or KAPLAY dependencies in package.json and docs/STATE.md. It does not execute project code or install packages. A missing marker is a warning. CDN-only games and nested workspaces may need manual identification. Multiple supported markers require review.
 
@@ -47,7 +52,7 @@ gda analyze ../game --index --json
 - Three or more input, physics, audio and UI marker families in one script trigger a possible God Object finding with the first matching lines. Review responsibilities before refactoring.
 - PNG base memory uses width × height × 4 from the header. Individual estimates of at least 16 MiB are flagged. This omits compression, mipmaps, device formats and runtime residency.
 - Add a separate line `GDA-Requires: src/player.ts` to a Markdown document under docs/. Use exact project-relative paths with forward slashes. Missing or excluded files trigger a location-specific review. This checks presence, not gameplay behavior.
-- Only --index writes .gda-index-rc6.json in the game root. Keep this local metadata out of version control. It caches script facts by size and modification time. After restoring timestamps or editing the index, omit --index for a clean scan. Assets, documents and graph relationships are checked each run.
+- Only --index writes .gda-index.json in the game root. Keep this local metadata out of version control. It caches script facts by size and modification time, and rebuilds automatically if the index schema changes. After restoring timestamps or editing the index, omit --index for a clean scan. Assets, documents and graph relationships are checked each run.
 
 ## Consolidate review findings
 

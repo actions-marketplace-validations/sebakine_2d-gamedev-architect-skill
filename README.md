@@ -145,7 +145,7 @@ The agent reads a state file of up to 30 lines and loads one phase at a time. It
 
 ## Reproducible evaluation
 
-RC9 passed 44 CLI routing cases and five defensive checks. A paired design trial surfaced a missing acceptance test that led to a change in `/pitch`. [Results, timings and limits](docs/quality.md).
+GDA 1.0.0 passed 44 CLI routing cases, five defensive checks, OSV dependency auditing (0 advisories) and cross-version upgrade checks from `v1.0.0-rc.9` across all six hosts. A paired design trial surfaced a missing acceptance test that led to a change in `/pitch`. [Results, timings and limits](docs/quality.md).
 
 ## Contribute
 
