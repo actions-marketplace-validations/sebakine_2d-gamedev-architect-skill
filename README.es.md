@@ -2,151 +2,166 @@
 
 <div align="center">
 
-[English](README.md)　·　[Español](README.es.md)　·　[Sitio web](https://sebakine.github.io/2d-gamedev-architect-skill/)　·　[29 comandos](docs/commands.md)　·　[Versiones](https://github.com/sebakine/2d-gamedev-architect-skill/releases)
+### Lleva tu idea de videojuego 2D a un nivel jugable — sin código espagueti de IA
 
-[![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-6dfada)](LICENSE) ![Python](https://img.shields.io/badge/Python-3.10%2B-7461ed) ![Rust](https://img.shields.io/badge/Rust-CLI-e98952)
+[English](README.md) · [Español](README.es.md) · [Sitio web](https://sebakine.github.io/2d-gamedev-architect-skill/) · [29 comandos](docs/commands.md) · [Ejemplos](examples/godot-battery-room/docs/GDD.md) · [Versiones](https://github.com/sebakine/2d-gamedev-architect-skill/releases)
+
+[![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-6dfada)](LICENSE) ![Rust CLI](https://img.shields.io/badge/Rust-CLI%20%2B%20MCP-e98952) ![Motores](https://img.shields.io/badge/Motores-Godot%204%20%7C%20Unity%20%7C%20Phaser%20%7C%20KAPLAY-7461ed)
 
 </div>
 
-## De la idea al primer nivel jugable
+---
 
-GDA es una skill abierta para agentes de programación que te ayuda a diseñar, construir y probar videojuegos 2D con **Godot 4, Unity, Phaser y KAPLAY**. Empieza con una decisión concreta, como qué debe lograr el jugador, y termina cada sesión con un documento, una prueba o una tarea que puedes retomar.
+## ¿GDA sirve para ti?
 
-| Si necesitas… | Pide al agente | Resultado |
-|---|---|---|
-| Acotar una idea | `/pitch` → `/plan` | Diseño de una página y dos semanas de tareas |
-| Separar controles, físicas y UI | `/arch` | Responsabilidades, estados y eventos |
-| Investigar tirones | `/optimize` | Comparación de tiempos de fotograma |
-| Verificar una entrega | `/qa` → `/release` | Evidencias de pruebas y bloqueos pendientes |
+Desarrollar un juego 2D con agentes de IA suele romperse al **día 3**: la IA olvida decisiones de diseño, mezcla versiones del motor, mete controles + físicas + UI en un archivo gigante de 800 líneas y rompe lo que ya funcionaba al agregar una mecánica nueva.
 
-## Empieza con /gda
+**GDA (GameDev Architect)** es una **skill open-source + CLI nativo en Rust + servidor MCP local** que le da a tu agente de IA un flujo profesional de estudio indie, tanto si empiezas desde cero como si ya tienes un juego avanzado.
 
-[Paquetes locales para Claude Code, Codex, Antigravity y Cursor](docs/plugins.md) · [Descargas](https://github.com/sebakine/2d-gamedev-architect-skill/releases)
-
-Cada ZIP `gda-plugin-*` incluye GDA y ocho especialistas. En Claude Code con el plugin local usa `/gda:gda`. En Codex con las skills cargadas usa `$gda`. La instalación clásica conserva su nombre largo. Elige un método por proyecto.
-
-Para elegir la siguiente fase desde la terminal usa `gda next .`. En un juego existente sin estado te propone un diagnóstico. En un proyecto nuevo empieza por la idea. Con `gda next . /prototype` comprueba los requisitos de diseño antes de programar.
-
-## Instalación rápida
-
-**CLI nativa en Rust.** Descarga el ejecutable de tu plataforma en [Versiones](https://github.com/sebakine/2d-gamedev-architect-skill/releases). Descomprime el ZIP y añade la carpeta al PATH o usa `.\gda.exe` en PowerShell y `./gda` en Linux o macOS. No requiere Python.
-
-```sh
-gda hosts --root ../game
-gda install --host cursor --root ../game
-gda analyze ../game --json
-```
-
-Sustituye `../game` por tu proyecto. [Actualización y desinstalación con copia de seguridad](docs/cli.md).
-
-**Sin terminal.** Descarga el ZIP compacto `GDA-*.zip` en [Versiones](https://github.com/sebakine/2d-gamedev-architect-skill/releases), descomprímelo y copia la carpeta `2d-gamedev-architect-skill` dentro del directorio indicado abajo. Abre la raíz del juego en una sesión nueva.
-
-**Con Python 3.10 o superior.** Desde la carpeta que contiene tu proyecto, sustituye `mi-juego` por el nombre de tu carpeta real. El instalador usa la biblioteca estándar y conserva las instalaciones existentes.
-
-```sh
-git clone https://github.com/sebakine/2d-gamedev-architect-skill.git
-cd 2d-gamedev-architect-skill
-python scripts/install.py --host cursor --root ../mi-juego
-```
-
-| Editor | Valor de --host | Directorio dentro del juego |
-|---|---|---|
-| Claude Code | claude | `.claude/skills/` |
-| Codex | codex | `.agents/skills/` |
-| Cursor | cursor | `.cursor/skills/` |
-| Windsurf | windsurf | `.windsurf/skills/` |
-| Antigravity | antigravity | `.agents/skills/` |
-| Otros | generic | `skills/` |
-
-## Cómo activar GDA en tu agente
-
-Codex y Antigravity comparten instalación. Elige una sola opción. Abre una sesión nueva en tu proyecto y añade tu objetivo al mensaje.
-
-| Agente | Mensaje inicial |
+| Sin GDA | Con GDA |
 |---|---|
-| Claude Code | `/2d-gamedev-architect-skill /pitch` |
-| Codex | `$2d-gamedev-architect-skill /review docs/GDD.md` |
-| Antigravity | `Usa 2d-gamedev-architect-skill /plan` |
-| Cursor | `Usa 2d-gamedev-architect-skill /debug` |
+| Alcance infinito — nunca terminas un nivel | Acota **1 nivel jugable en 2 semanas** (`/pitch` → `/plan`) |
+| La IA olvida decisiones entre sesiones | Memoria compacta de **≤30 líneas (`docs/STATE.md`)** con decisiones bloqueadas (`/resume`) |
+| *God Objects* de 800 líneas y escenas rotas | Arquitectura limpia (`/arch`) + **analizador estático en Rust** (`gda analyze`) |
+| Quema tokens cargando instrucciones gigantes | Carga **1 fase + 1 motor + 1 género** por turno (~84% menos contexto) |
+| Respuestas de "confía en mí, funciona" | Revisiones basadas en evidencia (`/review-loop`, `gda report --sarif`) y control de FPS |
 
-[Instrucciones por agente](docs/installation.md) · [Las 29 rutas](docs/commands.md)
-
-## Primera sesión
-
-Escribe en el chat del agente, no en la terminal:
-
-> Usa GDA /pitch. Quiero crear un plataformas en Godot 4. Tengo seis horas por semana. El personaje debe recuperar una batería y abrir una puerta. Si cae, reinicia la sala.
-
-Si el agente no descubre GDA, indícale la ruta del `SKILL.md` instalado. Busca `docs/GDD.md` y `docs/STATE.md` en tu juego. Confirma el alcance antes de pedir `/plan`. En una sesión nueva, usa `/resume` para recuperar la tarea activa.
-
-Para preparar carpetas en un proyecto nuevo, ejecuta estos comandos desde el repositorio antes de iniciar la primera sesión. Usa `godot`, `unity` o `web`. Phaser y KAPLAY usan `web`.
-
-```sh
-python scripts/init_project.py --engine godot --root ../mi-juego
-python scripts/doctor.py ../mi-juego
+```mermaid
+flowchart LR
+  A["1. Idea (/pitch)"] --> B["2. Slice de 2 semanas (/plan)"]
+  B --> C["3. Arquitectura limpia (/arch)"]
+  C --> D["4. Construir y Game Feel (/prototype, /juice)"]
+  D --> E["5. Probar y lanzar (/qa, gda analyze, /release)"]
 ```
 
-## Revisa un juego existente
+---
 
-> Usa GDA /review docs/GDD.md. Comprueba si cargar dos veces el mismo punto de control duplica las llaves. Revisa también las pruebas y deja el código intacto.
+## Inicio rápido en 60 segundos
 
-GDA compara el diseño con la escena y el código. En `docs/REVIEW.md` separa defectos reproducidos, documentación desactualizada y dudas sin verificar. Tú decides qué cambiar. Si el agente comparte el contexto del autor, el informe identifica la autorrevisión.
+Elige **un solo método** de instalación y abre la carpeta de tu juego en tu editor de IA (**Claude Code, Antigravity, Cursor, Codex o Windsurf**).
 
-## Diagnostica un proyecto existente con Rust
+### Paso 1 — Instala GDA
 
-Desde el repositorio, instala la CLI con Cargo. Sustituye la ruta por la raíz de tu juego. El diagnóstico es de solo lectura.
-
+**Opción A · Marketplace de Claude Code (1 comando)**
 ```sh
-cargo install --path . --locked
-gda doctor ../mi-juego
-gda validate ../mi-juego --json
-gda routes
+/plugin install gda --marketplace sebakine/2d-gamedev-architect-skill
 ```
 
-`doctor` admite juegos sin inicializar. `validate` exige docs/STATE.md y detecta conflictos con el motor. [Guía de la CLI](docs/cli.md)
-
-## Revisión por especialistas
-
-| Ruta | Cuándo usarla |
-|---|---|
-| `/bootstrap` | Documentar un juego existente sin tocar el código |
-| `/drift` | Comparar reglas de diseño con el comportamiento observado |
-| `/review-loop` | Revisar una versión con distintas perspectivas, hasta tres rondas |
-| `/resolve` | Decidir qué corregir y repetir las pruebas |
-| `/audit` | Revisar arquitectura, rendimiento y riesgos de publicación |
-| `/lite` | Hacer un cambio pequeño con criterios de aceptación |
-
-> Usa GDA /review-loop para comprobar si el inventario duplica llaves tras dos recargas. Separa las pruebas de jugabilidad y QA. No cambies el código.
-
-Cada revisor guarda un [informe JSON](templates/REVIEW_PROTOCOL.md). Ejecuta `gda report gameplay.json qa.json` para reunirlos. La CLI ordena la evidencia suministrada. El agente debe indicar si compartió contexto con el autor. La decisión final es tuya.
-
-## Revisión de arquitectura
-
+**Opción B · CLI nativo en Rust (Offline · Sin instalar Python)**
+Descarga el ZIP de tu sistema en [Versiones](https://github.com/sebakine/2d-gamedev-architect-skill/releases) (o instala con `cargo install --path . --locked`) y ejecuta:
 ```sh
-gda analyze ../mi-juego --markdown > revision.md
-gda analyze ../mi-juego --index --json
+gda install --host cursor --root ../mi-juego
+gda next ../mi-juego
 ```
 
-El informe señala ciclos entre scripts, posibles responsabilidades mezcladas y texturas PNG grandes. Añade `GDA-Requires: src/player.ts` en una línea de `docs/GDD.md` para detectar si falta ese archivo. Los avisos requieren revisión. Solo `--index` guarda una caché local de scripts. [Alcance y límites](docs/cli.md#architecture-review).
+<details>
+<summary><b>Más opciones de instalación:</b> Servidor MCP (<code>gda mcp</code>), ZIP sin terminal o Python</summary>
 
-## Rendimiento con Rust
+* **Servidor MCP local** (expone 6 herramientas, 56 recursos y 29 prompts a Antigravity, Claude Code, Cursor o Codex):
+  ```sh
+  gda mcp config --host claude
+  ```
+* **Sin terminal (ZIP)**: Descarga `gda-plugin-*.zip` desde [Versiones](https://github.com/sebakine/2d-gamedev-architect-skill/releases) y descomprímelo en la carpeta de skills de tu editor:
+  * Claude Code: `.claude/skills/` · Codex / Antigravity: `.agents/skills/` · Cursor: `.cursor/skills/` · Windsurf: `.windsurf/skills/`
+* **Con Python 3.10+** (solo biblioteca estándar):
+  ```sh
+  git clone https://github.com/sebakine/2d-gamedev-architect-skill.git
+  cd 2d-gamedev-architect-skill
+  python scripts/install.py --host antigravity --root ../mi-juego
+  ```
+Ver [Guía de instalación](docs/installation.md) y [Guía de plugins](docs/plugins.md).
 
-Desde el repositorio, con Cargo instalado y una captura de tiempos en milisegundos, comprueba si el percentil 95 cumple el objetivo de 60 FPS.
+</details>
+
+### Paso 2 — Envía tu primer mensaje al agente
+
+En el chat de tu agente dentro de tu proyecto de juego, escribe:
+
+> **Si empiezas un juego nuevo:**
+> `Usa GDA /pitch. Tengo 6 horas por semana para un plataformas en Godot 4. El jugador toma una batería y abre una puerta. Si cae, reinicia la sala.`
+
+> **Si ya tienes un juego en marcha:**
+> `Usa GDA /doctor y /review docs/GDD.md. Comprueba si cargar un checkpoint dos veces duplica llaves. Deja el código intacto.`
+
+### Paso 3 — Verifica tu proyecto en segundos con `gda`
 
 ```sh
-cargo run --release --locked -- frames frames.csv 60
+gda analyze ../mi-juego --index --strict   # Ciclos, God Objects, señales/recursos rotos en .tscn, GUIDs Unity, PNG/WAV pesados
+gda graph ../mi-juego --mermaid            # Exporta el grafo de dependencias en Mermaid
+gda frames frames.csv 60 --json            # Verifica si el percentil 95 cumple 60 FPS
 ```
 
-[Formato del CSV y resultados](docs/performance.md) · [Compatibilidad](docs/compatibility.md) · [Solución de problemas](docs/troubleshooting.md)
+---
 
-## Cómo conserva el contexto
+## Qué puedes hacer con GDA
 
-El agente consulta un estado de hasta 30 líneas y carga una sola fase. Puede consultar una guía de motor y una de género cuando hacen falta. Las 29 rutas funcionan como instrucciones del chat. La detección automática depende del editor.
+| Necesidad | Comando / Herramienta | Qué obtienes |
+|---|---|---|
+| Acotar un primer nivel realista | `/pitch` → `/plan` | GDD de 1 página + roadmap jugable de 2 semanas |
+| Diseñar código limpio y mantenible | `/arch` → `/prototype` | Componentes desacoplados, estados FSM y contratos |
+| Lograr buen *Game Feel* | `/juice`, `/level`, `/balance` | *Coyote time*, *hitstop*, ritmo y listas de ajuste |
+| Auditar un juego existente | `/doctor`, `/bootstrap`, `/drift` | Diagnóstico de solo lectura comparando GDD vs escenas |
+| Revisión por especialistas | `/review-loop`, `gda report --sarif` | Reportes separados por rol + SARIF para GitHub Code Scanning |
+| Bloquear mala arquitectura en CI | `gda analyze --strict`, [action.yml](action.yml) | Falla PRs ante ciclos, *God Objects*, escenas rotas y assets pesados |
+| Evitar que la IA corrompa el estado | `gda state set`, `gda mcp` | Ediciones atómicas en `docs/STATE.md` respetando claves `Locked` |
 
-## Evaluación reproducible
+**Motores soportados:** Godot 4 · Unity · Phaser · KAPLAY (escritorio y móvil)
+**Guías de género incluidas (12):** Platformer · Metroidvania · Roguelike · Top-Down RPG · Tower Defense · Bullet-Hell · Card Game · Farming Sim · Puzzle · Survival · Endless Runner · Visual Novel
+**Roles especialistas incluidos (8):** Game Designer · Producer · Gameplay Engineer · Level Designer · Technical Artist · Narrative Designer · QA Engineer · Performance Engineer
 
-GDA 1.0.0 superó 44 casos de enrutamiento de la CLI, 5 comprobaciones de protección de archivos y entradas, auditoría OSV de dependencias (0 avisos) y pruebas de actualización desde `v1.0.0-rc.9` en los seis hosts. La comparación de un encargo con y sin GDA reveló una prueba de aceptación ausente que corregimos en `/pitch`. [Resultados, tiempos y límites](docs/quality.md).
+---
 
-## Participa
+## Proyectos de referencia completos
 
-[Reporta un problema](https://github.com/sebakine/2d-gamedev-architect-skill/issues/new/choose) o envía una pull request desde tu fork. Incluye el motor, los pasos para reproducirlo y las pruebas realizadas. [Guía de contribución](CONTRIBUTING.md) · [Licencia MIT](LICENSE)
+Mira cómo luce un proyecto real estructurado con GDA (`GDD.md`, `ARCHITECTURE.md`, `STATE.md`, `REVIEW.md` + escenas y scripts limpios):
+
+* **Godot 4:** [examples/godot-battery-room](examples/godot-battery-room/docs/GDD.md)
+* **Phaser (TypeScript):** [examples/phaser-dash-arena](examples/phaser-dash-arena/docs/GDD.md)
+* **Unity (C#):** [examples/unity-tile-puzzle](examples/unity-tile-puzzle/docs/GDD.md)
+
+---
+
+## Agrega GDA a tu CI en GitHub en 5 líneas
+
+```yaml
+- uses: sebakine/2d-gamedev-architect-skill@v1.1.0
+  with:
+    root: .
+    strict: true
+```
+
+---
+
+## Preguntas frecuentes (FAQ rápido)
+
+<details>
+<summary><b>¿GDA hace un buen videojuego por mí automáticamente?</b></summary>
+Ninguna IA reemplaza tu dirección creativa. GDA elimina el 90% de los problemas técnicos y de alcance que matan proyectos indie (código espagueti, escenas rotas, pérdida de contexto, alcance infinito) para que llegues mucho más rápido a un nivel jugable y pulido.
+</details>
+
+<details>
+<summary><b>¿Puedo usarlo en un juego que ya empecé?</b></summary>
+Sí. Ejecuta <code>gda doctor .</code> o pide a tu agente <code>/doctor</code> o <code>/bootstrap</code>. GDA inspecciona tu proyecto Godot, Unity, Phaser o KAPLAY en modo solo lectura antes de tocar una sola línea de código.
+</details>
+
+<details>
+<summary><b>¿Consume demasiados tokens de mi plan de IA?</b></summary>
+No, está diseñado justo para ahorrar tokens. Lee un archivo <code>docs/STATE.md</code> de máximo 30 líneas y carga solo 1 módulo de fase por turno (mediana de ~1,487 tokens frente a ~9,545 cargando todo). Ver <a href="docs/token-economy.md">Economía de tokens</a>.
+</details>
+
+<details>
+<summary><b>¿Necesito tener Rust o Python instalado?</b></summary>
+No. Puedes descargar el binario precompilado <code>gda</code> o el ZIP <code>gda-plugin-*.zip</code> directo desde <a href="https://github.com/sebakine/2d-gamedev-architect-skill/releases">Versiones</a>, o instalarlo desde el Marketplace de Claude Code.
+</details>
+
+<details>
+<summary><b>¿Con qué editores de IA funciona?</b></summary>
+Claude Code, Antigravity, Cursor, Codex, Windsurf y cualquier agente compatible con <code>SKILL.md</code> o Model Context Protocol (<code>gda mcp</code>). Ver <a href="docs/compatibility.md">Compatibilidad</a>.
+</details>
+
+---
+
+## Documentación y comunidad
+
+* [Los 29 comandos](docs/commands.md) · [Guía de CLI y MCP](docs/cli.md) · [Rendimiento y FPS](docs/performance.md) · [Calidad y benchmarks](docs/quality.md) · [Solución de problemas](docs/troubleshooting.md)
+* [Reportar un problema](https://github.com/sebakine/2d-gamedev-architect-skill/issues/new/choose) · [Guía de contribución](CONTRIBUTING.md) · [Licencia MIT](LICENSE)

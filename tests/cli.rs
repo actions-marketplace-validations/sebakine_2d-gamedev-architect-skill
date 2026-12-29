@@ -668,3 +668,62 @@ fn tsconfig_aliases_unity_guids_and_wav_budget() {
 
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn detects_broken_tscn_signals_and_orphan_scripts() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-signals-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir_all(root.join("scenes")).unwrap();
+    fs::create_dir_all(root.join("scripts")).unwrap();
+    fs::write(
+        root.join("scripts/gate.gd"),
+        "extends Node2D\nfunc _on_button_pressed() -> void:\n\tpass\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("scripts/unused_helper.gd"),
+        "extends Node\nfunc old() -> void:\n\tpass\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("scenes/room.tscn"),
+        "[gd_scene load_steps=2 format=3]\n\
+         [ext_resource type=\"Script\" path=\"res://scripts/gate.gd\" id=\"1\"]\n\
+         [node name=\"Room\" type=\"Node2D\"]\n\
+         [node name=\"Gate\" type=\"Node2D\" parent=\".\"]\n\
+         script = ExtResource(\"1\")\n\
+         [connection signal=\"pressed\" from=\"Btn\" to=\"Gate\" method=\"_on_button_pressed\"]\n\
+         [connection signal=\"pressed\" from=\"Btn\" to=\"Gate\" method=\"_on_missing_handler\"]\n",
+    )
+    .unwrap();
+
+    let out = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["analyze", "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+    let data: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let findings = data["findings"].to_string();
+    assert!(
+        findings.contains("check missing signal handler '_on_missing_handler' on scripts/gate.gd"),
+        "{findings}"
+    );
+    assert!(!findings.contains("_on_button_pressed"), "{findings}");
+    assert!(
+        findings.contains("scripts/unused_helper.gd: possible orphan script"),
+        "{findings}"
+    );
+    assert!(
+        !findings.contains("scripts/gate.gd: possible orphan script"),
+        "{findings}"
+    );
+
+    fs::remove_dir_all(root).unwrap();
+}

@@ -45,6 +45,12 @@ pub fn analyze_project(root: &Path, index: bool) -> io::Result<Value> {
     scan(&root, index)
 }
 
+fn extract_attr<'a>(line: &'a str, key: &str) -> Option<&'a str> {
+    let needle = format!("{key}=\"");
+    let (_, tail) = line.split_once(&needle)?;
+    tail.split_once('"').map(|(v, _)| v)
+}
+
 fn extract_unity_guid(line: &str) -> Option<&str> {
     let (_, tail) = line.split_once("guid:")?;
     let guid = tail
@@ -68,8 +74,10 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
     let mut paths = BTreeSet::new();
     let mut dirs = BTreeSet::new();
     let mut meta_files = Vec::new();
-    let mut known_guids = BTreeSet::new();
+    let mut guid_to_asset: BTreeMap<String, String> = BTreeMap::new();
     let mut unity_guid_refs = Vec::new();
+    let mut referenced_scripts = BTreeSet::new();
+    let mut signal_checks: Vec<(String, usize, String, String)> = Vec::new();
     let mut promises = Vec::new();
     let mut pending = vec![root.to_owned()];
     let mut scripts = 0;
@@ -120,12 +128,24 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                 .to_string_lossy()
                 .replace('\\', "/");
             paths.insert(rel.clone());
+            if rel == "project.godot" && entry.metadata()?.len() <= 256_000 {
+                if let Ok(proj_text) = fs::read_to_string(&path) {
+                    for line in proj_text.lines() {
+                        if let Some((_, tail)) = line.split_once("res://") {
+                            if let Some((resource, _)) = tail.split_once('"') {
+                                referenced_scripts.insert(resource.to_owned());
+                            }
+                        }
+                    }
+                }
+            }
             if rel.starts_with("Assets/") && rel.ends_with(".meta") {
                 if entry.metadata()?.len() <= 65_536 {
                     if let Ok(meta_text) = fs::read_to_string(&path) {
                         for line in meta_text.lines() {
                             if let Some(guid) = extract_unity_guid(line) {
-                                known_guids.insert(guid.to_ascii_lowercase());
+                                let asset = rel.strip_suffix(".meta").unwrap().to_owned();
+                                guid_to_asset.insert(guid.to_ascii_lowercase(), asset);
                                 break;
                             }
                         }
@@ -240,20 +260,67 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
             }
 
             if ext == "tscn" {
+                let mut ext_scripts: BTreeMap<String, String> = BTreeMap::new();
+                let mut node_scripts: BTreeMap<String, String> = BTreeMap::new();
+                let mut current_node: Option<String> = None;
                 for (i, line) in text.lines().enumerate() {
-                    if !line.starts_with("[ext_resource ") {
+                    let trimmed = line.trim();
+                    if trimmed.starts_with("[ext_resource ") {
+                        if let Some((_, tail)) = trimmed.split_once("path=\"res://") {
+                            if let Some((resource, _)) = tail.split_once('"') {
+                                referenced_scripts.insert(resource.to_owned());
+                                if let Some(ext_id) = extract_attr(trimmed, "id") {
+                                    ext_scripts.insert(ext_id.to_owned(), resource.to_owned());
+                                }
+                                if resource
+                                    .split('/')
+                                    .all(|s| !s.is_empty() && s != ".." && !s.contains(['\\', ':']))
+                                    && !root.join(resource).is_file()
+                                {
+                                    findings.push(format!(
+                                        "{rel}:{}: check missing resource res://{resource}",
+                                        i + 1
+                                    ));
+                                }
+                            }
+                        }
                         continue;
                     }
-                    if let Some((_, tail)) = line.split_once("path=\"res://") {
-                        if let Some((resource, _)) = tail.split_once('"') {
-                            if resource
-                                .split('/')
-                                .all(|s| !s.is_empty() && s != ".." && !s.contains(['\\', ':']))
-                                && !root.join(resource).is_file()
-                            {
-                                findings.push(format!(
-                                    "{rel}:{}: check missing resource res://{resource}",
-                                    i + 1
+                    if trimmed.starts_with("[node ") {
+                        let name = extract_attr(trimmed, "name").unwrap_or("");
+                        let parent = extract_attr(trimmed, "parent");
+                        current_node = match parent {
+                            None => Some(".".to_owned()),
+                            Some(".") => Some(name.to_owned()),
+                            Some(p) => Some(format!("{p}/{name}")),
+                        };
+                        continue;
+                    }
+                    if trimmed.starts_with('[') {
+                        current_node = None;
+                    }
+                    if let Some(ref node_path) = current_node {
+                        if let Some(rest) = trimmed.strip_prefix("script = ExtResource(") {
+                            let id = rest
+                                .trim_end_matches(')')
+                                .trim()
+                                .trim_matches('"')
+                                .trim_matches('\'');
+                            if let Some(script_path) = ext_scripts.get(id) {
+                                node_scripts.insert(node_path.clone(), script_path.clone());
+                            }
+                        }
+                    }
+                    if trimmed.starts_with("[connection ") {
+                        if let (Some(to), Some(method)) =
+                            (extract_attr(trimmed, "to"), extract_attr(trimmed, "method"))
+                        {
+                            if let Some(script_path) = node_scripts.get(to) {
+                                signal_checks.push((
+                                    rel.clone(),
+                                    i + 1,
+                                    script_path.clone(),
+                                    method.to_owned(),
                                 ));
                             }
                         }
@@ -268,9 +335,11 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
             findings.push(format!("{meta}: orphaned Unity .meta without asset"));
         }
     }
-    if !known_guids.is_empty() {
+    if !guid_to_asset.is_empty() {
         for (scene_file, line, guid) in unity_guid_refs {
-            if !known_guids.contains(&guid) {
+            if let Some(asset) = guid_to_asset.get(&guid) {
+                referenced_scripts.insert(asset.clone());
+            } else {
                 findings.push(format!(
                     "{scene_file}:{line}: check missing Unity asset GUID {guid}"
                 ));
@@ -278,13 +347,37 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
         }
     }
     for (doc, line, asset) in promises {
+        referenced_scripts.insert(asset.clone());
         if !paths.contains(&asset) {
             findings.push(format!(
                 "{doc}:{line}: required file missing or excluded: {asset}"
             ))
         }
     }
-    let edges = architecture::review(&files, &cfg, &mut findings);
+    for (scene_file, line, script_path, method) in signal_checks {
+        if let Some(facts) = files.get(&script_path) {
+            if !facts.funcs.iter().any(|f| f == &method)
+                && !matches!(
+                    method.as_str(),
+                    "queue_free"
+                        | "show"
+                        | "hide"
+                        | "play"
+                        | "stop"
+                        | "start"
+                        | "set_visible"
+                        | "set_paused"
+                        | "set_process"
+                        | "set_physics_process"
+                )
+            {
+                findings.push(format!(
+                    "{scene_file}:{line}: check missing signal handler '{method}' on {script_path}"
+                ));
+            }
+        }
+    }
+    let edges = architecture::review(&files, &cfg, &referenced_scripts, &mut findings);
     if index && (previous_count != Some(files.len()) || reused != files.len()) {
         let mut serialized = Map::with_capacity(files.len());
         for (rel, facts) in &files {

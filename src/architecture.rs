@@ -120,6 +120,7 @@ pub struct ScriptFacts {
     pub lines: u64,
     pub imports: Vec<String>,
     pub namespaces: Vec<String>,
+    pub funcs: Vec<String>,
     pub roles: BTreeMap<String, usize>,
     pub len: u64,
     pub mtime: Option<u128>,
@@ -154,6 +155,16 @@ impl ScriptFacts {
                     .collect()
             })
             .unwrap_or_default();
+        let funcs = value
+            .get("funcs")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
         let mut roles = BTreeMap::new();
         for (k, v) in value.get("roles")?.as_object()? {
             roles.insert(k.clone(), usize::try_from(v.as_u64()?).ok()?);
@@ -162,6 +173,7 @@ impl ScriptFacts {
             lines,
             imports,
             namespaces,
+            funcs,
             roles,
             len,
             mtime,
@@ -173,6 +185,7 @@ impl ScriptFacts {
             "lines": self.lines,
             "imports": self.imports,
             "namespaces": self.namespaces,
+            "funcs": self.funcs,
             "roles": self.roles,
             "stamp": [self.len, self.mtime.map(|n| n.to_string())],
         })
@@ -412,11 +425,22 @@ pub fn facts(file: &str, text: &str, len: u64, mtime: Option<u128>) -> ScriptFac
     extract_dependencies(file, &no_comments, is_cs, &mut links, &mut namespaces);
 
     let mut roles = BTreeMap::new();
+    let mut funcs = BTreeSet::new();
     let count = text.lines().count() as u64;
     for (i, line) in code_only.lines().enumerate() {
         let line = line.trim();
         if line.is_empty() {
             continue;
+        }
+        if is_gd {
+            if let Some(rest) = line.strip_prefix("func ") {
+                if let Some((name, _)) = rest.split_once('(') {
+                    let name = name.trim();
+                    if !name.is_empty() {
+                        funcs.insert(name.to_owned());
+                    }
+                }
+            }
         }
         for (role, markers) in [
             (
@@ -455,6 +479,7 @@ pub fn facts(file: &str, text: &str, len: u64, mtime: Option<u128>) -> ScriptFac
         lines: count,
         imports: links.into_iter().collect(),
         namespaces: namespaces.into_iter().collect(),
+        funcs: funcs.into_iter().collect(),
         roles,
         len,
         mtime,
@@ -522,9 +547,21 @@ pub fn build_graph(
     graph
 }
 
+fn is_entrypoint(file: &str) -> bool {
+    let base = file.rsplit('/').next().unwrap_or(file).to_ascii_lowercase();
+    base.starts_with("main.")
+        || base.starts_with("index.")
+        || base.starts_with("app.")
+        || base.starts_with("boot.")
+        || base.starts_with("entry.")
+        || base.contains(".test.")
+        || base.contains(".spec.")
+}
+
 pub fn review(
     files: &BTreeMap<String, ScriptFacts>,
     cfg: &AnalyzeConfig,
+    referenced: &BTreeSet<String>,
     findings: &mut Vec<String>,
 ) -> usize {
     for (file, data) in files {
@@ -542,6 +579,22 @@ pub fn review(
         }
     }
     let graph = build_graph(files, &cfg.ts_aliases);
+    if files.len() >= 2 {
+        let incoming: BTreeSet<&str> = graph
+            .values()
+            .flat_map(|targets| targets.iter().map(String::as_str))
+            .collect();
+        for file in files.keys() {
+            if !incoming.contains(file.as_str())
+                && !referenced.contains(file)
+                && !is_entrypoint(file)
+            {
+                findings.push(format!(
+                    "{file}: possible orphan script (not referenced by scenes or other scripts)"
+                ));
+            }
+        }
+    }
     let mut done = BTreeSet::new();
     let mut active = BTreeMap::new();
     let mut path = Vec::new();
