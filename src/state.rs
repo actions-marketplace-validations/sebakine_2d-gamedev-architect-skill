@@ -77,7 +77,19 @@ fn state_path(root: &Path) -> Result<std::path::PathBuf, String> {
     if !root.is_dir() {
         return Err("Expected a project directory".into());
     }
-    Ok(root.join("docs/STATE.md"))
+    let docs = root.join("docs");
+    if let Ok(meta) = fs::symlink_metadata(&docs) {
+        if meta.file_type().is_symlink() {
+            return Err("Refusing symlink at docs/".into());
+        }
+    }
+    let state = docs.join("STATE.md");
+    if let Ok(meta) = fs::symlink_metadata(&state) {
+        if meta.file_type().is_symlink() {
+            return Err("Refusing symlink at docs/STATE.md".into());
+        }
+    }
+    Ok(state)
 }
 
 pub fn read_state_json(root: &Path) -> Result<Value, String> {

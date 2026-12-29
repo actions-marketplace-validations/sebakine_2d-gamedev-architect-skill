@@ -11,6 +11,8 @@ use std::{
 
 const INDEX_FILE: &str = ".gda-index.json";
 const INDEX_SCHEMA: &str = "gda-v1";
+const MAX_DEPTH: usize = 32;
+const MAX_FILES: usize = 20_000;
 
 fn load_index(cache: &Path) -> io::Result<Option<BTreeMap<String, ScriptFacts>>> {
     if !cache.try_exists()? {
@@ -79,12 +81,16 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
     let mut referenced_scripts = BTreeSet::new();
     let mut signal_checks: Vec<(String, usize, String, String)> = Vec::new();
     let mut promises = Vec::new();
-    let mut pending = vec![root.to_owned()];
+    let mut pending = vec![(root.to_owned(), 0usize)];
+    let mut total_files = 0usize;
     let mut scripts = 0;
     let mut scenes = 0;
     let mut dependencies = BTreeSet::new();
     let mut findings = Vec::new();
-    while let Some(dir) = pending.pop() {
+    while let Some((dir, depth)) = pending.pop() {
+        if depth > MAX_DEPTH {
+            continue;
+        }
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             let path = entry.path();
@@ -115,12 +121,16 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                         .to_string_lossy()
                         .replace('\\', "/");
                     dirs.insert(rel_dir);
-                    pending.push(path);
+                    pending.push((path, depth + 1));
                 }
                 continue;
             }
             if !kind.is_file() {
                 continue;
+            }
+            total_files += 1;
+            if total_files > MAX_FILES {
+                return Err(io::Error::other("Project exceeds 20,000 file safety limit"));
             }
             let rel = path
                 .strip_prefix(root)

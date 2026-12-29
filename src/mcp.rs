@@ -1,4 +1,4 @@
-use crate::{analyze, install, project, report, state};
+use crate::{analyze, install, project, report, slop, state};
 use serde_json::{json, Value};
 use std::{
     ffi::OsString,
@@ -84,6 +84,16 @@ fn tool_definitions() -> Value {
                         "items": { "type": "string" },
                         "description": "Paths to reviewer JSON files"
                     }
+                }
+            }
+        },
+        {
+            "name": "gda_slop",
+            "description": "Detect deterministic GameDev AI-slop anti-patterns (legacy Godot 3 APIs, mixed Unity input, hot-loop Find/logs, frame-rate dependent motion, pixel-art blur).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "root": { "type": "string", "description": "Game project root directory (default '.')" }
                 }
             }
         }
@@ -376,6 +386,7 @@ fn call_tool(name: &str, args: &Value) -> Result<Value, String> {
                 .collect::<Result<_, _>>()?;
             report::merge_files(&files)
         }
+        "gda_slop" => slop::scan_slop(root).map_err(|e| e.to_string()),
         _ => Err(format!("Unknown tool: {name}")),
     }
 }
@@ -546,6 +557,20 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
     let mut out = stdout.lock();
     for line in stdin.lock().lines() {
         let line = line.map_err(|e| e.to_string())?;
+        if line.len() > 1_048_576 {
+            writeln!(
+                out,
+                "{}",
+                json!({
+                    "jsonrpc": "2.0",
+                    "id": null,
+                    "error": { "code": -32600, "message": "Request exceeds 1 MiB limit" }
+                })
+            )
+            .map_err(|e| e.to_string())?;
+            out.flush().map_err(|e| e.to_string())?;
+            continue;
+        }
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;

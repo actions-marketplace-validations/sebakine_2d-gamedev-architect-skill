@@ -431,7 +431,7 @@ fn state_cli_sarif_frames_and_mcp_server() {
         .collect();
     assert_eq!(lines.len(), 4);
     assert_eq!(lines[0]["result"]["serverInfo"]["name"], "gda");
-    assert_eq!(lines[1]["result"]["tools"].as_array().unwrap().len(), 6);
+    assert_eq!(lines[1]["result"]["tools"].as_array().unwrap().len(), 7);
     assert_eq!(lines[2]["result"]["isError"], false);
     assert!(lines[2]["result"]["content"][0]["text"]
         .as_str()
@@ -725,5 +725,61 @@ fn detects_broken_tscn_signals_and_orphan_scripts() {
         "{findings}"
     );
 
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn slop_detector_catches_ai_gamedev_antipatterns() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-slop-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir_all(root.join("docs")).unwrap();
+    fs::write(root.join("project.godot"), "config_version=5\n").unwrap();
+    fs::write(
+        root.join("docs/STATE.md"),
+        include_str!("../templates/STATE_TEMPLATE.md")
+            .replace("Engine=undecided", "Engine=godot")
+            .replace("PPU=undecided", "PPU=16"),
+    )
+    .unwrap();
+    fs::write(
+        root.join("bad_player.gd"),
+        "extends KinematicBody2D\nfunc _process(delta):\n\tposition += Vector2(1, 0)\n\tprint(position)\n\tmove_and_slide(velocity)\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("BadUnity.cs"),
+        "using UnityEngine.InputSystem;\nclass BadUnity {\n  void Update() {\n    var x = Input.GetAxis(\"Horizontal\");\n    GameObject.Find(\"Hero\");\n    Debug.Log(x);\n  }\n}\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("bad_web.ts"),
+        "function update() {\n  console.log('tick');\n}\n",
+    )
+    .unwrap();
+
+    let out = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["slop", "--json", "--strict"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    let data: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let text = data["findings"].to_string();
+    for expected in [
+        "godot-legacy-api",
+        "fps-dependent-motion",
+        "hot-loop-log",
+        "unity-mixed-input",
+        "unity-hot-loop-find",
+        "godot-pixel-filter",
+    ] {
+        assert!(text.contains(expected), "missing {expected} in {text}");
+    }
     fs::remove_dir_all(root).unwrap();
 }
