@@ -38,7 +38,7 @@ fn percentile(sorted: &[f64], p: usize) -> f64 {
 
 fn run() -> Result<bool, String> {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    let usage="gda hosts [--root DIR]\ngda install|update|uninstall --host NAME [--root DIR] [--dry-run]\ngda analyze [ROOT] [--index] [--json|--markdown]\ngda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS";
+    let usage="gda next [ROOT] [/phase]\ngda hosts [--root DIR]\ngda install|update|uninstall --host NAME [--root DIR] [--dry-run]\ngda analyze [ROOT] [--index] [--json|--markdown]\ngda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS";
     match args.first().and_then(|v| v.to_str()) {
         Some("--version") if args.len() == 1 => {
             println!("gda {}", env!("CARGO_PKG_VERSION"));
@@ -47,6 +47,13 @@ fn run() -> Result<bool, String> {
         Some("--help" | "-h") if args.len() == 1 => {
             println!("{usage}");
             return Ok(true);
+        }
+        Some("next") if args.len() <= 3 => {
+            let root = args
+                .get(1)
+                .map(std::path::Path::new)
+                .unwrap_or(std::path::Path::new("."));
+            return project::next(root, args.get(2).and_then(|v| v.to_str()));
         }
         Some("routes") if args.len() == 1 => {
             for (route, path) in project::routes() {

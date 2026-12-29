@@ -19,6 +19,14 @@ GDA is an open-source AI agent skill for 2D game development with **Godot 4, Uni
 | Investigate stutter | `/optimize` | Before and after frame times |
 | Review a build | `/qa` → `/release` | Test evidence and release blockers |
 
+## Start with /gda
+
+[Local packages for Claude Code, Codex, Antigravity and Cursor](docs/plugins.md) · [Downloads](https://github.com/sebakine/2d-gamedev-architect-skill/releases)
+
+Each `gda-plugin-*` ZIP contains GDA and eight specialists. Use `/gda:gda` in Claude Code with the local plugin or `$gda` in Codex with the skills loaded. The classic installation retains the long skill name. Pick one installation method per project.
+
+Run `gda next .` to suggest a phase. Existing games without state start with diagnostics. New projects start with discovery. Use `gda next . /prototype` to check design prerequisites before implementation.
+
 ## Quick install
 
 **Native Rust CLI.** Download your platform archive from [Releases](https://github.com/sebakine/2d-gamedev-architect-skill/releases). Extract it and add the folder to PATH or use `.\gda.exe` in PowerShell and `./gda` on Linux or macOS. No Python required.

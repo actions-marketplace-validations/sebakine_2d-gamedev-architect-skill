@@ -155,3 +155,60 @@ pub fn inspect(root: &Path, validate: bool, machine: bool) -> Result<bool, Strin
     }
     Ok(ok)
 }
+pub fn next(root: &Path, request: Option<&str>) -> Result<bool, String> {
+    let root = root.canonicalize().map_err(|e| e.to_string())?;
+    if !root.is_dir() {
+        return Err("Expected a project directory".into());
+    }
+    let routes = routes();
+    if let Some(route) = request {
+        if !routes.contains_key(route) {
+            return Err("Unknown phase. Run gda routes".into());
+        }
+    }
+    let text = read(&root, "docs/STATE.md")?;
+    let fields = text.as_deref().map(state).transpose()?;
+    let markers = detect(&root)?;
+    let conflict = markers.len() > 1
+        || fields.as_ref().is_some_and(|f| {
+            f["Engine"] != "undecided" && markers.iter().any(|(kind, _)| *kind != f["Engine"])
+        });
+    let (mut route, mut reason) = if conflict {
+        ("/doctor", "Conflicting engine evidence")
+    } else if let Some(explicit) = request.filter(|v| *v != "/resume") {
+        (explicit, "Requested phase")
+    } else if let Some(f) = &fields {
+        if f["Phase"] == "/resume" {
+            ("/doctor", "Resolve recursive resume in state")
+        } else {
+            (f["Phase"], "Saved phase")
+        }
+    } else if !markers.is_empty() || root.join("docs/GDD.md").is_file() {
+        ("/doctor", "Existing project without GDA state")
+    } else {
+        ("/pitch", "New project")
+    };
+    if matches!(
+        route,
+        "/prototype" | "/refactor" | "/save" | "/juice" | "/ui" | "/level"
+    ) {
+        if fields.as_ref().is_none_or(|f| f["Loop"] == "undecided") {
+            (route, reason) = ("/pitch", "Confirm loop before implementation")
+        } else if fields
+            .as_ref()
+            .is_some_and(|f| matches!(f["Slice"], "unplanned" | "undecided"))
+        {
+            (route, reason) = ("/plan", "Confirm slice before implementation")
+        } else if fields
+            .as_ref()
+            .is_some_and(|f| f["Contracts"] != "confirmed")
+        {
+            (route, reason) = ("/arch", "Confirm contracts before implementation")
+        }
+    }
+    println!(
+        "{}",
+        json!({"route":route,"module":routes[route],"reason":reason,"requested":request,"blocker":fields.as_ref().map(|f|f["Blocker"])})
+    );
+    Ok(true)
+}

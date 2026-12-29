@@ -176,3 +176,50 @@ fn incremental_review() {
     assert!(!changed["findings"].to_string().contains("cycle"));
     fs::remove_dir_all(root).unwrap();
 }
+#[test]
+fn routing_respects_existing_games_and_design_gates() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-next-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+    let next = |phase: &str| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_gda"));
+        command.arg("next").arg(&root);
+        if !phase.is_empty() {
+            command.arg(phase);
+        }
+        let out = command.output().unwrap();
+        assert!(out.status.success());
+        let data: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        data["route"].as_str().unwrap().to_owned()
+    };
+    assert_eq!(next(""), "/pitch");
+    assert!(!root.join("docs").exists());
+    fs::write(root.join("project.godot"), "").unwrap();
+    assert_eq!(next(""), "/doctor");
+    assert_eq!(next("/review"), "/review");
+    fs::create_dir(root.join("docs")).unwrap();
+    let state = root.join("docs/STATE.md");
+    let mut text =
+        include_str!("../templates/STATE_TEMPLATE.md").replace("Phase=/pitch", "Phase=/qa");
+    fs::write(&state, &text).unwrap();
+    assert_eq!(next("/resume"), "/qa");
+    assert_eq!(next("/prototype"), "/pitch");
+    for (from, to, phase) in [
+        ("Loop=undecided", "Loop=escape", "/plan"),
+        ("Slice=unplanned", "Slice=room", "/arch"),
+        ("Contracts=pending", "Contracts=confirmed", "/prototype"),
+        ("Engine=undecided", "Engine=unity", "/doctor"),
+    ] {
+        text = text.replace(from, to);
+        fs::write(&state, &text).unwrap();
+        assert_eq!(next("/prototype"), phase);
+        assert_eq!(fs::read_to_string(&state).unwrap(), text);
+    }
+    fs::remove_dir_all(root).unwrap();
+}

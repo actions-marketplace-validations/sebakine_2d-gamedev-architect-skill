@@ -1,5 +1,9 @@
 # Changes
 
+## 1.0.0-rc.7
+
+Local plugin previews for four hosts, eight selectable specialist skills and a read-only Rust phase recommender. Existing directory installations retain their original name.
+
 ## 1.0.0-rc.6
 
 Adds local dependency cycle detection, responsibility markers, PNG memory estimates, explicit design references, Markdown reports and opt-in incremental script indexing.

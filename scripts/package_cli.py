@@ -15,6 +15,7 @@ Path('dist').mkdir(exist_ok=True)
 with zipfile.ZipFile(f'dist/gda-{host}.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
     archive.write(binary, exe)
     archive.write('LICENSE')
+    archive.write('docs/plugins.md', 'plugins.md')
     archive.write('docs/performance.md', 'performance.md')
     archive.write('docs/cli.md', 'CLI.md')
     for package in packages:

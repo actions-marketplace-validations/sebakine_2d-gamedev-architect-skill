@@ -19,6 +19,14 @@ GDA es una skill abierta para agentes de programación que te ayuda a diseñar, 
 | Investigar tirones | `/optimize` | Comparación de tiempos de fotograma |
 | Verificar una entrega | `/qa` → `/release` | Evidencias de pruebas y bloqueos pendientes |
 
+## Empieza con /gda
+
+[Paquetes locales para Claude Code, Codex, Antigravity y Cursor](docs/plugins.md) · [Descargas](https://github.com/sebakine/2d-gamedev-architect-skill/releases)
+
+Cada ZIP `gda-plugin-*` incluye GDA y ocho especialistas. En Claude Code con el plugin local usa `/gda:gda`. En Codex con las skills cargadas usa `$gda`. La instalación clásica conserva su nombre largo. Elige un método por proyecto.
+
+Para elegir la siguiente fase desde la terminal usa `gda next .`. En un juego existente sin estado te propone un diagnóstico. En un proyecto nuevo empieza por la idea. Con `gda next . /prototype` comprueba los requisitos de diseño antes de programar.
+
 ## Instalación rápida
 
 **CLI nativa en Rust.** Descarga el ejecutable de tu plataforma en [Versiones](https://github.com/sebakine/2d-gamedev-architect-skill/releases). Descomprime el ZIP y añade la carpeta al PATH o usa `.\gda.exe` en PowerShell y `./gda` en Linux o macOS. No requiere Python.

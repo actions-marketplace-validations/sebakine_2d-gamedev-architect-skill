@@ -6,6 +6,7 @@ Install from the repository with `cargo install --path . --locked`. Alternativel
 |---|---|
 | `gda doctor ../game` | Identify root markers and check state if present |
 | `gda validate ../game --json` | Require state and flag conflicts for CI |
+| `gda next ../game /prototype` | Recommend a phase using state and prerequisites. [Routing guide](plugins.md) |
 | `gda routes` | Print embedded routes and module paths |
 | `gda frames frames.csv 60` | Check the [frame pacing budget](performance.md) |
 
