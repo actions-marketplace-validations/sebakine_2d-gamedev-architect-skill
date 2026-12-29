@@ -1,4 +1,6 @@
 {
+  "claude": ".claude/skills",
+  "codex": ".agents/skills",
   "cursor": ".cursor/skills",
   "windsurf": ".windsurf/skills",
   "antigravity": ".agents/skills",

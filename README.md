@@ -23,7 +23,7 @@ GDA is an open-source AI agent skill for 2D game development with **Godot 4, Uni
 
 **Without a terminal.** Download the compact `GDA-*.zip` from [Releases](https://github.com/sebakine/2d-gamedev-architect-skill/releases). Extract it and place the `2d-gamedev-architect-skill` folder inside the directory listed below. Open your game root in a new session.
 
-**With Python 3.10+.** Start in the directory containing your game. Replace `my-game` with its actual folder name. The installer uses the standard library and refuses to overwrite an existing installation.
+**With Python 3.10+.** Start in the directory containing your game. Replace `my-game` with its actual folder name. The installer uses the standard library and reuses matching files and stops on conflicting changes.
 
 ```sh
 git clone https://github.com/sebakine/2d-gamedev-architect-skill.git
@@ -33,10 +33,25 @@ python scripts/install.py --host cursor --root ../my-game
 
 | Editor | --host | Directory inside your game |
 |---|---|---|
+| Claude Code | claude | `.claude/skills/` |
+| Codex | codex | `.agents/skills/` |
 | Cursor | cursor | `.cursor/skills/` |
 | Windsurf | windsurf | `.windsurf/skills/` |
 | Antigravity | antigravity | `.agents/skills/` |
 | Other agents | generic | `skills/` |
+
+## Invoke GDA in your agent
+
+Codex and Antigravity share an installation. Choose one option and open a fresh project session. Add your goal after the route.
+
+| Agent | First message |
+|---|---|
+| Claude Code | `/2d-gamedev-architect-skill /pitch` |
+| Codex | `$2d-gamedev-architect-skill /review docs/GDD.md` |
+| Antigravity | `Use 2d-gamedev-architect-skill /plan` |
+| Cursor | `Use 2d-gamedev-architect-skill /debug` |
+
+[Host setup and troubleshooting](docs/installation.md) · [All 23 routes](docs/commands.md)
 
 ## First session
 
@@ -52,6 +67,12 @@ For a new workspace, optionally run these commands from the checkout before your
 python scripts/init_project.py --engine godot --root ../my-game
 python scripts/doctor.py ../my-game
 ```
+
+## Review an existing game
+
+> Use GDA /review docs/GDD.md. Check whether loading a checkpoint twice duplicates keys. Inspect the tests and leave gameplay code unchanged.
+
+GDA compares the design with scene logic. In `docs/REVIEW.md` it separates reproduced defects, stale requirements and unverified claims. You decide what to change. A reviewer sharing the author's context labels the result a self-review.
 
 ## Measure frame pacing with Rust
 

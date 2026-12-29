@@ -1,5 +1,9 @@
 # Changes
 
+## 1.0.0-rc.3
+
+Adds Claude Code and Codex installation targets, shared-directory checks, evidence-based design review, static bilingual pages and machine-readable discovery metadata. Keeps all three CI platforms.
+
 ## 1.0.0-rc.2
 
 New GDA identity and bilingual setup instructions. Retires prototype games and adds a dependency-free Rust CLI for frame pacing. The portable ZIP keeps Python setup tools separate from the optional Rust build.

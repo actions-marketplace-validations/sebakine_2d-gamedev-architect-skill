@@ -6,17 +6,26 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:28px 6%;max-width:1150px;background:#101129;color:#f6f5ff;font:18px/1.6 system-ui}nav,header{display:flex;align-items:center;justify-content:space-between;gap:20px}header{padding:60px 0}h1{font-size:clamp(38px,7vw,84px);letter-spacing:-.055em;line-height:1;margin:18px 0}h2{margin:42px 0 12px}a,b{color:#78ffd4}a{margin-right:16px}button,input,pre{font:inherit;border:1px solid #675caa;border-radius:10px;padding:10px 16px;background:#222443;color:white}button{cursor:pointer}pre{overflow:auto;font:15px/1.6 monospace}small{color:#afa4ff;font-weight:bold;letter-spacing:.14em}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:18px}section a{padding:16px;background:#202141;border-radius:10px;margin:0;text-decoration:none}section a:hover{background:#36325c}img{width:25%}span{display:block;color:white;font-size:15px}footer{margin:48px 0}@media(max-width:620px){header{flex-direction:column-reverse;align-items:start;padding:24px 0}}
 </style></head><body>
-<nav><strong>GDA</strong><div><a href="https://github.com/sebakine/2d-gamedev-architect-skill">GitHub</a><button id="lang">Español</button></div></nav>
-<header><div><small>GODOT 4 · UNITY · PHASER · KAPLAY</small><h1>GameDev<br>Architect</h1>
+<nav><strong>GDA</strong><div><a href="https://github.com/sebakine/2d-gamedev-architect-skill">GitHub</a><a id="lang" href="es.html">Español</a></div></nav>
+<header><div><small>GODOT 4 · UNITY · PHASER · KAPLAY</small><h1>GameDev <br>Architect</h1>
 <b data-es="Diseña. Construye. Prueba. Publica.">Design. Build. Playtest. Ship.</b>
-<p data-es="Una skill abierta para convertir tu idea en un nivel 2D jugable en dos semanas.">An open-source AI skill to plan a playable 2D level in two weeks.</p>
+<p data-es="Skill de IA para diseñar y probar videojuegos 2D con Claude Code, Codex, Antigravity y Cursor.">An open-source AI skill for designing and testing 2D games with Claude Code, Codex, Antigravity and Cursor.</p>
 <a href="https://github.com/sebakine/2d-gamedev-architect-skill/archive/refs/heads/main.zip" data-es="Descargar ZIP">Download ZIP</a>
 <a id="guide" data-es="Guía completa" href="https://github.com/sebakine/2d-gamedev-architect-skill#readme">Full guide</a></div><img src="assets/branding/gda.svg" alt="GDA"></header>
 <h2 data-es="Instala con Python 3.10+">Install with Python 3.10+</h2>
 <pre>git clone https://github.com/sebakine/2d-gamedev-architect-skill.git
 cd 2d-gamedev-architect-skill
 python scripts/install.py --host cursor --root ../game</pre>
-<p data-es="Elige cursor, windsurf, antigravity o generic. Abre el juego y pide al agente que use GDA con /pitch.">Choose cursor, windsurf, antigravity or generic. Open your game and ask the agent to use GDA with /pitch.</p>
+<p data-es="Elige claude, codex, antigravity, cursor, windsurf o generic. Abre el juego y pide al agente que use GDA con /pitch.">Choose claude, codex, antigravity, cursor, windsurf or generic. Open your game and ask the agent to use GDA with /pitch.</p>
+<h2 data-es="¿Cómo activo GDA en mi proyecto?">How do I use GDA in my project?</h2>
+<p data-es="Elige el mensaje de tu agente. Codex y Antigravity usan la misma instalación.">Choose your agent’s prompt. Codex and Antigravity share one installation.</p>
+<pre>Claude Code   /2d-gamedev-architect-skill /pitch
+Codex         $2d-gamedev-architect-skill /review docs/GDD.md
+Antigravity   Use 2d-gamedev-architect-skill /plan
+Cursor        Use 2d-gamedev-architect-skill /debug</pre>
+<a href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/installation.md" data-es="Guía por agente">Agent setup guide</a>
+<h2 data-es="¿Cómo reviso un juego que ya existe?">How do I review an existing game?</h2>
+<p data-es="Pide /review con la ruta del documento de diseño. GDA compara las reglas con el código, por ejemplo si cargar un punto de control duplica las llaves. Consulta las pruebas y los riesgos en docs/REVIEW.md.">Give /review a design document path. GDA checks rules against code, for example whether reloading a checkpoint duplicates keys. Inspect evidence and risks in docs/REVIEW.md.</p>
 <h2 data-es="Analiza el rendimiento con Rust">Check frame pacing with Rust</h2>
 <p data-es="Desde el repositorio, analiza una columna de milisegundos por fotograma. Para 60 FPS, el percentil 95 debe quedar dentro de 16,67 ms.">From a checkout, analyze one column of milliseconds per frame. At 60 FPS, the 95th percentile must fit within 16.67 ms.</p>
 <pre>cargo run --release --locked -- frames frames.csv 60</pre>
@@ -28,28 +37,11 @@ python scripts/install.py --host cursor --root ../game</pre>
 <p data-es="694 tokens para el enrutador y 85 para la plantilla de estado con o200k_base. El módulo activo, el índice y el proyecto añaden contexto.">694 router tokens and 85 state template tokens with o200k_base. The route index, active module and project add context.</p>
 <h2 data-es="¿Incluye un motor?">Is an engine included?</h2><p data-es="GDA trabaja con tu editor y tu motor. Si tu agente no reconoce la skill, indícale el archivo SKILL.md instalado.">Use your preferred editor and engine. If discovery fails, point the agent to the installed SKILL.md file.</p>
 <footer>MIT · sebakine · <a href="https://github.com/sebakine/2d-gamedev-architect-skill/issues">Issues</a></footer>
-<script type="module">
-const routes=await (await fetch('routes.json')).json();
-const labels='Idea|Plan|Arte|Arquitectura|Efectos|Narrativa|Interfaz|Pruebas|Seguridad|Inicio|Reanudar|Diagnóstico|Revisión|Prototipo|Nivel|Equilibrio|Rendimiento|Depuración|Sesión de juego|Refactorización|Guardado|Exportación|Lanzamiento'.split('|');
-const input=document.querySelector('input'),cards=document.querySelector('section'),toggle=document.querySelector('button');
-let es=false;
-function render(){
- cards.replaceChildren();
- Object.entries(routes).forEach(([route,path],i)=>{
- const title=es?labels[i]:path.slice(11,-3).replaceAll('-',' ');
- if(!(route+' '+title).toLowerCase().includes(input.value.toLowerCase()))return;
- const a=document.createElement('a');
- a.href='https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/'+path;
- a.textContent=route;
- const span=document.createElement('span');span.textContent=title;a.append(span);cards.append(a);
- });
-}
-input.oninput=render;
-toggle.onclick=()=>{
- es=!es;document.documentElement.lang=es?'es':'en';toggle.textContent=es?'English':'Español';
- document.querySelectorAll('[data-es]').forEach(el=>{el.dataset.en??=el.textContent;el.textContent=es?el.dataset.es:el.dataset.en});
- document.querySelector('#guide').href='https://github.com/sebakine/2d-gamedev-architect-skill'+(es?'/blob/main/README.es.md':'#readme');
- render();
+<script>
+const input=document.querySelector('#filter');
+input.oninput=()=>{
+ for(const card of document.querySelectorAll('#cards a')){
+   card.hidden=!card.textContent.toLowerCase().includes(input.value.trim().toLowerCase());
+ }
 };
-render();
 </script></body></html>

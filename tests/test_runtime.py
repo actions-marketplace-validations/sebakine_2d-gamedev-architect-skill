@@ -33,12 +33,22 @@ class Runtime(unittest.TestCase):
         for host in HOSTS:
             root = self.root / host
             dest = install(root, host)
-            with self.assertRaises(ValueError):
-                install(root, host)
+            self.assertEqual(install(root, host), dest)
             for script, args in [('init_project', ['--engine', 'web', '--root', root]),
                                  ('doctor', [root]), ('validate_state', [root])]:
                 subprocess.run([sys.executable, dest / 'scripts' / (script + '.py'), *args],
                                check=True)
+
+    def test_shared_install(self):
+        dest = install(self.root, 'codex')
+        self.assertEqual(dest, install(self.root, 'antigravity'))
+        self.assertEqual(dest.parent, self.root / '.agents/skills')
+        self.assertEqual(install(self.root, 'claude').parent, self.root / '.claude/skills')
+        marker = dest / 'SKILL.md'
+        marker.write_text('custom')
+        with self.assertRaises(ValueError):
+            install(self.root, 'codex')
+        self.assertEqual(marker.read_text(), 'custom')
 
     def test_invalid_memory(self):
         initialize(self.root, 'web')

@@ -33,10 +33,25 @@ python scripts/install.py --host cursor --root ../mi-juego
 
 | Editor | Valor de --host | Directorio dentro del juego |
 |---|---|---|
+| Claude Code | claude | `.claude/skills/` |
+| Codex | codex | `.agents/skills/` |
 | Cursor | cursor | `.cursor/skills/` |
 | Windsurf | windsurf | `.windsurf/skills/` |
 | Antigravity | antigravity | `.agents/skills/` |
 | Otros | generic | `skills/` |
+
+## Cómo activar GDA en tu agente
+
+Codex y Antigravity comparten instalación. Elige una sola opción. Abre una sesión nueva en tu proyecto y añade tu objetivo al mensaje.
+
+| Agente | Mensaje inicial |
+|---|---|
+| Claude Code | `/2d-gamedev-architect-skill /pitch` |
+| Codex | `$2d-gamedev-architect-skill /review docs/GDD.md` |
+| Antigravity | `Usa 2d-gamedev-architect-skill /plan` |
+| Cursor | `Usa 2d-gamedev-architect-skill /debug` |
+
+[Instrucciones por agente](docs/installation.md) · [Las 23 rutas](docs/commands.md)
 
 ## Primera sesión
 
@@ -52,6 +67,12 @@ Para preparar carpetas en un proyecto nuevo, ejecuta estos comandos desde el rep
 python scripts/init_project.py --engine godot --root ../mi-juego
 python scripts/doctor.py ../mi-juego
 ```
+
+## Revisa un juego existente
+
+> Usa GDA /review docs/GDD.md. Comprueba si cargar dos veces el mismo punto de control duplica las llaves. Revisa también las pruebas y deja el código intacto.
+
+GDA compara el diseño con la escena y el código. En `docs/REVIEW.md` separa defectos reproducidos, documentación desactualizada y dudas sin verificar. Tú decides qué cambiar. Si el agente comparte el contexto del autor, el informe identifica la autorrevisión.
 
 ## Rendimiento con Rust
 
