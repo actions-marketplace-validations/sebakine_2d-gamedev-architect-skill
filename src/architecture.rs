@@ -9,8 +9,10 @@ use std::{
 pub struct AnalyzeConfig {
     pub max_lines: u64,
     pub max_texture_mib: u64,
+    pub max_audio_mib: u64,
     pub god_object_threshold: usize,
     pub ignore_dirs: BTreeSet<String>,
+    pub ts_aliases: Vec<(String, String)>,
 }
 
 impl Default for AnalyzeConfig {
@@ -18,15 +20,61 @@ impl Default for AnalyzeConfig {
         Self {
             max_lines: 500,
             max_texture_mib: 16,
+            max_audio_mib: 10,
             god_object_threshold: 3,
             ignore_dirs: BTreeSet::new(),
+            ts_aliases: Vec::new(),
         }
     }
 }
 
+fn load_tsconfig_aliases(root: &Path) -> Vec<(String, String)> {
+    let path = root.join("tsconfig.json");
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return Vec::new();
+    };
+    let (cleaned, _) = lex_strip(text.trim_start_matches('\u{feff}'), false);
+    let Ok(data) = serde_json::from_str::<Value>(&cleaned) else {
+        return Vec::new();
+    };
+    let Some(opts) = data.get("compilerOptions") else {
+        return Vec::new();
+    };
+    let base = opts
+        .get("baseUrl")
+        .and_then(Value::as_str)
+        .unwrap_or(".")
+        .trim_start_matches("./")
+        .trim_end_matches('/');
+    let mut aliases = Vec::new();
+    if let Some(paths) = opts.get("paths").and_then(Value::as_object) {
+        for (pattern, targets) in paths {
+            let Some(first) = targets
+                .as_array()
+                .and_then(|a| a.first())
+                .and_then(Value::as_str)
+            else {
+                continue;
+            };
+            let prefix = pattern.trim_end_matches('*').to_owned();
+            let raw_target = first.trim_end_matches('*').trim_start_matches("./");
+            let resolved_target = if base.is_empty() || base == "." {
+                raw_target.to_owned()
+            } else {
+                format!("{base}/{raw_target}")
+            };
+            aliases.push((prefix, resolved_target));
+        }
+    }
+    aliases
+}
+
 impl AnalyzeConfig {
     pub fn load(root: &Path) -> io::Result<Self> {
-        let mut cfg = Self::default();
+        let mut cfg = Self {
+            ts_aliases: load_tsconfig_aliases(root),
+            ..Self::default()
+        };
         let path = root.join(".gdarc.json");
         if !path.try_exists()? {
             return Ok(cfg);
@@ -45,6 +93,11 @@ impl AnalyzeConfig {
         if let Some(v) = data.get("max_texture_mib").and_then(Value::as_u64) {
             if v > 0 {
                 cfg.max_texture_mib = v;
+            }
+        }
+        if let Some(v) = data.get("max_audio_mib").and_then(Value::as_u64) {
+            if v > 0 {
+                cfg.max_audio_mib = v;
             }
         }
         if let Some(v) = data.get("god_object_threshold").and_then(Value::as_u64) {
@@ -307,6 +360,8 @@ fn extract_dependencies(
             if let Some(raw) = extract_quoted_after(tail) {
                 if let Some(target) = resolve(file, raw) {
                     links.insert(target);
+                } else if !raw.is_empty() {
+                    links.insert(format!("alias:{raw}"));
                 }
             }
             rest = tail;
@@ -325,6 +380,8 @@ fn extract_dependencies(
             if let Some(raw) = extract_quoted_after(tail) {
                 if let Some(target) = resolve(file, raw) {
                     links.insert(target);
+                } else if !raw.is_empty() {
+                    links.insert(format!("alias:{raw}"));
                 }
             }
         }
@@ -338,6 +395,8 @@ fn extract_dependencies(
             if let Some(raw) = extract_quoted_after(after) {
                 if let Some(target) = resolve(file, raw) {
                     links.insert(target);
+                } else if !raw.is_empty() {
+                    links.insert(format!("alias:{raw}"));
                 }
             }
         }
@@ -402,7 +461,10 @@ pub fn facts(file: &str, text: &str, len: u64, mtime: Option<u128>) -> ScriptFac
     }
 }
 
-pub fn build_graph(files: &BTreeMap<String, ScriptFacts>) -> BTreeMap<String, BTreeSet<String>> {
+pub fn build_graph(
+    files: &BTreeMap<String, ScriptFacts>,
+    ts_aliases: &[(String, String)],
+) -> BTreeMap<String, BTreeSet<String>> {
     let mut ns_to_files: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for (file, data) in files {
         for ns in &data.namespaces {
@@ -423,6 +485,23 @@ pub fn build_graph(files: &BTreeMap<String, ScriptFacts>) -> BTreeMap<String, BT
                     for &provider in providers {
                         if provider != file.as_str() {
                             targets.insert(provider.to_owned());
+                        }
+                    }
+                }
+                continue;
+            }
+            if let Some(raw_alias) = name.strip_prefix("alias:") {
+                for (prefix, replacement) in ts_aliases {
+                    if let Some(rest) = raw_alias.strip_prefix(prefix.as_str()) {
+                        let mapped = format!("{replacement}{rest}");
+                        for suffix in ["", ".ts", ".js", ".tsx", ".mjs", "/index.ts", "/index.js"] {
+                            candidate.clear();
+                            candidate.push_str(&mapped);
+                            candidate.push_str(suffix);
+                            if let Some((key, _)) = files.get_key_value(candidate.as_str()) {
+                                targets.insert(key.clone());
+                                break;
+                            }
                         }
                     }
                 }
@@ -462,7 +541,7 @@ pub fn review(
             ));
         }
     }
-    let graph = build_graph(files);
+    let graph = build_graph(files, &cfg.ts_aliases);
     let mut done = BTreeSet::new();
     let mut active = BTreeMap::new();
     let mut path = Vec::new();

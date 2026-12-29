@@ -6,6 +6,7 @@
   "properties": {
     "max_lines": { "type": "integer", "minimum": 1, "default": 500 },
     "max_texture_mib": { "type": "integer", "minimum": 1, "default": 16 },
+    "max_audio_mib": { "type": "integer", "minimum": 1, "default": 10 },
     "god_object_threshold": { "type": "integer", "minimum": 1, "default": 3 },
     "ignore_dirs": {
       "type": "array",

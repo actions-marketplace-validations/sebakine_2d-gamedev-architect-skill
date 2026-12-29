@@ -1,0 +1,16 @@
+Phase=/qa
+Engine=unity
+Framework=unity6
+Target=desktop
+Resolution=1920x1080
+PPU=100
+Genre=puzzle
+Language=en
+Sprint=1
+Loop=slide-tiles-solve-board
+Slice=board-01
+Contracts=confirmed
+Locked=Engine,Genre
+Task=verify-move-counter
+Blocker=none
+Next=/release

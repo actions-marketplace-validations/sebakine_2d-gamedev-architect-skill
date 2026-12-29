@@ -45,9 +45,25 @@ pub fn analyze_project(root: &Path, index: bool) -> io::Result<Value> {
     scan(&root, index)
 }
 
+fn extract_unity_guid(line: &str) -> Option<&str> {
+    let (_, tail) = line.split_once("guid:")?;
+    let guid = tail
+        .trim_start()
+        .split(|c: char| !c.is_ascii_hexdigit())
+        .next()?;
+    (guid.len() == 32 && !guid.starts_with("0000000000000000")).then_some(guid)
+}
+
+fn extract_unity_guid(line: &str) -> Option<&str> {
+    let (_, tail) = line.split_once("guid:")?;
+    let guid = tail.trim_start().split(|c: char| !c.is_ascii_hexdigit()).next()?;
+    (guid.len() == 32 && !guid.starts_with("0000000000000000")).then_some(guid)
+}
+
 fn scan(root: &Path, index: bool) -> io::Result<Value> {
     let cfg = AnalyzeConfig::load(root)?;
     let max_texture_bytes = cfg.max_texture_mib.saturating_mul(1024 * 1024);
+    let max_audio_bytes = cfg.max_audio_mib.saturating_mul(1024 * 1024);
     let cache = root.join(INDEX_FILE);
     let mut previous = if index { load_index(&cache)? } else { None };
     let previous_count = previous.as_ref().map(BTreeMap::len);
@@ -58,6 +74,8 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
     let mut paths = BTreeSet::new();
     let mut dirs = BTreeSet::new();
     let mut meta_files = Vec::new();
+    let mut known_guids = BTreeSet::new();
+    let mut unity_guid_refs = Vec::new();
     let mut promises = Vec::new();
     let mut pending = vec![root.to_owned()];
     let mut scripts = 0;
@@ -109,6 +127,16 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                 .replace('\\', "/");
             paths.insert(rel.clone());
             if rel.starts_with("Assets/") && rel.ends_with(".meta") {
+                if entry.metadata()?.len() <= 65_536 {
+                    if let Ok(meta_text) = fs::read_to_string(&path) {
+                        for line in meta_text.lines() {
+                            if let Some(guid) = extract_unity_guid(line) {
+                                known_guids.insert(guid.to_ascii_lowercase());
+                                break;
+                            }
+                        }
+                    }
+                }
                 meta_files.push(rel.clone());
                 continue;
             }
@@ -123,6 +151,23 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                 }
             }
             let ext = path.extension().and_then(|x| x.to_str()).unwrap_or("");
+            if ext.eq_ignore_ascii_case("wav") {
+                let bytes = entry.metadata()?.len();
+                if bytes >= max_audio_bytes {
+                    findings.push(format!(
+                        "{rel}: {} MiB uncompressed WAV audio",
+                        bytes / 1048576
+                    ));
+                }
+                continue;
+            }
+            if ext.eq_ignore_ascii_case("wav") {
+                let bytes = entry.metadata()?.len();
+                if bytes >= max_audio_bytes {
+                    findings.push(format!("{rel}: {} MiB uncompressed WAV audio", bytes / 1048576));
+                }
+                continue;
+            }
             if ext.eq_ignore_ascii_case("png") {
                 if let Some(bytes) = architecture::png(&path)? {
                     total = total
@@ -173,7 +218,7 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                 files.insert(rel, facts);
                 continue;
             }
-            if !manifest && ext != "tscn" {
+            if !manifest && !matches!(ext, "tscn" | "unity" | "prefab") {
                 continue;
             }
             let text = fs::read_to_string(&path)?;
@@ -183,6 +228,16 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                 for key in ["dependencies", "devDependencies"] {
                     if let Some(map) = pkg[key].as_object() {
                         dependencies.extend(map.keys().cloned());
+                    }
+                }
+            }
+
+            if matches!(ext, "unity" | "prefab") {
+                for (i, line) in text.lines().enumerate() {
+                    if line.contains("type: 2") || line.contains("type: 3") {
+                        if let Some(guid) = extract_unity_guid(line) {
+                            unity_guid_refs.push((rel.clone(), i + 1, guid.to_ascii_lowercase()));
+                        }
                     }
                 }
             }
@@ -214,6 +269,15 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
         let target = meta.strip_suffix(".meta").unwrap();
         if !paths.contains(target) && !dirs.contains(target) {
             findings.push(format!("{meta}: orphaned Unity .meta without asset"));
+        }
+    }
+    if !known_guids.is_empty() {
+        for (scene_file, line, guid) in unity_guid_refs {
+            if !known_guids.contains(&guid) {
+                findings.push(format!(
+                    "{scene_file}:{line}: check missing Unity asset GUID {guid}"
+                ));
+            }
         }
     }
     for (doc, line, asset) in promises {
@@ -409,8 +473,9 @@ pub fn run_graph(args: &[OsString]) -> Result<bool, String> {
     if !root.is_dir() {
         return Err("Expected a game directory".into());
     }
+    let cfg = AnalyzeConfig::load(&root).map_err(|e| e.to_string())?;
     let files = collect_scripts(&root).map_err(|e| e.to_string())?;
-    let graph = architecture::build_graph(&files);
+    let graph = architecture::build_graph(&files, &cfg.ts_aliases);
     let nodes: Vec<&String> = graph.keys().collect();
     let ids: BTreeMap<&str, String> = nodes
         .iter()

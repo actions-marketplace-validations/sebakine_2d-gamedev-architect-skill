@@ -19,7 +19,7 @@ def run_json(*args, cwd=BASE, expected=0):
 
 def check_examples():
     results = {}
-    for name in ("godot-battery-room", "phaser-dash-arena"):
+    for name in ("godot-battery-room", "phaser-dash-arena", "unity-tile-puzzle"):
         root = BASE / "examples" / name
         doc = run_json("validate", str(root), "--json")
         scan = run_json("analyze", str(root), "--json", "--strict")
