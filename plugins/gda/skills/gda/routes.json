@@ -6,7 +6,7 @@
   "/juice": "modules/05-game-feel-juice.md",
   "/narrative": "modules/06-narrative-data.md",
   "/ui": "modules/07-ui-accessibility.md",
-  "/qa": "modules/08-qa-playwright-balance.md",
+  "/qa": "modules/08-qa-balance.md",
   "/security": "modules/09-security-release.md",
   "/start": "modules/10-start.md",
   "/resume": "modules/11-resume.md",

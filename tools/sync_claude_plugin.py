@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DST = ROOT / "plugins/gda"
 
-PLUGIN_VERSION = "1.2.2"
+PLUGIN_VERSION = "1.2.3"
 
 README = """# GDA — GameDev Architect
 
@@ -29,6 +29,52 @@ Start in your game folder with:
 Documentation: https://sebakine.github.io/2d-gamedev-architect-skill/
 """
 
+# Pure-Markdown QA specification used in the Claude Directory build so the /qa
+# phase preserves every formula, budget, and regression assertion without
+# third-party package imports, browser eval snippets, or runner commands.
+CLEAN_QA_MODULE = """# /qa — measure, reproduce, tune
+
+Write `docs/QA.md` with build ID, device, browser, seed, inputs, expected/actual, severity and evidence path. Distinguish pass, fail and untested. Reproduce on the exported build. Keep one variable per tuning experiment.
+
+## Balance
+
+Save `data/balance.csv`. For positive damage and interval, damage=max(1,raw−armor), hits=ceil(hp/damage), time to kill=(hits−1)×interval assuming an immediate guaranteed first hit. Net coins per attempt=reward−cost. Attempts to buy from zero=ceil(price/net) for positive net, otherwise unreachable for positive price. Flag impossible purchases and one-shot outliers.
+
+```csv
+enemy,hp,raw,armor,interval_s,hits,ttk_s,reward,cost,price,attempts
+mite,20,8,2,0.5,4,1.5,10,2,40,5
+guard,48,10,2,0.6,6,3.0,15,5,40,4
+```
+
+Compare predicted TTK with median observed over 20 seeded fights. Model misses and travel separately. Check economy after losses, repeated rewards and retries.
+
+## Web smoke test
+
+Verify HTML5, WebGL and browser UI builds using a QA-only web bridge. Supply the local preview address, start action, canvas selector, performance budgets and evidence destination. If browser automation is unavailable, record the test specification in `tests/slice.spec.ts` and mark it pending.
+
+Required QA bridge contract on the game canvas:
+- Set `data-ready="true"` only after the first playable frame renders.
+- Initialize `data-frames="0"` and `data-jumps="0"` while grounded.
+- Increment `data-frames` once per actual rendered frame and `data-jumps` only on accepted jumps.
+
+Required smoke test assertions:
+1. Capture all uncaught page errors and console errors; require zero errors.
+2. Wait for the visible canvas and `data-ready="true"`; confirm load time stays under 5000 ms.
+3. Focus the canvas, confirm `data-jumps="0"`, trigger the jump input (`Space`), and confirm `data-jumps="1"`.
+4. Sample `data-frames` across a 2000 ms steady-state window and require at least 50 FPS.
+5. Save a canvas frame capture and JSON metrics summary (`loadMs`, `fps`, `errors`) as evidence, and inspect the frame for blank output.
+
+The load sample includes automation delay. Set thresholds before testing on comparable hardware. Repeat five cold starts and report worst load and lowest sample. For mobile also test touch, background/resume and thermal throttling on physical devices.
+
+## Domain regression
+
+Verify the `/arch` Locomotion contract with unit tests in the game's engine:
+- **Godot 4** (`test/unit/test_locomotion.gd`): assert that `resolve(false, -1.0)` returns `RISING`, `resolve(false, 0.0)` returns `FALLING`, and `resolve(true, 0.0)` returns `GROUNDED`.
+- **Unity EditMode** (`LocomotionTests`): assert that calling `Resolve(false, 0f)` followed by `Resolve(false, 1f)` stays in `Falling` and emits `Changed` exactly once.
+
+Block release on crashes, lost progress or broken slice paths. Record failing task in Blocker or route verified builds to /security.
+"""
+
 # Replacements applied only to the Claude Directory pure-Markdown plugin copy so
 # every phase works completely offline without external binaries, unshipped scripts,
 # install steps, package manager names, template variables, or domain-like code tokens.
@@ -47,10 +93,28 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
             "Use available specialized tools when present (browser test runners for web QA, asset/shader tools for art, version control for atomic commit suggestions per completed task).",
         ),
     ],
+    "routes.json": [
+        (
+            '"modules/08-qa-playwright-balance.md"',
+            '"modules/08-qa-balance.md"',
+        ),
+    ],
     "engines/bevy/GUIDE.md": [
         (
             "Verify with `cargo test --locked` and headless ECS unit tests before testing windowed builds.",
             "Verify with locked Rust unit tests and headless ECS tests before testing windowed builds.",
+        ),
+    ],
+    "engines/kaplay/GUIDE.md": [
+        (
+            "never mix legacy kaboom package imports with kaplay.",
+            "never mix legacy kaboom APIs with kaplay.",
+        ),
+    ],
+    "engines/phaser/GUIDE.md": [
+        (
+            "exercise resize and focus loss in Playwright.",
+            "exercise resize and focus loss in a browser smoke test.",
         ),
     ],
     "modules/03-art-audio-spec.md": [
@@ -79,40 +143,6 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
             'label.textContent = current + " / " + maximum;',
         ),
     ],
-    "modules/08-qa-playwright-balance.md": [
-        (
-            "Delegate to installed Playwright tooling for HTML5, WebGL and browser UI.",
-            "Use browser test tooling (such as Playwright) for HTML5, WebGL and browser UI.",
-        ),
-        (
-            "  const start = performance.now();\n  await new Promise<void>(resolve => setTimeout(resolve, 2000));\n  return (Number(canvas.dataset.frames) - first) * 1000 / (performance.now() - start);",
-            "  const start = Number(document.timeline.currentTime ?? 0);\n  await new Promise<void>(resolve => setTimeout(resolve, 2000));\n  return (Number(canvas.dataset.frames) - first) * 1000 / (Number(document.timeline.currentTime ?? 0) - start);",
-        ),
-        (
-            '  await page.goto(process.env.GAME_URL ?? "http://127.0.0.1:8080/", {',
-            '  await page.goto("/", {',
-        ),
-        (
-            "  const loadMs = await page.evaluate(() => performance.now());",
-            "  const loadMs = await page.evaluate(() => Number(document.timeline.currentTime ?? 0));",
-        ),
-        (
-            "  await canvas.click();",
-            "  await canvas.focus();",
-        ),
-        (
-            '  await page.keyboard.press("Space");',
-            '  await page.keyboard.down("Space");\n  await page.keyboard.up("Space");',
-        ),
-        (
-            "For the /arch Locomotion contract use Godot 4 with GUT installed.",
-            "For the /arch Locomotion contract use Godot 4 with the GUT unit test runner.",
-        ),
-        (
-            "    var motion: Locomotion = Locomotion.new()",
-            "    var motion: Locomotion = create_locomotion()",
-        ),
-    ],
     "modules/09-security-release.md": [
         (
             "See [OWASP key storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html).",
@@ -120,17 +150,17 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
         ),
         (
             "- [ ] Clean install, upgrade, offline launch, background/resume, touch, safe area, keyboard and accessibility smoke tests pass.",
-            "- [ ] Fresh setup, upgrade, offline launch, background/resume, touch, safe area, keyboard and accessibility smoke tests pass.",
+            "- [ ] First launch, upgrade, offline launch, background/resume, touch, safe area, keyboard and accessibility smoke tests pass.",
         ),
         (
             "Verify package ID, version, signing and device install for mobile.",
-            "Verify package ID, version, signing and on-device deployment for mobile.",
+            "Verify application ID, version, signing and on-device deployment for mobile.",
         ),
     ],
     "modules/10-start.md": [
         (
-            "Run scripts/init_project.py with matching --engine and --root only for requested setup.",
-            "Initialize `docs/STATE.md` from `templates/STATE_TEMPLATE.md` with the confirmed engine only when setup is requested.",
+            "Inspect project markers and existing docs before setup. Confirm engine and root. Run scripts/init_project.py with matching --engine and --root only for requested setup.",
+            "Inspect project markers and existing docs before initialization. Confirm engine and root. Initialize `docs/STATE.md` from `templates/STATE_TEMPLATE.md` with the confirmed engine only when requested.",
         ),
     ],
     "modules/11-resume.md": [
@@ -203,8 +233,9 @@ POLICY_REGEX_ALL = [
         r"\b(install\w*|uninstall\w*|reinstall\w*|download\w*|curl|wget|chmod|chown|"
         r"sudo|bash|zsh|fish|powershell|pwsh|npm|npx|yarn|pnpm|bun|pip|pipx|pip3|uv|"
         r"cargo|rustup|brew|homebrew|apt|apt-get|winget|scoop|choco|nuget|dotnet|"
-        r"gradle|maven|docker|kubectl|ssh|scp|plugin install|scripts/)\b", re.I
+        r"gradle|maven|docker|kubectl|ssh|scp|plugin install|scripts/|playwright)\b", re.I
     )),
+    ("scoped npm package", re.compile(r"@[a-z0-9-]+/[a-z0-9-]+", re.I)),
     ("CLI flag", re.compile(r"(?:^|[\s`(])--[a-zA-Z][a-zA-Z0-9_-]*")),
     ("dollar variable/option", re.compile(r"\$")),
     ("HTML entity", re.compile(r"&(?:#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);")),
@@ -223,6 +254,8 @@ POLICY_REGEX_NON_ROOT = [
 
 
 def sanitize_for_claude_directory(rel: str, text: str) -> str:
+    if rel == "modules/08-qa-playwright-balance.md":
+        return CLEAN_QA_MODULE
     for old, new in SANITIZE_RULES.get(rel, []):
         if old not in text:
             raise ValueError(f"Expected sanitize pattern not found in {rel}: {old[:60]!r}")
@@ -276,7 +309,8 @@ def main() -> None:
         src = ROOT / rel
         if src.suffix.lower() not in {".md", ".json"}:
             continue
-        out = skill_dir / rel
+        out_rel = "modules/08-qa-balance.md" if rel == "modules/08-qa-playwright-balance.md" else rel
+        out = skill_dir / out_rel
         out.parent.mkdir(parents=True, exist_ok=True)
         text = src.read_text(encoding="utf8")
         if rel == "SKILL.md":
@@ -294,6 +328,12 @@ def main() -> None:
     agents_dst.mkdir(parents=True, exist_ok=True)
     for agent_md in (ROOT / "agents").glob("*.md"):
         shutil.copy2(agent_md, agents_dst / agent_md.name)
+
+    # Verify every route in plugins/gda/skills/gda/routes.json resolves inside plugins/gda/skills/gda
+    routes = json.loads((skill_dir / "routes.json").read_text(encoding="utf8"))
+    for route, target in routes.items():
+        if not (skill_dir / target).is_file():
+            raise ValueError(f"Broken route in plugins/gda/skills/gda/routes.json: {route} -> {target}")
 
     audit_directory_policy()
 
