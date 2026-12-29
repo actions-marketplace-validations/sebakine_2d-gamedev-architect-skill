@@ -8,6 +8,6 @@ Role: `gameplay-engineer`. Use `agents/gameplay-engineer.md` for the review crit
    - Write a failing deterministic regression test that reproduces the defect on demand.
    - Trace the first divergent simulation tick or event owner (never mask symptoms with extra flags or delays).
    - Apply the minimal patch at the owning component and re-verify neighboring transitions, visual captures (for visual/layout bugs) and two consecutive level resets.
-4. **Persist the Lesson**: Record root cause, fix diff and regression evidence in `docs/BUG.md` AND append one concise prevention row to the project lessons log under `docs/` so the defect cannot recur.
+4. **Persist the Lesson**: Record root cause, fix diff and regression evidence in `docs/BUG.md` AND append one concise prevention row to the project lessons log under `docs/` using columns `ID | Area | Symptom | Root Cause | Verified Fix | Prevention Rule` so the defect cannot recur.
 
 Report evidence and remaining risk. Keep unresolved work in `Blocker` and set `Next` to a testable action.

@@ -1,6 +1,6 @@
 # Evidence format
 
-Use a new directory under docs/reviews per revision and round. Write one JSON object per reviewer file. Use the same revision string and scope of work for all participants in a round. Required top-level JSON fields per reviewer file: `revision` (e.g. `room-build-17`), `reviewer` (e.g. `qa-engineer`), `mode` (`independent` or `self-review`), `scope` (tested build and gaps), and `findings` (array of finding objects).
+Use a new directory under docs/reviews per revision and round. Write one JSON object per reviewer file. Use the same revision string and scope of work for all participants in a round. Required top-level JSON fields per reviewer file: `revision` (such as `room-build-17`), `reviewer` (such as `qa-engineer`), `mode` (`independent` or `self-review`), `scope` (tested build and gaps), and `findings` (array of finding objects).
 
 Required fields for each finding entry: `id` (`QA-01`), `severity` (`high`), `status` (`open`), `summary` (`Key count increases after reload`), `location` (`inventory_script line 42`), `evidence` (`Save with 1 key. Reload twice. Expected 1, observed 3.`), and `action` (`Restore inventory once and replay both reloads.`).
 

@@ -14,4 +14,4 @@ Start in your game folder with:
 - **5 engine guides**: Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust), plus 2.5D / HD-2D depth guidance.
 - **12 genre guides**: Platformer, Metroidvania, Roguelike, Top-Down RPG, Tower Defense, Bullet-Hell, Card Game, Farming Sim, Puzzle, Survival, Endless Runner, and Visual Novel.
 - **12 specialist agents**: `game-designer`, `producer`, `gameplay-engineer`, `level-designer`, `technical-artist`, `narrative-designer`, `qa-engineer`, `performance-engineer`, `sound-designer`, `shader-vfx-artist`, `systems-designer`, and `ui-ux-designer`.
-- **8 Markdown templates**: State, GDD, Roadmap, Architecture, Lessons Learned, Playtest, Review Protocol, and Release checklists.
+- **7 Markdown templates**: State, GDD, Roadmap, Architecture, Playtest, Review Protocol, and Release checklists (plus the 6-column Lessons Learned table built into `/debug`).

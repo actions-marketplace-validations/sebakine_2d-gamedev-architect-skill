@@ -41,7 +41,7 @@ class DistributionCandidate(unittest.TestCase):
     def test_candidate_checksums_manifest_and_packaging_hygiene(self):
         self.assertEqual(self.manifest["status"], "private_local_candidate")
         self.assertFalse(self.manifest["published"])
-        self.assertEqual(self.manifest["frozen_claude_directory_version"], "1.3.4")
+        self.assertEqual(self.manifest["frozen_claude_directory_version"], "1.3.5")
 
         sums = (CANDIDATE / "SHA256SUMS.txt").read_text(encoding="utf8").splitlines()
         parsed_sums = {}

@@ -8,7 +8,7 @@ Build the smallest graybox with input, obstacle, goal and reset using placeholde
 
 Verify four observable transitions before leaving graybox:
 1. Clean start with responsive input and zero console/runtime errors.
-2. Prerequisite rejection (e.g. touching a locked exit without the key changes nothing).
+2. Prerequisite rejection (such as touching a locked exit without the key changing nothing).
 3. Complete win state and complete loss state.
 4. Two consecutive full restarts with identical initial coordinates, timers, counters and active listeners.
 

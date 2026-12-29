@@ -128,7 +128,7 @@ def assemble() -> dict:
             "unified CLI/MCP routing, template resources, and hardened composite action "
             "with backward-compatible state and JSON v1 contracts."
         ),
-        "frozen_claude_directory_version": "1.3.4",
+        "frozen_claude_directory_version": "1.3.5",
         "built_on": {
             "system": platform.system(),
             "arch": platform.machine(),

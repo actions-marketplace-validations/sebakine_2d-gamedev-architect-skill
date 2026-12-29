@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DST = ROOT / "plugins/gda"
 
-PLUGIN_VERSION = "1.3.4"
+PLUGIN_VERSION = "1.3.5"
 
 README = """# GDA — GameDev Architect
 
@@ -26,7 +26,7 @@ Start in your game folder with:
 - **5 engine guides**: Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust), plus 2.5D / HD-2D depth guidance.
 - **12 genre guides**: Platformer, Metroidvania, Roguelike, Top-Down RPG, Tower Defense, Bullet-Hell, Card Game, Farming Sim, Puzzle, Survival, Endless Runner, and Visual Novel.
 - **12 specialist agents**: `game-designer`, `producer`, `gameplay-engineer`, `level-designer`, `technical-artist`, `narrative-designer`, `qa-engineer`, `performance-engineer`, `sound-designer`, `shader-vfx-artist`, `systems-designer`, and `ui-ux-designer`.
-- **8 Markdown templates**: State, GDD, Roadmap, Architecture, Lessons Learned, Playtest, Review Protocol, and Release checklists.
+- **7 Markdown templates**: State, GDD, Roadmap, Architecture, Playtest, Review Protocol, and Release checklists (plus the 6-column Lessons Learned table built into `/debug`).
 """
 
 # Pure-Markdown QA specification used in the Claude Directory build so the /qa
@@ -137,7 +137,29 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
             "exercise resize and focus loss in a browser smoke test.",
         ),
     ],
+    "genres/bullet-hell/GUIDE.md": [
+        (
+            "(e.g., 256–1024 active projectiles)",
+            "(such as 256–1024 active projectiles)",
+        ),
+    ],
+    "genres/survival/GUIDE.md": [
+        (
+            "(e.g. 25% warmth/fuel)",
+            "(such as 25% warmth/fuel)",
+        ),
+    ],
+    "genres/tower-defense/GUIDE.md": [
+        (
+            "in data tables (`data/balance.csv`)",
+            "in external balance tables",
+        ),
+    ],
     "modules/01-discovery-gdd.md": [
+        (
+            "Read `Locked` in `docs/STATE.md` and `docs/LESSONS.md` first.",
+            "Read `Locked` in the project state file and lessons log under `docs/` first.",
+        ),
         (
             "1. **Player fantasy & hook**:",
             "1. **Player fantasy & core pull**:",
@@ -154,8 +176,16 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
             "Desktop, mobile or instant browser link?",
             "Desktop, mobile or instant browser play?",
         ),
+        (
+            "in `docs/STATE.md` and advancing to `/plan`.",
+            "in the project state file under `docs/` and advancing to `/plan`.",
+        ),
     ],
     "modules/02-agile-roadmap.md": [
+        (
+            "Use the approved `docs/GDD.md` acceptance, cadence, visual/audio direction and capacity budget.",
+            "Use the approved GDD under `docs/` for acceptance, cadence, visual/audio direction and capacity budget.",
+        ),
         (
             "Automated tests + `gda analyze --strict` + `gda slop --strict` + **live rendered screenshot inspection**",
             "Automated tests + static architecture/anti-slop audit + **live rendered screenshot inspection**",
@@ -293,7 +323,7 @@ export function bindHealth(source: HealthStream, label: HTMLElement): Dispose {
     "modules/10-start.md": [
         (
             "Inspect project markers and existing docs before setup. Confirm engine and root. Run scripts/init_project.py with matching --engine and --root only for requested setup.",
-            "Inspect project markers and existing docs before initialization. Confirm engine and root. Initialize `docs/STATE.md` from `templates/STATE_TEMPLATE.md` and `docs/LESSONS.md` from `templates/LESSONS_TEMPLATE.md` with the confirmed engine only when requested.",
+            "Inspect project markers and existing docs before initialization. Confirm engine and root. Initialize `docs/STATE.md` from `templates/STATE_TEMPLATE.md` and start a 6-column project lessons log under `docs/` with the confirmed engine only when requested.",
         ),
     ],
     "modules/11-resume.md": [
@@ -335,11 +365,19 @@ export function bindHealth(source: HealthStream, label: HTMLElement): Dispose {
             "Follow the active engine guide (`engines/<engine>/GUIDE.md`) and confirmed `/arch` contracts",
             "Follow the active engine guide under `engines/` and confirmed `/arch` contracts",
         ),
+        (
+            "(e.g. touching a locked exit without the key changes nothing)",
+            "(such as touching a locked exit without the key changing nothing)",
+        ),
     ],
     "modules/16-balance.md": [
         (
             "Use agents/systems-designer.md for the review criteria.",
             "Use the systems-designer profile under agents/ for the review criteria.",
+        ),
+        (
+            "in data files (`data/balance.csv` or JSON)",
+            "in external CSV or JSON balance files under `data/`",
         ),
     ],
     "modules/17-optimize.md": [
@@ -352,6 +390,10 @@ export function bindHealth(source: HealthStream, label: HTMLElement): Dispose {
         (
             "1. **Consult Memory & Graph First**: Read `docs/LESSONS.md` and `.gda-index.json` (or run `gda analyze ROOT --index --json`) before scanning the repo so known engine quirks are recognized immediately and only affected files are loaded.",
             "1. **Consult Memory & Dependencies First**: Read `docs/LESSONS.md` and trace only affected module dependencies before scanning the repo so known engine quirks are recognized immediately.",
+        ),
+        (
+            "4. **Persist the Lesson**: Record root cause, fix diff and regression evidence in `docs/BUG.md` AND append one concise prevention row to `docs/LESSONS.md` so the defect cannot recur.",
+            "4. **Persist the Lesson**: Record root cause, fix diff and regression evidence in `docs/BUG.md` AND append one concise prevention row to the project lessons log under `docs/` using columns `ID | Area | Symptom | Root Cause | Verified Fix | Prevention Rule` so the defect cannot recur.",
         ),
     ],
     "modules/22-export.md": [
@@ -388,20 +430,22 @@ export function bindHealth(source: HealthStream, label: HTMLElement): Dispose {
             "",
         ),
     ],
+    "references/game-design.md": [
+        (
+            "park secondary ideas in `docs/ROADMAP.md` until the core loop proves fun in playtests.",
+            "park secondary ideas in the project roadmap under `docs/` until the core loop proves fun in playtests.",
+        ),
+    ],
     "references/optimization.md": [
         (
             "and late-frame counts (`gda frames`).",
             "and late-frame counts against the target budget.",
         ),
     ],
-    "templates/LESSONS_TEMPLATE.md": [
+    "references/physics.md": [
         (
-            "Headless test reads nil `@onready` node",
-            "Headless test reads nil deferred node",
-        ),
-        (
-            "Scene instantiated inside `SceneTree._init()` before ready pass",
-            "Scene instantiated inside the SceneTree constructor before ready pass",
+            "(e.g. 90 ms coyote, 120 ms jump buffer)",
+            "(such as 90 ms coyote, 120 ms jump buffer)",
         ),
     ],
     "templates/REVIEW_PROTOCOL.md": [
@@ -427,7 +471,7 @@ export function bindHealth(source: HealthStream, label: HTMLElement): Dispose {
   ]
 }
 ```""",
-            """Required top-level JSON fields per reviewer file: `revision` (e.g. `room-build-17`), `reviewer` (e.g. `qa-engineer`), `mode` (`independent` or `self-review`), `scope` (tested build and gaps), and `findings` (array of finding objects).
+            """Required top-level JSON fields per reviewer file: `revision` (such as `room-build-17`), `reviewer` (such as `qa-engineer`), `mode` (`independent` or `self-review`), `scope` (tested build and gaps), and `findings` (array of finding objects).
 
 Required fields for each finding entry: `id` (`QA-01`), `severity` (`high`), `status` (`open`), `summary` (`Key count increases after reload`), `location` (`inventory_script line 42`), `evidence` (`Save with 1 key. Reload twice. Expected 1, observed 3.`), and `action` (`Restore inventory once and replay both reloads.`).""",
         ),
@@ -483,8 +527,8 @@ def sanitize_for_claude_directory(rel: str, text: str) -> str:
         text = text.replace(old, new, 1)
     # Replace new .md filenames not present in live v1.2.3 so Anthropic's
     # ccTLD (.md = Moldova) live-update diff never flags a "new web address".
-    text = text.replace("`templates/LESSONS_TEMPLATE.md`", "the bundled lessons template under `templates/`")
-    text = text.replace("templates/LESSONS_TEMPLATE.md", "the bundled lessons template under templates/")
+    text = text.replace("`templates/LESSONS_TEMPLATE.md`", "the 6-column lessons format in `/debug`")
+    text = text.replace("templates/LESSONS_TEMPLATE.md", "the 6-column lessons format in /debug")
     text = text.replace("`docs/LESSONS.md`", "the project lessons log under `docs/`")
     text = text.replace("docs/LESSONS.md", "the project lessons log under docs/")
     return text
@@ -534,6 +578,8 @@ def build_plugin(dst: Path = DST) -> None:
 
     skill_dir = dst / "skills/gda"
     for rel in (ROOT / "runtime-files.txt").read_text(encoding="utf8").splitlines():
+        if rel == "templates/LESSONS_TEMPLATE.md":
+            continue
         src = ROOT / rel
         if src.suffix.lower() not in {".md", ".json"}:
             continue

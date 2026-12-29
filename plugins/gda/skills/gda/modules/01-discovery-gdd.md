@@ -1,6 +1,6 @@
 # /pitch — co-create, recommend with evidence, and get approval
 
-Roles: `game-designer` + `producer` (+ `technical-artist` for visual direction). Read `Locked` in `docs/STATE.md` and the project lessons log under `docs/` first. Extract everything the user already provided; never jump straight to code.
+Roles: `game-designer` + `producer` (+ `technical-artist` for visual direction). Read `Locked` in the project state file and lessons log under `docs/` first. Extract everything the user already provided; never jump straight to code.
 
 ## Step 1 — Plain-language discovery & brainstorming (zero jargon)
 Ask up to three focused, human questions when details are still open:
@@ -34,4 +34,4 @@ Write `docs/GDD.md` (concise, <= 1 page) with these headings:
 - **Acceptance** — observable pass/fail scenarios, including a **negative acceptance test** for every gated action before its prerequisite is met (attempted action, unchanged state, observable rejection).
 - **Cost and cuts** — cadence (`jam`, `slice`, `milestone`, `maintenance`), hours, top risk experiment with fallback, and deferred features.
 
-Trace one win and one loss end-to-end without inventing mechanics. Present the proposed GDD and options to the user and **wait for explicit approval** before locking `Engine`, `Target`, `Genre`, `Loop`, `Slice` and `Language` in `docs/STATE.md` and advancing to `/plan`.
+Trace one win and one loss end-to-end without inventing mechanics. Present the proposed GDD and options to the user and **wait for explicit approval** before locking `Engine`, `Target`, `Genre`, `Loop`, `Slice` and `Language` in the project state file under `docs/` and advancing to `/plan`.

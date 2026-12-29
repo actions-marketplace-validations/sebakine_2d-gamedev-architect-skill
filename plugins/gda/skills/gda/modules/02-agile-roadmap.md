@@ -1,6 +1,6 @@
 # /plan — playable milestones with studio gates
 
-Roles: `producer` + `game-designer`. Use the approved `docs/GDD.md` acceptance, cadence, visual/audio direction and capacity budget. Read the project lessons log under `docs/` so known technical traps are budgeted up front.
+Roles: `producer` + `game-designer`. Use the approved GDD under `docs/` for acceptance, cadence, visual/audio direction and capacity budget. Read the project lessons log under `docs/` so known technical traps are budgeted up front.
 
 Write `docs/ROADMAP.md` structured to match the agreed cadence (**jam** daily blocks, **slice** two 7-day sprints, **milestone** multi-week iterations, or **maintenance** targeted patch). Keep work in progress to one active item per owner and split any task larger than half the iteration's usable capacity. Reserve 25% of hours for integration, visual/audio craft and verification.
 
