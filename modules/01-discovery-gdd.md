@@ -13,4 +13,6 @@ Write `docs/GDD.md` in at most one page using these headings.
 - Acceptance — observable scenarios, e.g. collect a fuse, light the gate, cross to win. Falling resets the fuse exactly once and restores control within one second.
 - Cost and cuts — hours, risk experiment, fallback and explicitly deferred features.
 
+For every gated action, include a negative acceptance test before its prerequisite is met. State the attempted action, the unchanged state and the observable rejection. If layout makes the test unreachable, specify a controlled fixture or change the layout. Distinguish activating an exit from crossing it. Keep the phase at /pitch and leave the relevant field unlocked while the win condition is disputed.
+
 Test the pitch by tracing one win and one loss without inventing mechanics. Ask for confirmation if the trace required assumptions. Persist confirmed Engine, Target, Genre, Loop, Slice and Language. Add confirmed keys to Locked. Leave unknowns undecided. Advance to /plan when both traces and the capacity check pass.

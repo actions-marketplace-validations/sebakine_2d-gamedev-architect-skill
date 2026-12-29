@@ -143,6 +143,10 @@ cargo run --release --locked -- frames frames.csv 60
 
 El agente consulta un estado de hasta 30 líneas y carga una sola fase. Puede consultar una guía de motor y una de género cuando hacen falta. Las 29 rutas funcionan como instrucciones del chat. La detección automática depende del editor.
 
+## Evaluación reproducible
+
+RC9 superó 44 casos de enrutamiento de la CLI y 5 comprobaciones de protección de archivos y entradas. La comparación de un encargo con y sin GDA reveló una prueba de aceptación ausente que corregimos en `/pitch`. [Resultados, tiempos y límites](docs/quality.md).
+
 ## Participa
 
 [Reporta un problema](https://github.com/sebakine/2d-gamedev-architect-skill/issues/new/choose) o envía una pull request desde tu fork. Incluye el motor, los pasos para reproducirlo y las pruebas realizadas. [Guía de contribución](CONTRIBUTING.md) · [Licencia MIT](LICENSE)

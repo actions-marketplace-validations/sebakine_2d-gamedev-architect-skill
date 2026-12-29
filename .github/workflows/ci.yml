@@ -32,6 +32,12 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
       - run: cargo build --release --locked
+      - run: python tools/evaluate.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-${{ matrix.os }}
+          path: dist/evaluation.json
+          if-no-files-found: error
       - run: python scripts/package_cli.py
       - uses: actions/upload-artifact@v4
         with:

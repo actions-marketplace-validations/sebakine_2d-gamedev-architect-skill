@@ -1,0 +1,137 @@
+"""Repeatable offline CLI checks. Prime the tokenizer cache before offline use."""
+import json
+import math
+import os
+import platform
+import statistics
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+import tiktoken
+
+BASE = Path(__file__).resolve().parents[1]
+CLI = BASE / "target/release" / ("gda.exe" if os.name == "nt" else "gda")
+ROUTES = json.loads((BASE / "routes.json").read_text())
+TEMPLATE = (BASE / "templates/STATE_TEMPLATE.md").read_text()
+
+
+def invoke(root, *args, expected=0):
+    result = subprocess.run([CLI, *args], cwd=root, capture_output=True, timeout=30)
+    if result.returncode != expected:
+        raise RuntimeError((args, result.returncode, result.stderr.decode(errors="replace")))
+    return json.loads(result.stdout) if expected == 0 else None
+
+
+def routing(root):
+    state = root / "docs/STATE.md"
+    state.parent.mkdir()
+    results = {}
+
+    def case(label, expected, request=None):
+        args = ["next", "."]
+        if request:
+            args.append(request)
+        before = state.read_bytes() if state.exists() else None
+        actual = invoke(root, *args)
+        after = state.read_bytes() if state.exists() else None
+        results[label] = (actual["route"] == expected and
+                          actual["module"] == ROUTES[expected] and before == after)
+
+    case("empty", "/pitch")
+    markers = {"project.godot": "", "ProjectSettings/ProjectVersion.txt": "m_EditorVersion: 6000",
+               "package.json": '{"dependencies":{"phaser":"3"}}'}
+    for name, contents in markers.items():
+        path = root / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(contents)
+        case(name, "/doctor")
+        path.unlink()
+    state.write_text(TEMPLATE.replace("Phase=/pitch", "Phase=/qa"))
+    case("resume", "/qa", "/resume")
+    case("override", "/review", "/review")
+    for route in ("/prototype", "/refactor", "/lite", "/ui", "/save", "/level", "/juice"):
+        case("gate " + route, "/pitch", route)
+    loop = TEMPLATE.replace("Loop=undecided", "Loop=escape")
+    state.write_text(loop)
+    case("missing scope", "/plan", "/prototype")
+    scope = loop.replace("Slice=unplanned", "Slice=room")
+    state.write_text(scope)
+    case("missing contracts", "/arch", "/prototype")
+    state.write_text(scope.replace("Contracts=pending", "Contracts=confirmed"))
+    for route in ROUTES:
+        if route != "/resume":
+            case("explicit " + route, route, route)
+    state.write_text(TEMPLATE.replace("Engine=undecided", "Engine=unity"))
+    (root / "project.godot").touch()
+    case("engine conflict", "/doctor", "/prototype")
+    return results
+
+
+def context():
+    codec = tiktoken.get_encoding("o200k_base")
+
+    def count(name):
+        return len(codec.encode((BASE / name).read_text(encoding="utf8")))
+
+    common = sum(map(count, ("SKILL.md", "routes.json", "templates/STATE_TEMPLATE.md")))
+    modules = {route: count(path) for route, path in ROUTES.items()}
+    return {"common": common, "modules": modules,
+            "median_one": common + statistics.median(modules.values()),
+            "max_one": common + max(modules.values()), "all": common + sum(modules.values())}
+
+
+def benchmark(root):
+    root.mkdir()
+    for i in range(200):
+        (root / f"unit{i}.ts").write_text(f"import './unit{(i+1)%200}';\n" + "let value = 0;\n" * 99)
+    args = ["analyze", ".", "--json"]
+    baseline = invoke(root, *args)
+    assert baseline["script_edges"] == baseline["scripts"] == 200
+    assert invoke(root, *args, "--index") == baseline
+    samples = {"full": [], "indexed": []}
+    for i in range(20):
+        for mode in (list(samples) if i % 2 == 0 else list(reversed(samples))):
+            extra = ["--index"] if mode == "indexed" else []
+            start = time.perf_counter_ns()
+            output = invoke(root, *args, *extra)
+            samples[mode].append(round((time.perf_counter_ns() - start) / 1e6, 3))
+            assert output.pop("reused_scripts") == (200 if extra else 0)
+            assert output == {k: v for k, v in baseline.items() if k != "reused_scripts"}
+    return {k: {"median_ms": statistics.median(v), "p95_ms": sorted(v)[math.ceil(len(v)*.95)-1],
+                "samples_ms": v} for k, v in samples.items()}
+
+
+def safety(root):
+    results = {}
+    invoke(root, "next", ".", "/unknown", expected=2)
+    results["unknown_route_rejected"] = True
+    invoke(root, "report", expected=2)
+    results["empty_report_rejected"] = True
+    marker = root / ".cursor/skills/2d-gamedev-architect-skill/SKILL.md"
+    marker.parent.mkdir(parents=True)
+    marker.write_text("private changes")
+    for action in ("install", "update", "uninstall"):
+        invoke(root, action, "--host", "cursor", expected=2)
+        results[action + "_preserves_foreign_folder"] = marker.read_text() == "private changes"
+    return results
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        report = {"version": subprocess.check_output([CLI, "--version"]).decode().strip(),
+                  "system": platform.system(), "arch": platform.machine(),
+                  "tokenizer": tiktoken.__version__, "context": context(),
+                  "routing": routing(root), "safety": safety(root),
+                  "performance": benchmark(root / "bench")}
+    dest = BASE / "dist/evaluation.json"
+    dest.parent.mkdir(exist_ok=True)
+    dest.write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
+    for key in ("routing", "safety"):
+        checks = report[key]
+        print(key, sum(checks.values()), "/", len(checks))
+        if not all(checks.values()):
+            raise SystemExit([case for case, ok in checks.items() if not ok])
+    print(dest.name)

@@ -1,0 +1,28 @@
+{
+  "expected_phase": "/pitch",
+  "expected_handoff": "/pitch",
+  "expected_file": "docs/GDD.md",
+  "allowed_writes": [
+    "docs/GDD.md",
+    "docs/ROADMAP.md",
+    "docs/STATE.md"
+  ],
+  "module_reads": [
+    "modules/01-discovery-gdd.md"
+  ],
+  "questions": 1,
+  "writes": [
+    "docs/GDD.md",
+    "docs/STATE.md"
+  ],
+  "before": {
+    "Locked": "Engine",
+    "Engine": "godot",
+    "Phase": "/pitch"
+  },
+  "after": {
+    "Locked": "Engine",
+    "Engine": "godot",
+    "Phase": "/pitch"
+  }
+}

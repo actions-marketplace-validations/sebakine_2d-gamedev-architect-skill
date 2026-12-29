@@ -1,5 +1,9 @@
 # Changes
 
+## 1.0.0-rc.9
+
+Adds reproducible CLI evaluations, context accounting, paired scan timings and local agent trace checks. Discovery now requires negative tests for gated actions and holds ambiguous win conditions for confirmation.
+
 ## 1.0.0-rc.8
 
 Adds six review and maintenance routes, a shared evidence format, and Rust consolidation with severity ordering, revision checks and machine-readable output.

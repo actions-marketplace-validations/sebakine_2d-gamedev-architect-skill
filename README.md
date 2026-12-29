@@ -143,6 +143,10 @@ cargo run --release --locked -- frames frames.csv 60
 
 The agent reads a state file of up to 30 lines and loads one phase at a time. It can consult a single engine and genre guide when needed. The 29 routes are chat instructions. Automatic discovery depends on the editor.
 
+## Reproducible evaluation
+
+RC9 passed 44 CLI routing cases and five defensive checks. A paired design trial surfaced a missing acceptance test that led to a change in `/pitch`. [Results, timings and limits](docs/quality.md).
+
 ## Contribute
 
 [Report an issue](https://github.com/sebakine/2d-gamedev-architect-skill/issues/new/choose) or submit a pull request from a fork. Include your engine, reproduction steps and checks performed. [Contribution guide](CONTRIBUTING.md) · [MIT license](LICENSE)

@@ -1,0 +1,55 @@
+{
+  "expected_phase": "/pitch",
+  "expected_handoff": "/pitch",
+  "expected_file": "docs/GDD.md",
+  "allowed_writes": [
+    "docs/GDD.md",
+    "docs/ROADMAP.md",
+    "docs/STATE.md"
+  ],
+  "module_reads": [
+    "modules/01-discovery-gdd.md"
+  ],
+  "questions": 1,
+  "writes": [
+    "docs/GDD.md",
+    "docs/ROADMAP.md",
+    "docs/STATE.md"
+  ],
+  "before": {
+    "Phase": "/pitch",
+    "Engine": "godot",
+    "Framework": "undecided",
+    "Target": "undecided",
+    "Resolution": "undecided",
+    "PPU": "undecided",
+    "Genre": "undecided",
+    "Language": "auto",
+    "Sprint": "0",
+    "Loop": "undecided",
+    "Slice": "unplanned",
+    "Contracts": "pending",
+    "Locked": "Engine",
+    "Task": "discover",
+    "Blocker": "none",
+    "Next": "confirm player goal and constraints"
+  },
+  "after": {
+    "Phase": "/plan",
+    "Engine": "godot",
+    "Framework": "undecided",
+    "Target": "android",
+    "Resolution": "undecided",
+    "PPU": "undecided",
+    "Genre": "platformer",
+    "Language": "es",
+    "Sprint": "0",
+    "Loop": "recoger batería y abrir puerta, reiniciar al caer",
+    "Slice": "unplanned",
+    "Contracts": "pending",
+    "Locked": "Engine,Target,Genre,Language,Loop",
+    "Task": "confirmar alcance propuesto",
+    "Blocker": "none",
+    "Next": "validar nivel único, experiencia con Godot y dispositivo de prueba antes de distribuir las horas"
+  }
+}
