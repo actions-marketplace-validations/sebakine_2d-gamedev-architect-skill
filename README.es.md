@@ -97,6 +97,15 @@ gda routes
 
 `doctor` admite juegos sin inicializar. `validate` exige docs/STATE.md y detecta conflictos con el motor. [Guía de la CLI](docs/cli.md)
 
+## Revisión de arquitectura
+
+```sh
+gda analyze ../mi-juego --markdown > revision.md
+gda analyze ../mi-juego --index --json
+```
+
+El informe señala ciclos entre scripts, posibles responsabilidades mezcladas y texturas PNG grandes. Añade `GDA-Requires: src/player.ts` en una línea de `docs/GDD.md` para detectar si falta ese archivo. Los avisos requieren revisión. Solo `--index` guarda una caché local de scripts. [Alcance y límites](docs/cli.md#architecture-review).
+
 ## Rendimiento con Rust
 
 Desde el repositorio, con Cargo instalado y una captura de tiempos en milisegundos, comprueba si el percentil 95 cumple el objetivo de 60 FPS.

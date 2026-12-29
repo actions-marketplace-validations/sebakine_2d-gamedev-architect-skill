@@ -121,3 +121,58 @@ fn lifecycle_and_inventory() {
     assert_eq!(result["findings"].as_array().unwrap().len(), 2);
     fs::remove_dir_all(root).unwrap();
 }
+#[test]
+fn incremental_review() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-review-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+    fs::create_dir(root.join("docs")).unwrap();
+    fs::write(
+        root.join("docs/GDD.md"),
+        "GDA-Requires: a.ts\nGDA-Requires: missing.ts",
+    )
+    .unwrap();
+    fs::write(
+        root.join("a.ts"),
+        "import './b';\nthis.physics.add();\nthis.input.keyboard;\nthis.sound.play('ok');",
+    )
+    .unwrap();
+    fs::write(root.join("b.ts"), "import './a';").unwrap();
+    fs::write(
+        root.join("sprite.png"),
+        b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\x08\0\0\0\x08\0",
+    )
+    .unwrap();
+    let scan = |extra: &[&str]| {
+        let result = Command::new(env!("CARGO_BIN_EXE_gda"))
+            .current_dir(&root)
+            .args(["analyze", "--json"])
+            .args(extra)
+            .output()
+            .unwrap();
+        assert!(result.status.success(), "{result:?}");
+        serde_json::from_slice::<serde_json::Value>(&result.stdout).unwrap()
+    };
+    let initial = scan(&[]);
+    assert!(!root.join(".gda-index-rc6.json").exists());
+    assert_eq!(initial["script_edges"], 2);
+    assert_eq!(initial["png_rgba8_bytes"], 16777216);
+    for expected in ["God Object", "a.ts -> b.ts -> a.ts", "GDD.md:2", "16 MiB"] {
+        assert!(initial["findings"].to_string().contains(expected))
+    }
+    assert_eq!(scan(&["--index"]), initial);
+    assert_eq!(scan(&["--index"])["reused_scripts"], 2);
+    fs::write(root.join("b.ts"), "export const b=0;").unwrap();
+    let changed = scan(&["--index"]);
+    assert_eq!(changed["reused_scripts"], 1);
+    assert_eq!(changed["script_edges"], 1);
+    assert_eq!(changed["findings"], scan(&[])["findings"]);
+    assert!(!changed["findings"].to_string().contains("cycle"));
+    fs::remove_dir_all(root).unwrap();
+}

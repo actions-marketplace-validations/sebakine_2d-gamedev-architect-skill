@@ -97,6 +97,15 @@ gda routes
 
 `doctor` accepts games without GDA state. `validate` requires docs/STATE.md and flags engine conflicts. [CLI guide](docs/cli.md)
 
+## Architecture review
+
+```sh
+gda analyze ../my-game --markdown > review.md
+gda analyze ../my-game --index --json
+```
+
+Find local script cycles, mixed responsibilities and large PNG textures. Add `GDA-Requires: src/player.ts` on its own line in `docs/GDD.md` to flag a missing file. Findings need human review. Only `--index` writes a local script cache. [Detection limits](docs/cli.md#architecture-review).
+
 ## Measure frame pacing with Rust
 
 From the checkout, use Cargo and a trace of frame times in milliseconds to check whether the 95th percentile fits a 60 FPS budget.

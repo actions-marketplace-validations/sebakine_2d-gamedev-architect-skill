@@ -1,5 +1,9 @@
 # Changes
 
+## 1.0.0-rc.6
+
+Adds local dependency cycle detection, responsibility markers, PNG memory estimates, explicit design references, Markdown reports and opt-in incremental script indexing.
+
 ## 1.0.0-rc.5
 
 Native offline skill installation, reversible updates and removal, host discovery and project inventory. CI builds platform archives with license notices.

@@ -33,4 +33,17 @@ Install refuses conflicting files. Update installs the version embedded in the e
 
 ## Inspect project structure
 
-`gda analyze ../game --json` counts script and scene assets, lists direct npm and Unity package names, flags scripts over 500 lines and checks Godot text scene resource paths. Findings are review prompts and return exit 0. Check UID fallback before concluding a resource is missing. No semantic analysis, transitive graph or build execution is performed. Hidden folders, common build directories and symlinks are skipped. Text files over 4 MB are counted but skipped for content analysis. Binary .scn files are counted only.
+`gda analyze ../game --json` counts script and scene assets, lists direct npm and Unity package names, flags scripts over 500 lines and checks Godot text scene resource paths. Findings are review prompts and return exit 0. Check UID fallback before concluding a resource is missing. The CLI uses lexical checks and never runs the game. Hidden folders, common build directories and symlinks are skipped. Text files over 4 MB are counted but skipped for content analysis. Binary .scn files are counted only.
+
+## Architecture review
+
+```sh
+gda analyze ../game --markdown > review.md
+gda analyze ../game --index --json
+```
+
+- Cycle reports show a chain of resolved local paths. The scanner recognizes common one-line relative JS/TS imports, require calls and Godot res:// load/preload references. Aliases, C# symbol resolution, dynamic paths, block comments and multiline expressions can cause omissions or false positives.
+- Three or more input, physics, audio and UI marker families in one script trigger a possible God Object finding with the first matching lines. Review responsibilities before refactoring.
+- PNG base memory uses width × height × 4 from the header. Individual estimates of at least 16 MiB are flagged. This omits compression, mipmaps, device formats and runtime residency.
+- Add a separate line `GDA-Requires: src/player.ts` to a Markdown document under docs/. Use exact project-relative paths with forward slashes. Missing or excluded files trigger a location-specific review. This checks presence, not gameplay behavior.
+- Only --index writes .gda-index-rc6.json in the game root. Keep this local metadata out of version control. It caches script facts by size and modification time. After restoring timestamps or editing the index, omit --index for a clean scan. Assets, documents and graph relationships are checked each run.
