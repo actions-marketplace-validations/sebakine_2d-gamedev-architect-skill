@@ -1,6 +1,6 @@
 # Frame pacing with Rust
 
-Build the optional GDA CLI from a repository checkout with stable Rust and Cargo. No third-party crates are required. The compact skill ZIP works independently.
+Build the optional GDA CLI from a repository checkout with stable Rust and Cargo. Cargo resolves the dependencies in Cargo.lock. The compact skill ZIP works independently.
 
 ```sh
 cargo build --release --locked

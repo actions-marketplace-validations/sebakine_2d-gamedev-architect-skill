@@ -74,6 +74,19 @@ python scripts/doctor.py ../mi-juego
 
 GDA compara el diseño con la escena y el código. En `docs/REVIEW.md` separa defectos reproducidos, documentación desactualizada y dudas sin verificar. Tú decides qué cambiar. Si el agente comparte el contexto del autor, el informe identifica la autorrevisión.
 
+## Diagnostica un proyecto existente con Rust
+
+Desde el repositorio, instala la CLI con Cargo. Sustituye la ruta por la raíz de tu juego. El diagnóstico es de solo lectura.
+
+```sh
+cargo install --path . --locked
+gda doctor ../mi-juego
+gda validate ../mi-juego --json
+gda routes
+```
+
+`doctor` admite juegos sin inicializar. `validate` exige docs/STATE.md y detecta conflictos con el motor. [Guía de la CLI](docs/cli.md)
+
 ## Rendimiento con Rust
 
 Desde el repositorio, con Cargo instalado y una captura de tiempos en milisegundos, comprueba si el percentil 95 cumple el objetivo de 60 FPS.

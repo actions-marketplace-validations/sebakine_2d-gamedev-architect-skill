@@ -1,4 +1,5 @@
-//! Offline frame-time budget check. Exit 0 on pass, 1 over budget, 2 invalid input.
+//! Local project diagnostics and frame pacing checks.
+mod project;
 use std::{
     env,
     fs::File,
@@ -34,6 +35,41 @@ fn percentile(sorted: &[f64], p: usize) -> f64 {
 
 fn run() -> Result<bool, String> {
     let args: Vec<_> = env::args_os().skip(1).collect();
+    let usage="gda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS";
+    match args.first().and_then(|v| v.to_str()) {
+        Some("--version") if args.len() == 1 => {
+            println!("gda {}", env!("CARGO_PKG_VERSION"));
+            return Ok(true);
+        }
+        Some("--help" | "-h") if args.len() == 1 => {
+            println!("{usage}");
+            return Ok(true);
+        }
+        Some("routes") if args.len() == 1 => {
+            for (route, path) in project::routes() {
+                println!("{route}  {path}")
+            }
+            return Ok(true);
+        }
+        Some("doctor" | "validate") => {
+            let json = args.last().unwrap() == "--json";
+            let params = &args[1..args.len() - usize::from(json)];
+            if params.len() > 1
+                || params
+                    .first()
+                    .is_some_and(|p| p.to_string_lossy().starts_with('-'))
+            {
+                return Err(usage.into());
+            }
+            let root = params
+                .first()
+                .map(std::path::Path::new)
+                .unwrap_or(std::path::Path::new("."));
+            return project::inspect(root, args[0] == "validate", json);
+        }
+        Some("frames") => {}
+        _ => return Err(usage.into()),
+    }
     if args.len() != 3 || args[0] != "frames" {
         return Err("Usage: gda frames FILE.csv TARGET_FPS".into());
     }

@@ -1,5 +1,9 @@
 # Changes
 
+## 1.0.0-rc.4
+
+Rust CLI with read-only engine detection, state validation, JSON diagnostics and embedded routes. Frame pacing remains available. Python still handles installation and initialization.
+
 ## 1.0.0-rc.3
 
 Adds Claude Code and Codex installation targets, shared-directory checks, evidence-based design review, static bilingual pages and machine-readable discovery metadata. Keeps all three CI platforms.

@@ -74,6 +74,19 @@ python scripts/doctor.py ../my-game
 
 GDA compares the design with scene logic. In `docs/REVIEW.md` it separates reproduced defects, stale requirements and unverified claims. You decide what to change. A reviewer sharing the author's context labels the result a self-review.
 
+## Inspect an existing game with Rust
+
+Install the CLI from the checkout with Cargo. Substitute your game root below. Diagnostics are read-only.
+
+```sh
+cargo install --path . --locked
+gda doctor ../my-game
+gda validate ../my-game --json
+gda routes
+```
+
+`doctor` accepts games without GDA state. `validate` requires docs/STATE.md and flags engine conflicts. [CLI guide](docs/cli.md)
+
 ## Measure frame pacing with Rust
 
 From the checkout, use Cargo and a trace of frame times in milliseconds to check whether the 95th percentile fits a 60 FPS budget.

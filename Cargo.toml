@@ -1,7 +1,10 @@
 [package]
 name = "gda"
-version = "1.0.0-rc.3"
+version = "1.0.0-rc.4"
 edition = "2021"
 license = "MIT"
 publish = false
-description = "Frame pacing checks for GameDev Architect"
+description = "Game project diagnostics and frame pacing checks for GameDev Architect"
+
+[dependencies]
+serde_json = "1"
