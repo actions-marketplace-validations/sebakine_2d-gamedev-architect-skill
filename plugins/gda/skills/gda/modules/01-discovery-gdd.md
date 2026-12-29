@@ -5,7 +5,7 @@ Roles: `game-designer` + `producer` (+ `technical-artist` for visual direction).
 ## Step 1 — Plain-language discovery & brainstorming (zero jargon)
 Ask up to three focused, human questions when details are still open:
 1. **Player fantasy & core pull**: What does the player feel and repeatedly do, what makes a run succeed or fail, and what 1–2 games capture the vibe you want?
-2. **Where it lives & visual mood**: Desktop, mobile or instant browser link? Hand-painted/lit 2D, artisan pixel-art, stylized vector, or 2.5D?
+2. **Where it lives & visual mood**: Desktop, mobile or instant browser play? Hand-painted/lit 2D, artisan pixel-art, stylized vector, or 2.5D?
 3. **Time & cadence**: Solo jam (24–72 h), playable vertical slice (1–2 weeks), multi-week milestone, or patching an existing game?
 
 Never just passively record a generic prompt. Propose **2–3 concrete creative directions** with distinct mechanical twists and clear tradeoffs so the creator can choose, remix or reject before anything is built.

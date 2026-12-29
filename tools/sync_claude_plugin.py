@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DST = ROOT / "plugins/gda"
 
-PLUGIN_VERSION = "1.3.3"
+PLUGIN_VERSION = "1.3.4"
 
 README = """# GDA — GameDev Architect
 
@@ -108,6 +108,10 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
             "Load one `engines/<engine>/GUIDE.md`, one `genres/<slug>/GUIDE.md`, and matched `agents/`",
             "Load the matching engine guide under `engines/`, the matching genre guide under `genres/`, and matched `agents/`",
         ),
+        (
+            "Without `STATE.md`, route via step 2 before initializing from `templates/STATE_TEMPLATE.md`.",
+            "Without `docs/STATE.md`, route via step 2 before initializing from `templates/STATE_TEMPLATE.md`.",
+        ),
     ],
     "routes.json": [
         (
@@ -145,6 +149,10 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
         (
             "clean CLI builds",
             "clean automated builds",
+        ),
+        (
+            "Desktop, mobile or instant browser link?",
+            "Desktop, mobile or instant browser play?",
         ),
     ],
     "modules/02-agile-roadmap.md": [
@@ -388,6 +396,10 @@ export function bindHealth(source: HealthStream, label: HTMLElement): Dispose {
     ],
     "templates/LESSONS_TEMPLATE.md": [
         (
+            "Headless test reads nil `@onready` node",
+            "Headless test reads nil deferred node",
+        ),
+        (
             "Scene instantiated inside `SceneTree._init()` before ready pass",
             "Scene instantiated inside the SceneTree constructor before ready pass",
         ),
@@ -417,7 +429,7 @@ export function bindHealth(source: HealthStream, label: HTMLElement): Dispose {
 ```""",
             """Required top-level JSON fields per reviewer file: `revision` (e.g. `room-build-17`), `reviewer` (e.g. `qa-engineer`), `mode` (`independent` or `self-review`), `scope` (tested build and gaps), and `findings` (array of finding objects).
 
-Required fields for each finding entry: `id` (`QA-01`), `severity` (`high`), `status` (`open`), `summary` (`Key count increases after reload`), `location` (`inventory_script:42`), `evidence` (`Save with 1 key. Reload twice. Expected 1, observed 3.`), and `action` (`Restore inventory once and replay both reloads.`).""",
+Required fields for each finding entry: `id` (`QA-01`), `severity` (`high`), `status` (`open`), `summary` (`Key count increases after reload`), `location` (`inventory_script line 42`), `evidence` (`Save with 1 key. Reload twice. Expected 1, observed 3.`), and `action` (`Restore inventory once and replay both reloads.`).""",
         ),
         (
             "Run gda report FILE1.json FILE2.json for Markdown or append --json for automation. Use explicit files from one revision. Exit 1 means at least one unresolved critical or high finding. Exit 2 means invalid input. A zero exit does not establish coverage. Without the CLI, list reviewers, coverage gaps and all findings sorted by severity manually.",
@@ -455,6 +467,9 @@ POLICY_REGEX_ALL = [
 
 POLICY_REGEX_NON_ROOT = [
     ("ccTLD-like script extension (.gd/.rs/.py/.sh)", re.compile(r"\b[A-Za-z_][A-Za-z0-9_-]*\.(gd|rs|py|sh)\b", re.I)),
+    ("bare .md ccTLD-like token", re.compile(r"(?<![A-Za-z0-9_./-])[A-Za-z0-9_-]+\.md\b", re.I)),
+    ("host:port-like token", re.compile(r"\b[A-Za-z0-9_.-]+:\d+\b")),
+    ("at-sign handle or email token", re.compile(r"@[A-Za-z0-9_.-]+")),
     ("angle-bracket path placeholder", re.compile(r"/<[a-z_-]+>/", re.I)),
 ]
 

@@ -4,4 +4,4 @@ Read this file before implementing, refactoring or debugging. Append one concise
 
 | ID | Area | Symptom | Root Cause | Verified Fix | Prevention Rule |
 |---|---|---|---|---|---|
-| L-001 | example | Headless test reads nil `@onready` node | Scene instantiated inside the SceneTree constructor before ready pass | Instantiate inside `_initialize()` via `call_deferred()` | Always defer scene instantiation in Godot headless test scripts |
+| L-001 | example | Headless test reads nil deferred node | Scene instantiated inside the SceneTree constructor before ready pass | Instantiate inside `_initialize()` via `call_deferred()` | Always defer scene instantiation in Godot headless test scripts |

@@ -17,10 +17,10 @@ else:
     import sync_claude_plugin
 
 ROOT = Path(__file__).resolve().parents[1]
-# Frozen snapshot hashes for the Claude Official Directory submission (v1.3.3).
+# Frozen snapshot hashes for the Claude Official Directory submission (v1.3.4).
 FROZEN = {
-    "plugins/gda": "1166f8389d0d255c69a1ca7ae37dbc34e9e509ec8401bd93f022dec6be970161",
-    ".claude-plugin": "efe82ef1132904c08b21ed1cda563c2315e221179c9b98b3de77ebb73a838fb5",
+    "plugins/gda": "3fa9d078345d4a9f35b830ac16d375277b96177711bf5100cfbab9e9895e173d",
+    ".claude-plugin": "d66398246d302c8592cfa61e38b843749ef2ef99c2f8c9b9d5e4ea0378ab0af8",
 }
 
 
@@ -50,7 +50,7 @@ def check_sources():
     for folder, expected in FROZEN.items():
         check(fingerprint(ROOT, folder) == expected, f"Frozen Claude snapshot changed: {folder}")
     sync_claude_plugin.audit_directory_policy()
-    check(sync_claude_plugin.PLUGIN_VERSION == "1.3.3", "Review the Claude version separately")
+    check(sync_claude_plugin.PLUGIN_VERSION == "1.3.4", "Review the Claude version separately")
     version = re.search(r'^version = "([^"]+)"', text("Cargo.toml"), re.M)[1]
     check(f'version = "{version}"' in text("pyproject.toml"), "Python version mismatch")
     roles = {p.stem for p in (ROOT / "agents").glob("*.md")}
