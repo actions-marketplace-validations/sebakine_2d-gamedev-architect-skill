@@ -47,7 +47,7 @@ using System;
 public sealed class Locomotion
 {
     public enum Mode { Grounded, Rising, Falling }
-    public event Action<Mode, Mode> Changed = delegate { };
+    public event Action<Mode, Mode>? Changed;
     private Mode current = Mode.Grounded;
 
     public Mode Resolve(bool grounded, float verticalSpeed)
@@ -57,7 +57,7 @@ public sealed class Locomotion
         if (current == next) return current;
         Mode previous = current;
         current = next;
-        Changed(previous, current);
+        Changed?.Invoke(previous, current);
         return current;
     }
 }

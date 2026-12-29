@@ -2,12 +2,6 @@
 
 Guide a 2D or 2.5D game from pitch to release in **Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust)** with single-phase routing, a compact 30-line state file, and 12 specialist studio roles.
 
-## Install
-
-```text
-/plugin install gda --marketplace sebakine/2d-gamedev-architect-skill
-```
-
 ## First session
 
 Start in your game folder with:

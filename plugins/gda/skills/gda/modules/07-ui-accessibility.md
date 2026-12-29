@@ -13,7 +13,7 @@ interface HealthStream {
 
 export function bindHealth(source: HealthStream, label: HTMLElement): Dispose {
   return source.subscribe(({ current, maximum }: Health): void => {
-    label.textContent = `${current} / ${maximum}`;
+    label.textContent = current + " / " + maximum;
   });
 }
 ```
