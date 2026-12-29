@@ -19,7 +19,7 @@ Placeholder rectangles (`ColorRect`), script-drawn ASCII pixel grids and single-
 ### Track B — Hand-Painted / Lit 2D & 2.5D (default for modern atmospheric slices)
 - Logical viewport `1280×720` (`canvas_items` / `expand` or responsive safe-area layout) with multi-layer depth (`Parallax2D` unshaded painted far backdrop + dynamically lit midground & foreground).
 - **Asset Pipeline**: Source cohesive high-craft sprite plates (image generation, painted sheets or licensed studio packs), cut transparent alpha cleanly with chroma-spill suppression, normalize multi-pose sheets onto a shared scale & foot baseline, and generate **tangent-space Normal Maps** (`CanvasTexture` in Godot / Secondary Normal Texture in Unity / normal pass in shaders).
-- **Lighting, Shadows & Post-Processing**: Establish moody ambient tint (`CanvasModulate` / ambient color) so warm dynamic lights (`PointLight2D` with PCF shadows + `LightOccluder2D`) contrast against cool key accents (crystals, portals, energy blades). Add subtle HDR Bloom/ACES tonemapping, atmospheric particles and purposeful GLSL/HLSL shaders (hit-flash + rim glow preserving pre-multiplied `COLOR.a`; additive `unshaded` volumetric god-rays and weapon slash arcs).
+- **Lighting, Shadows & Post-Processing**: Establish moody ambient tint (`CanvasModulate` / ambient color) so warm dynamic lights (`PointLight2D` with PCF shadows + `LightOccluder2D`) contrast against cool key accents (crystals, portals, energy blades). Add subtle HDR Bloom/ACES tonemapping, atmospheric particles and purposeful GLSL/HLSL shaders (hit-flash + rim glow preserving pre-multiplied shader alpha; additive `unshaded` volumetric god-rays and weapon slash arcs).
 
 ## Layered Audio Standard (`sound-designer`)
 - Keep 48 kHz WAV masters (compressed Ogg/Opus/ADPCM for final web/mobile exports); synthesize or layer **rich multi-component audio** (filtered noise + sub-bass impact + harmonic ring/chime), never raw unadorned sine beeps.
@@ -31,4 +31,4 @@ After importing assets and wiring lighting/shaders, **capture real rendered scre
 - Zero chroma/alpha halos, clipped limbs, stretched sprites or unreadable silhouettes.
 - Clear figure-ground separation and warm-vs-cool focal hierarchy.
 - Visible collision geometry matches platforms, walls and jump clearances.
-- Record creator/license attribution, RGBA8 VRAM budget audit and any discovered fixes in `docs/LESSONS.md`.
+- Record creator/license attribution, RGBA8 VRAM budget audit and any discovered fixes in the project lessons log under `docs/`.

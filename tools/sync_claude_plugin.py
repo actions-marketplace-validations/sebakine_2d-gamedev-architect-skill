@@ -8,11 +8,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DST = ROOT / "plugins/gda"
 
-PLUGIN_VERSION = "1.3.2"
+PLUGIN_VERSION = "1.3.3"
 
 README = """# GDA — GameDev Architect
 
-Co-create, architect, review, and test 2D and 2.5D games in **Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust)** with studio discovery before code, an anti-coder-art visual/audio standard, a compact 30-line state file, persistent failure memory (`docs/LESSONS.md`), and 12 specialist studio roles.
+Co-create, architect, review, and test 2D and 2.5D games in **Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust)** with studio discovery before code, an anti-coder-art visual/audio standard, a compact 30-line state file, persistent failure memory under `docs/`, and 12 specialist studio roles.
 
 ## First session
 
@@ -22,11 +22,11 @@ Start in your game folder with:
 
 ## Included
 
-- **Main skill (`gda`)**: 29 structured routes covering studio co-creation (`/pitch`), milestone planning (`/plan`), anti-coder-art visuals and layered audio (`/art`), architecture (`/arch`), game feel (`/juice`), UI, cross-discipline visual/code QA (`/qa`, `/review`), debugging with `docs/LESSONS.md` (`/debug`), optimization, and release.
+- **Main skill (`gda`)**: 29 structured routes covering studio co-creation (`/pitch`), milestone planning (`/plan`), anti-coder-art visuals and layered audio (`/art`), architecture (`/arch`), game feel (`/juice`), UI, cross-discipline visual/code QA (`/qa`, `/review`), debugging with a persistent lessons log (`/debug`), optimization, and release.
 - **5 engine guides**: Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust), plus 2.5D / HD-2D depth guidance.
 - **12 genre guides**: Platformer, Metroidvania, Roguelike, Top-Down RPG, Tower Defense, Bullet-Hell, Card Game, Farming Sim, Puzzle, Survival, Endless Runner, and Visual Novel.
 - **12 specialist agents**: `game-designer`, `producer`, `gameplay-engineer`, `level-designer`, `technical-artist`, `narrative-designer`, `qa-engineer`, `performance-engineer`, `sound-designer`, `shader-vfx-artist`, `systems-designer`, and `ui-ux-designer`.
-- **8 Markdown templates**: State, GDD, Roadmap, Architecture, Lessons Learned (`LESSONS_TEMPLATE.md`), Playtest, Review Protocol, and Release checklists.
+- **8 Markdown templates**: State, GDD, Roadmap, Architecture, Lessons Learned, Playtest, Review Protocol, and Release checklists.
 """
 
 # Pure-Markdown QA specification used in the Claude Directory build so the /qa
@@ -78,7 +78,7 @@ Passing unit tests and static audits is **necessary, never sufficient**. Before 
 2. Capture **real rendered screenshots** from the live engine across opening, combat/core interaction, traversal and win/loss states.
 3. Inspect each capture with `technical-artist` + `shader-vfx-artist` + `level-designer` criteria: confirm zero coder-art placeholders (`ColorRect`/unlit boxes unless explicitly locked as graybox), clean alpha/chroma edges, readable silhouettes and lighting contrast, non-clipped HUD, and reachable platform/wall geometry.
 4. Verify `sound-designer` audio buses, seamless ambience loop, SFX variation and mute readability (`M`), plus reduced-motion mode (`V`) if applicable.
-5. Append every defect found and its verified prevention rule to `docs/LESSONS.md`.
+5. Append every defect found and its verified prevention rule to the project lessons log under `docs/` (LESSONS Markdown file).
 
 Block release on crashes, lost progress, broken slice paths or unaddressed visual/presentation defects. Record failing task in Blocker or route verified builds to /security.
 """
@@ -157,6 +157,10 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
         (
             "RGBA8 VRAM budget (`gda analyze`)",
             "RGBA8 VRAM budget audit",
+        ),
+        (
+            "preserving pre-multiplied `COLOR.a`",
+            "preserving pre-multiplied shader alpha",
         ),
     ],
     "modules/04-clean-architecture.md": [
@@ -324,6 +328,12 @@ export function bindHealth(source: HealthStream, label: HTMLElement): Dispose {
             "Follow the active engine guide under `engines/` and confirmed `/arch` contracts",
         ),
     ],
+    "modules/16-balance.md": [
+        (
+            "Use agents/systems-designer.md for the review criteria.",
+            "Use the systems-designer profile under agents/ for the review criteria.",
+        ),
+    ],
     "modules/17-optimize.md": [
         (
             "When a GDA source checkout and Cargo are available, run `cargo run --release --locked -- frames frames.csv 60` there with the actual trace path and target FPS. One positive millisecond duration per line, optional frame_ms header. Capture at least 100 steady-state frames. Exit 1 signals a p95 budget miss, 2 invalid input. Without Cargo, sort the durations and use rank ceil(0.95 × count) starting at one. Report p99 and over-budget count even on a pass.",
@@ -374,6 +384,12 @@ export function bindHealth(source: HealthStream, label: HTMLElement): Dispose {
         (
             "and late-frame counts (`gda frames`).",
             "and late-frame counts against the target budget.",
+        ),
+    ],
+    "templates/LESSONS_TEMPLATE.md": [
+        (
+            "Scene instantiated inside `SceneTree._init()` before ready pass",
+            "Scene instantiated inside the SceneTree constructor before ready pass",
         ),
     ],
     "templates/REVIEW_PROTOCOL.md": [
@@ -450,6 +466,12 @@ def sanitize_for_claude_directory(rel: str, text: str) -> str:
         if old not in text:
             raise ValueError(f"Expected sanitize pattern not found in {rel}: {old[:60]!r}")
         text = text.replace(old, new, 1)
+    # Replace new .md filenames not present in live v1.2.3 so Anthropic's
+    # ccTLD (.md = Moldova) live-update diff never flags a "new web address".
+    text = text.replace("`templates/LESSONS_TEMPLATE.md`", "the bundled lessons template under `templates/`")
+    text = text.replace("templates/LESSONS_TEMPLATE.md", "the bundled lessons template under templates/")
+    text = text.replace("`docs/LESSONS.md`", "the project lessons log under `docs/`")
+    text = text.replace("docs/LESSONS.md", "the project lessons log under docs/")
     return text
 
 

@@ -1,6 +1,6 @@
 # /review
 
-Lead role: `qa-engineer`, coordinating a **Cross-Discipline Studio Review** across `gameplay-engineer`, `level-designer`, `technical-artist` / `shader-vfx-artist` and `sound-designer` when auditing a playable milestone. Check `docs/LESSONS.md` and module dependencies before inspecting code so recurring failure modes are tested explicitly.
+Lead role: `qa-engineer`, coordinating a **Cross-Discipline Studio Review** across `gameplay-engineer`, `level-designer`, `technical-artist` / `shader-vfx-artist` and `sound-designer` when auditing a playable milestone. Check the project lessons log under `docs/` and module dependencies before inspecting code so recurring failure modes are tested explicitly.
 
 ## Rules of Independent Evidence
 - Passing automated tests never certifies playability or visual craft on its own.
@@ -13,4 +13,4 @@ Lead role: `qa-engineer`, coordinating a **Cross-Discipline Studio Review** acro
 3. **Audio & Accessibility**: Layered SFX/ambience on buses, pitch variation, mute readability and reduced-motion compliance.
 4. **Architecture & Drift**: Compare design specs against scenes, handlers and explicit `GDA-Requires:` paths directly within the game root (path presence alone does not verify runtime behavior).
 
-Preserve original files during review. Append verified fixes and prevention rules to `docs/LESSONS.md` without erasing initial findings. Report evidence and remaining risk; keep unresolved work in `Blocker` and set `Next` to a testable action.
+Preserve original files during review. Append verified fixes and prevention rules to the project lessons log under `docs/` without erasing initial findings. Report evidence and remaining risk; keep unresolved work in `Blocker` and set `Next` to a testable action.

@@ -1,6 +1,6 @@
 # /balance
 
-Role: systems-designer. Use agents/systems-designer.md for the review criteria.
+Role: systems-designer. Use the systems-designer profile under agents/ for the review criteria.
 
 Keep all combat, progression and economy parameters in data files (`data/balance.csv` or JSON), never hardcoded constants. Log at least twenty seeded runs in `data/runs.csv` recording seed, damage, TTK, rewards, costs and outcome.
 

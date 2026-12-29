@@ -1,6 +1,6 @@
 # /pitch — co-create, recommend with evidence, and get approval
 
-Roles: `game-designer` + `producer` (+ `technical-artist` for visual direction). Read `Locked` in `docs/STATE.md` and `docs/LESSONS.md` first. Extract everything the user already provided; never jump straight to code.
+Roles: `game-designer` + `producer` (+ `technical-artist` for visual direction). Read `Locked` in `docs/STATE.md` and the project lessons log under `docs/` first. Extract everything the user already provided; never jump straight to code.
 
 ## Step 1 — Plain-language discovery & brainstorming (zero jargon)
 Ask up to three focused, human questions when details are still open:

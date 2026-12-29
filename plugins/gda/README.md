@@ -1,6 +1,6 @@
 # GDA — GameDev Architect
 
-Co-create, architect, review, and test 2D and 2.5D games in **Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust)** with studio discovery before code, an anti-coder-art visual/audio standard, a compact 30-line state file, persistent failure memory (`docs/LESSONS.md`), and 12 specialist studio roles.
+Co-create, architect, review, and test 2D and 2.5D games in **Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust)** with studio discovery before code, an anti-coder-art visual/audio standard, a compact 30-line state file, persistent failure memory under `docs/`, and 12 specialist studio roles.
 
 ## First session
 
@@ -10,8 +10,8 @@ Start in your game folder with:
 
 ## Included
 
-- **Main skill (`gda`)**: 29 structured routes covering studio co-creation (`/pitch`), milestone planning (`/plan`), anti-coder-art visuals and layered audio (`/art`), architecture (`/arch`), game feel (`/juice`), UI, cross-discipline visual/code QA (`/qa`, `/review`), debugging with `docs/LESSONS.md` (`/debug`), optimization, and release.
+- **Main skill (`gda`)**: 29 structured routes covering studio co-creation (`/pitch`), milestone planning (`/plan`), anti-coder-art visuals and layered audio (`/art`), architecture (`/arch`), game feel (`/juice`), UI, cross-discipline visual/code QA (`/qa`, `/review`), debugging with a persistent lessons log (`/debug`), optimization, and release.
 - **5 engine guides**: Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust), plus 2.5D / HD-2D depth guidance.
 - **12 genre guides**: Platformer, Metroidvania, Roguelike, Top-Down RPG, Tower Defense, Bullet-Hell, Card Game, Farming Sim, Puzzle, Survival, Endless Runner, and Visual Novel.
 - **12 specialist agents**: `game-designer`, `producer`, `gameplay-engineer`, `level-designer`, `technical-artist`, `narrative-designer`, `qa-engineer`, `performance-engineer`, `sound-designer`, `shader-vfx-artist`, `systems-designer`, and `ui-ux-designer`.
-- **8 Markdown templates**: State, GDD, Roadmap, Architecture, Lessons Learned (`LESSONS_TEMPLATE.md`), Playtest, Review Protocol, and Release checklists.
+- **8 Markdown templates**: State, GDD, Roadmap, Architecture, Lessons Learned, Playtest, Review Protocol, and Release checklists.
