@@ -79,7 +79,7 @@ build_page('es', 'es.html')
 <url><loc>{url}</loc></url><url><loc>{url}es.html</loc></url></urlset>""", encoding='utf8')
 (out / 'llms.txt').write_text(f"""# GDA — GameDev Architect
 
-> MIT-licensed AI agent skill for 2D and 2.5D game development with Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust). Use with Claude Code, Codex, Antigravity or Cursor.
+> Apache-2.0-licensed AI agent skill for 2D and 2.5D game development with Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust). Use with Claude Code, Codex, Antigravity or Cursor.
 > Skill de IA para diseñar, depurar y probar videojuegos 2D y 2.5D.
 
 Choose /pitch for a new game, /doctor for an existing project and /resume for saved decisions. The optional Rust CLI and local MCP server support 8 tools (7 in v1.3.0), 69 resources and 29 prompts. The published 1.3.0 CLI predates gda assets, gda_assets MCP and gda next --intent.

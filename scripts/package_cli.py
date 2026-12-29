@@ -32,6 +32,7 @@ out = Path(f"dist/gda-{host}.zip")
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
     write_bytes(archive, exe, binary.read_bytes(), 0o755)
     write_bytes(archive, "LICENSE", Path("LICENSE").read_bytes())
+    write_bytes(archive, "NOTICE", Path("NOTICE").read_bytes())
     write_bytes(archive, "REVIEW_PROTOCOL.md", Path("templates/REVIEW_PROTOCOL.md").read_bytes())
     write_bytes(archive, "docs/VERSION-SUPPORT.md", Path("docs/VERSION-SUPPORT.md").read_bytes())
     write_bytes(archive, "plugins.md", Path("docs/plugins.md").read_bytes())

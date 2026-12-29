@@ -124,7 +124,7 @@ fn commit(path: &Path, original: Option<&str>, body: &str) -> Result<(), String>
                 ));
             }
             let mut last_err = None;
-            for wait_ms in [0u64, 5, 15, 35, 70] {
+            for wait_ms in [0u64, 10, 25, 50, 100, 150, 250] {
                 if wait_ms > 0 {
                     std::thread::sleep(std::time::Duration::from_millis(wait_ms));
                 }

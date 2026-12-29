@@ -19,7 +19,7 @@
       },
       "homepage": "https://sebakine.github.io/2d-gamedev-architect-skill/",
       "repository": "https://github.com/sebakine/2d-gamedev-architect-skill",
-      "license": "MIT"
+      "license": "Apache-2.0"
     }
   ]
 }

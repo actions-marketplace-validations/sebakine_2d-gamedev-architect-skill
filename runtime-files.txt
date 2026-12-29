@@ -1,4 +1,5 @@
 LICENSE
+NOTICE
 SKILL.md
 agents/game-designer.md
 agents/gameplay-engineer.md

@@ -95,10 +95,12 @@ class DistributionCandidate(unittest.TestCase):
             manifest = json.loads((dest / manifest_rel).read_text(encoding="utf8"))
             self.assertEqual(manifest["name"], "gda")
             self.assertEqual(manifest["version"], self.manifest["current_cli_version"])
+            self.assertEqual(manifest["license"], "Apache-2.0")
             self.assertIn("Bevy", manifest["description"])
             self.assertIn("12 specialist roles", manifest["description"])
             self.assertTrue((dest / "assets/icon.svg").is_file())
             self.assertTrue((dest / "LICENSE").is_file())
+            self.assertTrue((dest / "NOTICE").is_file())
             self.assertTrue((dest / "README.md").is_file())
 
             # No double-nested skills/skills directory
@@ -168,7 +170,7 @@ class DistributionCandidate(unittest.TestCase):
         if os.name != "nt":
             binary.chmod(0o755)
 
-        for doc in ("LICENSE", "CLI.md", "REVIEW_PROTOCOL.md", "plugins.md", "performance.md"):
+        for doc in ("LICENSE", "NOTICE", "CLI.md", "REVIEW_PROTOCOL.md", "plugins.md", "performance.md"):
             self.assertTrue((extract_dir / doc).is_file(), f"Missing bundled doc {doc}")
         for crate in ("serde_json", "syn", "proc-macro2"):
             licenses = list((extract_dir / "licenses" / crate).glob("LICENSE*"))

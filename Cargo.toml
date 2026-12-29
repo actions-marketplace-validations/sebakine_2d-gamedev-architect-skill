@@ -2,7 +2,7 @@
 name = "gda"
 version = "1.3.0"
 edition = "2021"
-license = "MIT"
+license = "Apache-2.0"
 publish = false
 description = "Game project diagnostics, architecture checks, MCP server, and frame pacing for GameDev Architect"
 repository = "https://github.com/sebakine/2d-gamedev-architect-skill"

@@ -7,7 +7,7 @@
     "name": "sebakine"
   },
   "description": "Co-create, architect, review, and test 2D & 2.5D games in Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust) with 29 guided phases, 12 specialist roles, anti-coder-art craft, failure memory, and a local Rust CLI/MCP server.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "homepage": "https://sebakine.github.io/2d-gamedev-architect-skill/",
   "repository": "https://github.com/sebakine/2d-gamedev-architect-skill",
   "suggestedPrompts": [

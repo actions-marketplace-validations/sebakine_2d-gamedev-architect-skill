@@ -89,7 +89,7 @@ def build(host: str, target: Path) -> None:
             "Plan, architect, review, and test 2D and 2.5D games in Godot 4, Unity, "
             "Phaser, KAPLAY, and Bevy with 12 specialist roles."
         ),
-        license="MIT",
+        license="Apache-2.0",
         homepage="https://sebakine.github.io/2d-gamedev-architect-skill/",
     )
     if schema:
@@ -108,6 +108,7 @@ def build(host: str, target: Path) -> None:
     shutil.copyfile(ROOT / "assets/branding/gda.svg", target / "assets/icon.svg")
     populate_skills(target / "skills")
     shutil.copyfile(ROOT / "LICENSE", target / "LICENSE")
+    shutil.copyfile(ROOT / "NOTICE", target / "NOTICE")
     shutil.copyfile(ROOT / "docs/plugins.md", target / "README.md")
 
 

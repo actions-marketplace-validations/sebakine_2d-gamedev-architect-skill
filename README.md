@@ -6,7 +6,7 @@
 
 [English](README.md) · [Español](README.es.md) · [Install](#install) · [Aether Sanctum](#showcase) · [29 routes](docs/commands.md) · [Web](https://sebakine.github.io/2d-gamedev-architect-skill/)
 
-[![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-51d9be)](LICENSE) [![v1.3.0](https://img.shields.io/badge/download-v1.3.0-7568df)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.3.0/gda-skills-standalone.zip)
+[![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-51d9be)](LICENSE) [![v1.3.0](https://img.shields.io/badge/download-v1.3.0-7568df)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.3.0/gda-skills-standalone.zip)
 
 </div>
 
@@ -98,4 +98,4 @@ gda graph . --mermaid
 
 [Open an issue](https://github.com/sebakine/2d-gamedev-architect-skill/issues/new/choose) with the engine version and steps to reproduce, or [submit a pull request](CONTRIBUTING.md) with a focused fix and a [test](TESTING.md).
 
-[MIT](LICENSE) · [sebakine](https://github.com/sebakine)
+[Apache-2.0](LICENSE) · [NOTICE](NOTICE) · [sebakine](https://github.com/sebakine)

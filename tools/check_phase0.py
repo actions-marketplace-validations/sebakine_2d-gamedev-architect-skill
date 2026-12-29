@@ -52,7 +52,14 @@ def check_sources():
     sync_claude_plugin.audit_directory_policy()
     check(sync_claude_plugin.PLUGIN_VERSION == "1.3.5", "Review the Claude version separately")
     version = re.search(r'^version = "([^"]+)"', text("Cargo.toml"), re.M)[1]
+    check('license = "Apache-2.0"' in text("Cargo.toml"), "Cargo.toml license mismatch")
     check(f'version = "{version}"' in text("pyproject.toml"), "Python version mismatch")
+    check('license = "Apache-2.0"' in text("pyproject.toml"), "pyproject.toml license mismatch")
+    check("Apache License" in text("LICENSE") and "Version 2.0" in text("LICENSE"), "LICENSE must be Apache-2.0")
+    check("Apache License, Version 2.0" in text("NOTICE"), "NOTICE missing Apache-2.0 header")
+    check("NOTICE" in text("runtime-files.txt").splitlines(), "NOTICE missing from runtime-files.txt")
+    check('license "Apache-2.0"' in text("packaging/homebrew/gda.rb.tmpl"), "Homebrew license mismatch")
+    check('"license": "Apache-2.0"' in text("packaging/scoop/gda.json.tmpl"), "Scoop license mismatch")
     roles = {p.stem for p in (ROOT / "agents").glob("*.md")}
     routes = json.loads(text("routes.json"))
     check(len(roles) == 12 and len(routes) == 29, "Review published role and route counts")
@@ -63,6 +70,8 @@ def check_sources():
             manifest = manifest["plugins"][0]
         check(manifest["version"] == version, path)
         check("Bevy" in manifest["description"], path)
+        if "license" in manifest:
+            check(manifest["license"] == "Apache-2.0", f"License mismatch in {path}")
     check(f"{len(roles)} specialist roles" in text("plugin.json"), "Stale role count")
     check("Bevy" in text("SKILL.md").split("---")[1], "Missing Bevy discovery text")
     action = yaml.safe_load(text("action.yml"))

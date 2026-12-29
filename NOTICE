@@ -1,0 +1,25 @@
+GameDev Architect (GDA)
+Copyright 2026 sebakine
+
+This project is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+All skills, modules, engine guides, genre guides, specialist profiles, and
+Rust/Python tooling in this repository are original works authored from primary
+documentation, language specifications, and direct engineering verification.
+
+Trademarks:
+Game engine, framework, store, and AI host names referenced in this repository
+(including Godot, Unity, Phaser, KAPLAY, Bevy, Rust, Steam, Steam Deck,
+itch.io, Claude, OpenAI Codex, Antigravity, Cursor, and Windsurf) are
+trademarks of their respective owners and are used strictly for identification
+and descriptive purposes. Their mention implies no affiliation or endorsement.
+
+Licensing history and scope notes:
+- Releases up to and including v1.3.0, as well as the separate frozen Claude
+  Official Directory snapshot under plugins/gda/ (v1.3.5), remain under the
+  MIT license terms under which they were distributed.
+- Third-party Rust crate license notices bundled with compiled CLI archives
+  are retained under licenses/ in each CLI distribution archive.
+- Reference showcase asset digests under showcase/godot-aether-sanctum/ are
+  cataloged in docs/baseline-96bbd5b.md; verify third-party or generated asset
+  rights independently before commercial redistribution.
