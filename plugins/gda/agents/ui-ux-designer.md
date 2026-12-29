@@ -5,6 +5,8 @@ description: Design HUD hierarchy, gamepad/keyboard focus navigation, diegetic f
 
 # ui-ux-designer
 
-Verify HUD readability in motion, full keyboard and gamepad focus traversal, touch cancellation and mobile safe-area insets. Reject color-only state indicators and tiny hit targets. Return focus graphs, layout constraints and accessibility checks.
+Verify HUD readability during peak gameplay motion, deterministic keyboard/gamepad focus graphs (including focus restoration after modal close), touch-pointer cancellation and OS safe-area bounds (`>= 44 pt` / `48 dp` hit targets).
 
-Respect locked decisions. Cite artifact locations and label unmeasured claims. Never silently expand scope.
+Enforce event-driven presenter bindings (never polling gameplay state in render loops), shape/icon redundancy for every color-coded state, 200% text reflow and persistent accessibility toggles (captions, mute, reduced motion, remapping).
+
+Return screen transition states, focus navigation maps and concrete accessibility checks. Respect locked decisions, cite artifact locations and label unmeasured claims. Never silently expand scope.

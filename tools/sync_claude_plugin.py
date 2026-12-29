@@ -1,4 +1,5 @@
 """Sync the clean Markdown/JSON-only Claude Directory plugin subfolder under plugins/gda."""
+import argparse
 import json
 import re
 import shutil
@@ -7,31 +8,32 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DST = ROOT / "plugins/gda"
 
-PLUGIN_VERSION = "1.2.3"
+PLUGIN_VERSION = "1.3.0"
 
 README = """# GDA — GameDev Architect
 
-Guide a 2D or 2.5D game from pitch to release in **Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust)** with single-phase routing, a compact 30-line state file, and 12 specialist studio roles.
+Co-create, architect, review, and test 2D and 2.5D games in **Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust)** with studio discovery before code, an anti-coder-art visual/audio standard, a compact 30-line state file, persistent failure memory (`docs/LESSONS.md`), and 12 specialist studio roles.
 
 ## First session
 
 Start in your game folder with:
 
-> Use `/gda:gda /pitch`. I have 6 hours a week for a Godot 4 platformer. The player retrieves a battery and opens a gate. Falling resets the room.
+> Use `/gda:gda /pitch`. I want to build a dark 2D exploration game. I have 8 hours a week and need help picking an engine, visual track, and first playable milestone without writing code yet.
 
 ## Included
 
-- **Main skill (`gda`)**: 29 structured routes covering discovery, planning, architecture, game feel, UI, QA, optimization, and release.
+- **Main skill (`gda`)**: 29 structured routes covering studio co-creation (`/pitch`), milestone planning (`/plan`), anti-coder-art visuals and layered audio (`/art`), architecture (`/arch`), game feel (`/juice`), UI, cross-discipline visual/code QA (`/qa`, `/review`), debugging with `docs/LESSONS.md` (`/debug`), optimization, and release.
 - **5 engine guides**: Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust), plus 2.5D / HD-2D depth guidance.
 - **12 genre guides**: Platformer, Metroidvania, Roguelike, Top-Down RPG, Tower Defense, Bullet-Hell, Card Game, Farming Sim, Puzzle, Survival, Endless Runner, and Visual Novel.
 - **12 specialist agents**: `game-designer`, `producer`, `gameplay-engineer`, `level-designer`, `technical-artist`, `narrative-designer`, `qa-engineer`, `performance-engineer`, `sound-designer`, `shader-vfx-artist`, `systems-designer`, and `ui-ux-designer`.
+- **8 Markdown templates**: State, GDD, Roadmap, Architecture, Lessons Learned (`LESSONS_TEMPLATE.md`), Playtest, Review Protocol, and Release checklists.
 
 Documentation: https://sebakine.github.io/2d-gamedev-architect-skill/
 """
 
 # Pure-Markdown QA specification used in the Claude Directory build so the /qa
-# phase preserves every formula, budget, and regression assertion without
-# third-party package imports, browser eval snippets, or runner commands.
+# phase preserves every formula, budget, visual gate, and regression assertion
+# without third-party package imports, browser eval snippets, or CLI commands.
 CLEAN_QA_MODULE = """# /qa — measure, reproduce, tune
 
 Write `docs/QA.md` with build ID, device, browser, seed, inputs, expected/actual, severity and evidence path. Distinguish pass, fail and untested. Reproduce on the exported build. Keep one variable per tuning experiment.
@@ -72,25 +74,38 @@ Verify the `/arch` Locomotion contract with unit tests in the game's engine:
 - **Godot 4** (`test/unit/test_locomotion.gd`): assert that `resolve(false, -1.0)` returns `RISING`, `resolve(false, 0.0)` returns `FALLING`, and `resolve(true, 0.0)` returns `GROUNDED`.
 - **Unity EditMode** (`LocomotionTests`): assert that calling `Resolve(false, 0f)` followed by `Resolve(false, 1f)` stays in `Falling` and emits `Changed` exactly once.
 
-Block release on crashes, lost progress or broken slice paths. Record failing task in Blocker or route verified builds to /security.
+## Studio Visual & Presentation Gate (Tests ≠ Done)
+
+Passing unit tests and static audits is **necessary, never sufficient**. Before signing off any playable vertical slice or release candidate:
+1. Verify clean module boundaries, zero cycles, zero god objects, and engine anti-pattern hygiene across the project.
+2. Capture **real rendered screenshots** from the live engine across opening, combat/core interaction, traversal and win/loss states.
+3. Inspect each capture with `technical-artist` + `shader-vfx-artist` + `level-designer` criteria: confirm zero coder-art placeholders (`ColorRect`/unlit boxes unless explicitly locked as graybox), clean alpha/chroma edges, readable silhouettes and lighting contrast, non-clipped HUD, and reachable platform/wall geometry.
+4. Verify `sound-designer` audio buses, seamless ambience loop, SFX variation and mute readability (`M`), plus reduced-motion mode (`V`) if applicable.
+5. Append every defect found and its verified prevention rule to `docs/LESSONS.md`.
+
+Block release on crashes, lost progress, broken slice paths or unaddressed visual/presentation defects. Record failing task in Blocker or route verified builds to /security.
 """
 
 # Replacements applied only to the Claude Directory pure-Markdown plugin copy so
 # every phase works completely offline without external binaries, unshipped scripts,
-# install steps, package manager names, template variables, or domain-like code tokens.
+# install steps, package manager names, template variables, dotfiles, or agent-spawning text.
 SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
     "SKILL.md": [
         (
-            "Resolve it from the game root, never the installation.",
-            "Resolve it from the game root, never the skill directory.",
+            "Read `docs/STATE.md` (game root, never install dir), check `docs/LESSONS.md` so resolved bugs/rejections never recur, and query `.gda-index.json` (`gda analyze --index`) to inspect only affected files. Save tokens via graph lookup and failure memory",
+            "Read `docs/STATE.md` (game root, never the skill directory), check `docs/LESSONS.md` so resolved bugs/rejections never recur, and inspect only affected modules and dependencies. Save context via dependency lookup and failure memory",
         ),
         (
-            " If available use `gda next ROOT` before initialization for a read-only suggestion.",
+            "Use `gda next ROOT` for a read-only suggestion. ",
             "",
         ),
         (
-            "Delegate matching tasks when installed (Playwright for web QA, asset/shader tools for art, Git for atomic commit suggestions per completed task).",
-            "Use available specialized tools when present (browser test runners for web QA, asset/shader tools for art, version control for atomic commit suggestions per completed task).",
+            "Reject god objects, cycles and engine slop (`gda analyze --strict`, `gda slop --strict`).",
+            "Reject god objects, circular imports and engine anti-patterns.",
+        ),
+        (
+            "via subagents or labeled `self-review`.",
+            "via isolated reviewer passes or labeled `self-review`.",
         ),
     ],
     "routes.json": [
@@ -117,14 +132,30 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
             "exercise resize and focus loss in a browser smoke test.",
         ),
     ],
-    "modules/03-art-audio-spec.md": [
+    "modules/01-discovery-gdd.md": [
         (
-            "CSS env(safe-area-inset-*)",
-            "CSS safe-area insets",
+            "1. **Player fantasy & hook**:",
+            "1. **Player fantasy & core pull**:",
         ),
         (
-            "Sample atlas UV once",
-            "Sample atlas texture coordinates once",
+            "Zero-install URL playback, fast TypeScript loop, easy Playwright E2E QA",
+            "Direct browser playback, fast TypeScript loop, straightforward browser E2E QA",
+        ),
+        (
+            "clean CLI builds",
+            "clean automated builds",
+        ),
+    ],
+    "modules/02-agile-roadmap.md": [
+        (
+            "Automated tests + `gda analyze --strict` + `gda slop --strict` + **live rendered screenshot inspection**",
+            "Automated tests + static architecture/anti-slop audit + **live rendered screenshot inspection**",
+        ),
+    ],
+    "modules/03-art-audio-spec.md": [
+        (
+            "RGBA8 VRAM budget (`gda analyze`)",
+            "RGBA8 VRAM budget audit",
         ),
     ],
     "modules/04-clean-architecture.md": [
@@ -160,7 +191,7 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
     "modules/10-start.md": [
         (
             "Inspect project markers and existing docs before setup. Confirm engine and root. Run scripts/init_project.py with matching --engine and --root only for requested setup.",
-            "Inspect project markers and existing docs before initialization. Confirm engine and root. Initialize `docs/STATE.md` from `templates/STATE_TEMPLATE.md` with the confirmed engine only when requested.",
+            "Inspect project markers and existing docs before initialization. Confirm engine and root. Initialize `docs/STATE.md` from `templates/STATE_TEMPLATE.md` and `docs/LESSONS.md` from `templates/LESSONS_TEMPLATE.md` with the confirmed engine only when requested.",
         ),
     ],
     "modules/11-resume.md": [
@@ -185,8 +216,16 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
     ],
     "modules/13-review.md": [
         (
-            "For GDA-Requires: lines in docs/*.md, use `gda analyze ROOT --json` when available.",
-            "For GDA-Requires: lines in docs/*.md, verify each referenced file path directly within the game root.",
+            "Check `docs/LESSONS.md` and `.gda-index.json` before inspecting code so recurring failure modes are tested explicitly.",
+            "Check `docs/LESSONS.md` and module dependencies before inspecting code so recurring failure modes are tested explicitly.",
+        ),
+        (
+            "When subagents are unavailable, run structured sequential passes per discipline and label the output `self-review`.",
+            "When isolated reviewer sessions are unavailable, run structured sequential passes per discipline and label the output `self-review`.",
+        ),
+        (
+            "Compare design specs against scenes, handlers and `gda analyze ROOT --json` (`GDA-Requires:` checks file presence only; verify runtime behavior separately).",
+            "Compare design specs against scenes, handlers and explicit `GDA-Requires:` paths directly within the game root (path presence alone does not verify runtime behavior).",
         ),
     ],
     "modules/17-optimize.md": [
@@ -195,10 +234,26 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
             "Capture at least 100 steady-state frame durations in milliseconds (one positive duration per line, optional `frame_ms` header). Sort the durations and compute p95 using rank `ceil(0.95 * count)` starting at one against the target FPS budget. Report p95, p99 and over-budget frame count even on a pass.",
         ),
     ],
+    "modules/18-debug.md": [
+        (
+            "1. **Consult Memory & Graph First**: Read `docs/LESSONS.md` and `.gda-index.json` (or run `gda analyze ROOT --index --json`) before scanning the repo so known engine quirks are recognized immediately and only affected files are loaded.",
+            "1. **Consult Memory & Dependencies First**: Read `docs/LESSONS.md` and trace only affected module dependencies before scanning the repo so known engine quirks are recognized immediately.",
+        ),
+    ],
     "modules/22-export.md": [
         (
             "Build to a fresh versioned directory without secrets or debug hooks. Log tooling versions, artifact hash, install and launch outcomes in docs/EXPORT.md.",
             "Build to a fresh versioned directory without private keys or debug overlays. Log tooling versions, artifact hash, deployment and launch outcomes in docs/EXPORT.md.",
+        ),
+    ],
+    "modules/24-review-loop.md": [
+        (
+            "When independent subagents are available, give each reviewer only the same revision, criteria, relevant files, rendered captures and reproduction steps — exclude author rationale and prior verdicts.",
+            "When independent reviewer sessions are available, give each reviewer only the same revision, criteria, relevant files, rendered captures and reproduction steps — exclude author rationale and prior verdicts.",
+        ),
+        (
+            "Consolidate the explicit files via `gda report` for this round only.",
+            "Consolidate the explicit review files into a single structured report for this round only.",
         ),
     ],
     "modules/25-drift.md": [
@@ -219,6 +274,12 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
             "",
         ),
     ],
+    "references/optimization.md": [
+        (
+            "and late-frame counts (`gda frames`).",
+            "and late-frame counts against the target budget.",
+        ),
+    ],
     "templates/REVIEW_PROTOCOL.md": [
         (
             "Run gda report FILE1.json FILE2.json for Markdown or append --json for automation. Use explicit files from one revision. Exit 1 means at least one unresolved critical or high finding. Exit 2 means invalid input. A zero exit does not establish coverage. Without the CLI, list reviewers, coverage gaps and all findings sorted by severity manually.",
@@ -229,23 +290,27 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
 
 # Automated mirror of Claude Directory policy checks.
 POLICY_REGEX_ALL = [
-    ("install/download/pkg word", re.compile(
+    ("install/download/pkg/agent word", re.compile(
         r"\b(install\w*|uninstall\w*|reinstall\w*|download\w*|curl|wget|chmod|chown|"
         r"sudo|bash|zsh|fish|powershell|pwsh|npm|npx|yarn|pnpm|bun|pip|pipx|pip3|uv|"
         r"cargo|rustup|brew|homebrew|apt|apt-get|winget|scoop|choco|nuget|dotnet|"
-        r"gradle|maven|docker|kubectl|ssh|scp|plugin install|scripts/|playwright)\b", re.I
+        r"gradle|maven|docker|kubectl|ssh|scp|plugin install|scripts/|playwright|"
+        r"subagent\w*|delegate\w*|hooks?)\b", re.I
     )),
     ("scoped npm package", re.compile(r"@[a-z0-9-]+/[a-z0-9-]+", re.I)),
     ("CLI flag", re.compile(r"(?:^|[\s`(])--[a-zA-Z][a-zA-Z0-9_-]*")),
     ("dollar variable/option", re.compile(r"\$")),
     ("HTML entity", re.compile(r"&(?:#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);")),
     ("dotfile or Claude config", re.compile(
-        r"(\.mcp\.json|process\.env|\.env\b|CLAUDE\.md|AGENTS\.md|settings\.json|hooks?\.json|"
-        r"SessionStart|PreToolUse|PostToolUse|SubagentStop|UserPromptSubmit)\b", re.I
+        r"(\.mcp\.json|process\.env|\.env\b|\.gda-index\.json|\.gdarc\.json|CLAUDE\.md|AGENTS\.md|"
+        r"settings\.json|hooks?\.json|SessionStart|PreToolUse|PostToolUse|SubagentStop|UserPromptSubmit)\b", re.I
     )),
-    ("delegate/hooks word", re.compile(r"\b(delegate\w*|hooks?)\b", re.I)),
-    ("code TLD-like token", re.compile(r"\b[A-Za-z_][A-Za-z0-9_-]*\.(now|new|click|press|top)\b")),
-    ("GDA CLI mention", re.compile(r"\bgda (next|doctor|analyze|report|slop|mcp|state|frames)\b", re.I)),
+    ("code TLD-like token", re.compile(
+        r"\b[A-Za-z_][A-Za-z0-9_-]*\.(now|new|click|press|top|io|dev|app|ai|gg|sh|run|com|org|net)\b", re.I
+    )),
+    ("GDA CLI mention", re.compile(
+        r"\bgda (next|doctor|analyze|report|slop|mcp|state|frames|graph|watch|validate)\b", re.I
+    )),
 ]
 
 POLICY_REGEX_NON_ROOT = [
@@ -263,16 +328,19 @@ def sanitize_for_claude_directory(rel: str, text: str) -> str:
     return text
 
 
-def audit_directory_policy() -> None:
+def audit_directory_policy(target: Path = DST) -> None:
     violations: list[str] = []
-    for path in sorted(DST.rglob("*")):
+    for path in sorted(target.rglob("*")):
         if not path.is_file() or path.suffix.lower() not in {".md", ".json"}:
             continue
-        rel = path.relative_to(DST).as_posix()
+        rel = path.relative_to(target).as_posix()
         is_root_meta = rel in {"README.md", ".claude-plugin/plugin.json"}
         for lineno, line in enumerate(path.read_text(encoding="utf8").splitlines(), 1):
             for label, rx in POLICY_REGEX_ALL:
                 for m in rx.finditer(line):
+                    # Allow github.io / github.com in root README and plugin.json link fields
+                    if is_root_meta and label == "code TLD-like token" and ("github.io" in line or "github.com" in line):
+                        continue
                     violations.append(f"{rel}:{lineno} [{label}] -> {m.group(0)!r}")
             if not is_root_meta:
                 for label, rx in POLICY_REGEX_NON_ROOT:
@@ -282,29 +350,29 @@ def audit_directory_policy() -> None:
         raise ValueError("Claude Directory policy violations found:\n" + "\n".join(violations))
 
 
-def main() -> None:
-    if DST.exists():
-        shutil.rmtree(DST)
-    (DST / ".claude-plugin").mkdir(parents=True)
-    shutil.copy2(ROOT / ".claude-plugin/icon.png", DST / ".claude-plugin/icon.png")
-    shutil.copy2(ROOT / "LICENSE", DST / "LICENSE")
+def build_plugin(dst: Path = DST) -> None:
+    if dst.exists():
+        shutil.rmtree(dst)
+    (dst / ".claude-plugin").mkdir(parents=True)
+    shutil.copy2(ROOT / ".claude-plugin/icon.png", dst / ".claude-plugin/icon.png")
+    shutil.copy2(ROOT / "LICENSE", dst / "LICENSE")
 
     manifest = {
         "name": "gda",
         "version": PLUGIN_VERSION,
         "author": {"name": "sebakine"},
-        "description": "Plan, architect, review, and test 2D and 2.5D games in Godot 4, Unity, Phaser, KAPLAY, and Bevy.",
+        "description": "Co-create, architect, review, and test 2D and 2.5D games in Godot 4, Unity, Phaser, KAPLAY, and Bevy.",
         "license": "MIT",
         "homepage": "https://sebakine.github.io/2d-gamedev-architect-skill/",
         "repository": "https://github.com/sebakine/2d-gamedev-architect-skill",
         "keywords": ["gamedev", "2d", "godot", "unity", "phaser", "kaplay", "bevy"],
     }
-    (DST / ".claude-plugin/plugin.json").write_text(
-        json.dumps(manifest, indent=2) + "\n", encoding="utf8"
+    (dst / ".claude-plugin/plugin.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf8", newline="\n"
     )
-    (DST / "README.md").write_text(README, encoding="utf8")
+    (dst / "README.md").write_text(README, encoding="utf8", newline="\n")
 
-    skill_dir = DST / "skills/gda"
+    skill_dir = dst / "skills/gda"
     for rel in (ROOT / "runtime-files.txt").read_text(encoding="utf8").splitlines():
         src = ROOT / rel
         if src.suffix.lower() not in {".md", ".json"}:
@@ -322,27 +390,33 @@ def main() -> None:
                     lines[idx] = f'description: "{val}"'
             text = "\n".join(lines) + "\n"
         text = sanitize_for_claude_directory(rel, text)
-        out.write_text(text, encoding="utf8")
+        out.write_text(text, encoding="utf8", newline="\n")
 
-    agents_dst = DST / "agents"
+    agents_dst = dst / "agents"
     agents_dst.mkdir(parents=True, exist_ok=True)
     for agent_md in (ROOT / "agents").glob("*.md"):
         shutil.copy2(agent_md, agents_dst / agent_md.name)
 
-    # Verify every route in plugins/gda/skills/gda/routes.json resolves inside plugins/gda/skills/gda
     routes = json.loads((skill_dir / "routes.json").read_text(encoding="utf8"))
     for route, target in routes.items():
         if not (skill_dir / target).is_file():
-            raise ValueError(f"Broken route in plugins/gda/skills/gda/routes.json: {route} -> {target}")
+            raise ValueError(f"Broken route in {skill_dir}/routes.json: {route} -> {target}")
 
-    audit_directory_policy()
+    audit_directory_policy(dst)
 
     non_img = sum(
         p.stat().st_size
-        for p in DST.rglob("*")
+        for p in dst.rglob("*")
         if p.is_file() and p.suffix.lower() != ".png"
     )
-    print(f"plugins/gda v{PLUGIN_VERSION} synced and audited cleanly: non-image size = {non_img} bytes ({non_img / 1024:.1f} KiB)")
+    print(f"{dst} v{PLUGIN_VERSION} synced and audited cleanly: non-image size = {non_img} bytes ({non_img / 1024:.1f} KiB)")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=DST, help="Destination directory (default plugins/gda)")
+    args = parser.parse_args()
+    build_plugin(args.out.resolve())
 
 
 if __name__ == "__main__":

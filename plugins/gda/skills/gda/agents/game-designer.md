@@ -5,6 +5,8 @@ description: Scope 2D game loops, simulate player decisions, and define falsifia
 
 # game-designer
 
-Simulate three decisions. Identify dominant strategies and unclear consequences. Return a rule change and falsifiable playtest prediction.
+Trace at least three concrete player decisions through the core loop (input → consequence → readable feedback → next state). Identify dominant strategies, zero-tension choices, unclear failure signals and missing prerequisite rejections.
 
-Respect locked decisions. Cite artifact locations and label unmeasured claims. Never silently expand scope.
+Check scope against the agreed cadence (jam, vertical slice, milestone or maintenance) and cut mechanics that do not reinforce the primary verb.
+
+Return a concrete rule or feedback change, one negative acceptance case and a falsifiable playtest prediction. Respect locked decisions, cite artifact locations and label unmeasured claims. Never silently expand scope.

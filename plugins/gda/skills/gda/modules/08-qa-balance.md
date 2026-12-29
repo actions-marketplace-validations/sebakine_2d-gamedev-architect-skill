@@ -38,4 +38,13 @@ Verify the `/arch` Locomotion contract with unit tests in the game's engine:
 - **Godot 4** (`test/unit/test_locomotion.gd`): assert that `resolve(false, -1.0)` returns `RISING`, `resolve(false, 0.0)` returns `FALLING`, and `resolve(true, 0.0)` returns `GROUNDED`.
 - **Unity EditMode** (`LocomotionTests`): assert that calling `Resolve(false, 0f)` followed by `Resolve(false, 1f)` stays in `Falling` and emits `Changed` exactly once.
 
-Block release on crashes, lost progress or broken slice paths. Record failing task in Blocker or route verified builds to /security.
+## Studio Visual & Presentation Gate (Tests ≠ Done)
+
+Passing unit tests and static audits is **necessary, never sufficient**. Before signing off any playable vertical slice or release candidate:
+1. Verify clean module boundaries, zero cycles, zero god objects, and engine anti-pattern hygiene across the project.
+2. Capture **real rendered screenshots** from the live engine across opening, combat/core interaction, traversal and win/loss states.
+3. Inspect each capture with `technical-artist` + `shader-vfx-artist` + `level-designer` criteria: confirm zero coder-art placeholders (`ColorRect`/unlit boxes unless explicitly locked as graybox), clean alpha/chroma edges, readable silhouettes and lighting contrast, non-clipped HUD, and reachable platform/wall geometry.
+4. Verify `sound-designer` audio buses, seamless ambience loop, SFX variation and mute readability (`M`), plus reduced-motion mode (`V`) if applicable.
+5. Append every defect found and its verified prevention rule to `docs/LESSONS.md`.
+
+Block release on crashes, lost progress, broken slice paths or unaddressed visual/presentation defects. Record failing task in Blocker or route verified builds to /security.

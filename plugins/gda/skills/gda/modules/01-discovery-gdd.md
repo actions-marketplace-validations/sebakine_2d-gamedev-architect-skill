@@ -1,18 +1,37 @@
-# /pitch — constrain the promise
+# /pitch — co-create, recommend with evidence, and get approval
 
-Read Locked first. Extract answers already supplied. In round one ask what the player repeatedly does, what changes on success or failure, and where they play. In round two resolve team hours per week, engine familiarity and the hardest technical unknown. Offer two concrete alternatives when a choice stalls.
+Roles: `game-designer` + `producer` (+ `technical-artist` for visual direction). Read `Locked` in `docs/STATE.md` and `docs/LESSONS.md` first. Extract everything the user already provided; never jump straight to code.
 
-Score candidate mechanics against the weakest device, input count, animation cost, persistence and external dependencies. Rate each dimension 0 for proven, 1 for uncertain and 2 for blocked. Defer blocked mechanics and prototype the highest remaining total first. Estimate implementation + assets + verification in hours. Reserve 25% of available hours for integration. Reject work exceeding the remainder. For example 10 h/week × 2 leaves 15 h. A 4 h motor, 3 h room, 2 h HUD, 2 h feedback and 4 h export/test fit. Defer matchmaking and additional rooms. Timebox the highest risk to the first morning with a measurable fallback (replace dynamic lighting with baked tiles if the target misses its frame budget).
+## Step 1 — Plain-language discovery & brainstorming (zero jargon)
+Ask up to three focused, human questions when details are still open:
+1. **Player fantasy & core pull**: What does the player feel and repeatedly do, what makes a run succeed or fail, and what 1–2 games capture the vibe you want?
+2. **Where it lives & visual mood**: Desktop, mobile or instant browser link? Hand-painted/lit 2D, artisan pixel-art, stylized vector, or 2.5D?
+3. **Time & cadence**: Solo jam (24–72 h), playable vertical slice (1–2 weeks), multi-week milestone, or patching an existing game?
 
-Write `docs/GDD.md` in at most one page using these headings.
+Never just passively record a generic prompt. Propose **2–3 concrete creative directions** with distinct mechanical twists and clear tradeoffs so the creator can choose, remix or reject before anything is built.
 
-- Promise — one sentence naming audience, verb and tension.
-- Loop — input → decision → consequence → readable feedback → retry or advance.
-- Slice — one room, one obstacle, start, goal, loss, restart and supported inputs.
-- Targets — engine/version, build platform, viewport, frame budget and device.
-- Acceptance — observable scenarios, e.g. collect a fuse, light the gate, cross to win. Falling resets the fuse exactly once and restores control within one second.
-- Cost and cuts — hours, risk experiment, fallback and explicitly deferred features.
+## Step 2 — Evidence-based engine & visual pipeline recommendation
+When `Engine` is `undecided` (or the user asks for options), recommend the best-fit engine **with explicit reasons tied to their idea, platform and art direction**:
 
-For every gated action, include a negative acceptance test before its prerequisite is met. State the attempted action, the unchanged state and the observable rejection. If layout makes the test unreachable, specify a controlled fixture or change the layout. Distinguish activating an exit from crossing it. Keep the phase at /pitch and leave the relevant field unlocked while the win condition is disputed.
+| Engine | Best fit for this idea | Concrete strengths | Real tradeoffs |
+|---|---|---|---|
+| **Godot 4** | Lit 2D/2.5D, Metroidvania, platformer, action-RPG, desktop/mobile | Native 2D scene tree, Forward+ `PointLight2D`/normal maps/shaders, fast iteration, MIT/zero royalties | Web export heavier than pure JS; smaller commercial plugin store than Unity |
+| **Phaser / KAPLAY** | Instant shareable browser games, arcade, puzzle, web jams | Direct browser playback, fast TypeScript loop, straightforward browser E2E QA | Lighter native 2D shadow/lighting stack; browser audio/VRAM limits |
+| **Unity** | Commercial 2D/2.5D, multi-platform consoles/mobile, URP pipelines | Huge Asset Store, mature profiling and mobile SDK ecosystem | Heavier editor/build times, C# boilerplate, licensing tiers |
+| **Bevy (Rust)** | Code-first ECS, simulation-heavy roguelikes/bullet-hell, determinism | Rust safety, pure ECS, high entity counts, clean automated builds | No mature visual scene editor yet; longer Rust compile cycles |
 
-Test the pitch by tracing one win and one loss without inventing mechanics. Ask for confirmation if the trace required assumptions. Persist confirmed Engine, Target, Genre, Loop, Slice and Language. Add confirmed keys to Locked. Leave unknowns undecided. Advance to /plan when both traces and the capacity check pass.
+Pair the engine choice with an explicit **Visual & Audio Track** (**Artisan Pixel-Art** vs **Lit Hand-Painted 2D/2.5D** vs **Stylized Vector**) and asset sourcing strategy (image-gen + cutout/normal-map pipeline, licensed studio packs, or custom art).
+
+## Step 3 — Scope check, GDD & explicit approval gate
+Score candidate mechanics against weakest device, input count, animation cost, persistence and external dependencies (`0` proven, `1` uncertain, `2` blocked). Defer blocked mechanics and reserve 25% of available hours for integration, visual polish and testing.
+
+Write `docs/GDD.md` (concise, <= 1 page) with these headings:
+- **Promise** — one sentence naming audience, core verb and tension.
+- **Loop** — input → decision → consequence → readable feedback → retry or advance.
+- **Visual & Audio Direction** — art track, camera mode (fixed vs scrolling), lighting/shader bar, asset source and audio mood.
+- **Slice** — playable scope, obstacles, start, goal, loss, restart and supported inputs.
+- **Targets** — engine/version, build platform, viewport, frame budget and weakest device.
+- **Acceptance** — observable pass/fail scenarios, including a **negative acceptance test** for every gated action before its prerequisite is met (attempted action, unchanged state, observable rejection).
+- **Cost and cuts** — cadence (`jam`, `slice`, `milestone`, `maintenance`), hours, top risk experiment with fallback, and deferred features.
+
+Trace one win and one loss end-to-end without inventing mechanics. Present the proposed GDD and options to the user and **wait for explicit approval** before locking `Engine`, `Target`, `Genre`, `Loop`, `Slice` and `Language` in `docs/STATE.md` and advancing to `/plan`.

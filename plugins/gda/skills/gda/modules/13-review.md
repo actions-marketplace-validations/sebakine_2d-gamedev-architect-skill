@@ -1,13 +1,16 @@
 # /review
 
-Role: qa-engineer. Use agents/qa-engineer.md for the review criteria.
+Lead role: `qa-engineer`, coordinating a **Cross-Discipline Studio Review** across `gameplay-engineer`, `level-designer`, `technical-artist` / `shader-vfx-artist` and `sound-designer` when auditing a playable milestone. Check `docs/LESSONS.md` and module dependencies before inspecting code so recurring failure modes are tested explicitly.
 
-Give a fresh reviewer only requirements, changed artifacts and target constraints. Trace failure paths without author rationale. Record severity, location, reproduction, proposed test and uncertainty in docs/REVIEW.md. Without isolated context label the review self-review. Require owner decisions on disputed findings.
+## Rules of Independent Evidence
+- Passing automated tests never certifies playability or visual craft on its own.
+- Give fresh reviewers only requirements, changed artifacts, target constraints and **real rendered screenshots/recordings** — exclude author rationale. When isolated reviewer sessions are unavailable, run structured sequential passes per discipline and label the output `self-review`.
+- Record severity, location, reproduction, visual/runtime evidence, proposed test and uncertainty in `docs/REVIEW.md`. Require owner decisions on disputed findings.
 
-Report evidence and remaining risk. Keep unresolved work in Blocker and set Next to a testable action.
+## Cross-Discipline Studio Checklist
+1. **Gameplay & Level**: Fun core loop, fair telegraphs, reachable jumps/walls, negative prerequisite gate, clean double restart.
+2. **Visuals & Shaders**: Real rendered frames inspected — zero coder-art leakage, clean alpha cutouts, cohesive lighting/normal-map contrast, readable HUD.
+3. **Audio & Accessibility**: Layered SFX/ambience on buses, pitch variation, mute readability and reduced-motion compliance.
+4. **Architecture & Drift**: Compare design specs against scenes, handlers and explicit `GDA-Requires:` paths directly within the game root (path presence alone does not verify runtime behavior).
 
-For an existing game compare the requested design section with its actual scene, event handler and test. Record the revision and build target. Use one row per discrepancy with requirement, source location, observed behavior, risk and smallest reproducer. Classify as implementation defect, stale design or unverified. Ask which source should change when they disagree. Preserve the original files during review.
-
-Example: a checkpoint promises to restore one key, but a retry grants another on each reload. Compare the inventory after two reloads with the saved count. Record this only if observed. After a fix replay the same sequence and append the result without erasing the initial finding.
-
-For GDA-Requires: lines in docs/*.md, verify each referenced file path directly within the game root. Check missing or excluded paths before claiming drift. These declarations verify file presence only. Compare the underlying behavior separately and keep untested claims explicitly open.
+Preserve original files during review. Append verified fixes and prevention rules to `docs/LESSONS.md` without erasing initial findings. Report evidence and remaining risk; keep unresolved work in `Blocker` and set `Next` to a testable action.

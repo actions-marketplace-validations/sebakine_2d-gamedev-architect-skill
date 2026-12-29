@@ -1,23 +1,34 @@
-# /art — fix units before drawing
+# /art — visual direction, anti-coder-art pipeline & audio craft
 
-Write `docs/ART_AUDIO.md` with the following import and playback contracts. Confirm proposed values before locking Resolution and PPU.
+Roles: `technical-artist` + `shader-vfx-artist` + `sound-designer`. Write `docs/ART_AUDIO.md` locking the chosen visual track, asset pipeline, lighting/shader bar, texture/audio budgets and import presets before producing final assets.
 
+## Anti-Coder-Art Standard
+Placeholder rectangles (`ColorRect`), script-drawn ASCII pixel grids and single-oscillator sine beeps are allowed **only inside `/prototype` graybox**. Never present graybox geometry or flat unlit shapes as a finished vertical slice when the host has image generation, sprite-processing tools, shaders or licensed asset packs available.
+
+## Choose and lock one Visual Track
+
+### Track A — Artisan Pixel-Art (integer grid)
 | Tile px | Logical viewport | Tiles | Pixels per world unit |
 |---:|---|---|---:|
 | 16 | 320×180 | 20×11.25 | 16 |
 | 32 | 640×360 | 20×11.25 | 32 |
 | 64 | 1280×720 | 20×11.25 | 64 |
 
-One tile is one design unit. In Unity set sprite PPU accordingly and orthographic half-height to viewport height / (2 × PPU). In pixel-based Godot and Web coordinates multiply design distances by PPU once. Snap presentation only. Use nearest sampling, no mipmaps for fixed-scale sprites, lossless RGBA export from an indexed master. Reserve index 0 for transparent pixels. Example opaque ramp #151829, #364564, #68B8AB, #FFE7AC. Distinguish threats by silhouette too.
+- Set `Nearest` texture filtering, no mipmaps, integer viewport scaling `floor(min(avail_w/base_w, avail_h/base_h))`, disciplined color ramp, consistent silhouette contrast and clean pivot/foot baseline alignment. Snap presentation only; never bake pixel rounding into simulation physics.
 
-Fit with floor(min(available width/base width, available height/base height)) in physical pixels. Center and letterbox. If below one, specify a smaller logical viewport or explicitly test fractional downsampling. Recompute on resize, rotation and pixel ratio changes. Intersect the displayed game rect with OS safe bounds or CSS safe-area insets in common units. Invert letterbox offset and scale for pointer and HUD placement.
+### Track B — Hand-Painted / Lit 2D & 2.5D (default for modern atmospheric slices)
+- Logical viewport `1280×720` (`canvas_items` / `expand` or responsive safe-area layout) with multi-layer depth (`Parallax2D` unshaded painted far backdrop + dynamically lit midground & foreground).
+- **Asset Pipeline**: Source cohesive high-craft sprite plates (image generation, painted sheets or licensed studio packs), cut transparent alpha cleanly with chroma-spill suppression, normalize multi-pose sheets onto a shared scale & foot baseline, and generate **tangent-space Normal Maps** (`CanvasTexture` in Godot / Secondary Normal Texture in Unity / normal pass in shaders).
+- **Lighting, Shadows & Post-Processing**: Establish moody ambient tint (`CanvasModulate` / ambient color) so warm dynamic lights (`PointLight2D` with PCF shadows + `LightOccluder2D`) contrast against cool key accents (crystals, portals, energy blades). Add subtle HDR Bloom/ACES tonemapping, atmospheric particles and purposeful GLSL/HLSL shaders (hit-flash + rim glow preserving pre-multiplied `COLOR.a`; additive `unshaded` volumetric god-rays and weapon slash arcs).
 
-Example asset prompt for a 16 px grid
+## Layered Audio Standard (`sound-designer`)
+- Keep 48 kHz WAV masters (compressed Ogg/Opus/ADPCM for final web/mobile exports); synthesize or layer **rich multi-component audio** (filtered noise + sub-bass impact + harmonic ring/chime), never raw unadorned sine beeps.
+- Route into dedicated `Master` (Compressor/Limiter), `SFX` (room Reverb + `0.92–1.08` pitch jitter + `60 ms` debounce + voice cap), `Ambience`/`Music` (verified click-free loop points + `400 ms` danger crossfade), and `UI` buses.
+- Unlock browser audio on first user gesture and verify full readability when played muted (`M` toggle + shape/color HUD redundancy).
 
-> Original brass beetle courier, side view, transparent 192×96 PNG, 6 columns × 3 rows, 32×32 cells, pivot (16,28) from top left. Idle row 0 frames 0–3 at 6 fps loop, run row 1 frames 0–5 at 12 fps loop, impact row 2 frames 0–2 at 15 fps once. Leave unused cells transparent. Fixed palette above, no text, shadows or antialiasing.
-
-Shader prompt
-
-> Produce separate GLSL ES 3.00 and Unity HLSL sprite fragments. Sample atlas texture coordinates once, interpolate straight RGB toward white by clamped hitStrength, preserve alpha, no time dependency. Verify 0 matches source and 1 preserves the outline. Document blend mode and mobile precision.
-
-Check cell bounds, pivot drift, palette count and atlas bleed after import. Record creator and redistribution rights. Route events into separate music, SFX and UI buses. On danger enter crossfade synchronized loops over 400 ms, exit after 1 s clear. Limit impacts to four voices, debounce identical triggers for 60 ms. Keep 48 kHz WAV masters, export target-supported compressed loops, verify seams, unlock browser audio on user gesture and test silent play. Record accepted dimensions and pending asset IDs in Next.
+## Mandatory Visual Inspection Gate
+After importing assets and wiring lighting/shaders, **capture real rendered screenshots directly from the engine** and inspect every frame before sign-off:
+- Zero chroma/alpha halos, clipped limbs, stretched sprites or unreadable silhouettes.
+- Clear figure-ground separation and warm-vs-cool focal hierarchy.
+- Visible collision geometry matches platforms, walls and jump clearances.
+- Record creator/license attribution, RGBA8 VRAM budget audit and any discovered fixes in `docs/LESSONS.md`.

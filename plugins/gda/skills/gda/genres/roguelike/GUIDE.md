@@ -1,5 +1,9 @@
 # roguelike
 
-Slice: Escape seeded rooms. Separate seed stream and run state. Start with three rooms. Log failures before adjusting this parameter. Acceptance: replay same seed and verify reachable exit.
+Slice: Clear three seeded rooms, pick one upgrade and reach the floor exit. Separate deterministic PRNG streams, run state and meta-progression from rendering and animations.
 
-Implement the rule as a pure transition. Exercise it from a Godot RefCounted with GUT, Unity plain C# with EditMode, Phaser scene event or KAPLAY action callback. Keep presentation outside the rule.
+- **Seed & stream isolation:** Partition PRNG into independent substreams (map layout, enemy spawns, loot rolls) derived from one root seed so cosmetic or UI queries never shift gameplay outcomes.
+- **Solvable generation & pacing:** Validate every generated floor graph for start-to-exit reachability, minimum combat room clearance and bounded dead-end ratios; reject and re-roll invalid layouts with a finite retry cap.
+- **Synergy & reward invariants:** Keep upgrade modifiers data-driven with explicit stacking order (flat add, additive percent, multiplicative cap) to prevent runaway NaN/overflow or zero-damage stalemates.
+- **Failure modes to catch:** Replaying the identical seed with identical inputs must yield the exact room sequence and reward pool; dying must clear transient run state without touching meta-unlocks.
+- **Engine verification:** Test deterministic seed replay and floor connectivity headless in Godot 4, Unity EditMode C#, Bevy ECS unit tests, Phaser or KAPLAY pure reducers.
