@@ -1,0 +1,18 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "gda",
+  "displayName": "GDA — GameDev Architect",
+  "version": "1.1.0",
+  "author": {
+    "name": "sebakine"
+  },
+  "description": "Plan, architect, review, and test 2D games in Godot 4, Unity, Phaser, and KAPLAY with 29 guided phases, 8 specialist roles, and a local Rust CLI/MCP server.",
+  "license": "MIT",
+  "homepage": "https://sebakine.github.io/2d-gamedev-architect-skill/",
+  "repository": "https://github.com/sebakine/2d-gamedev-architect-skill",
+  "suggestedPrompts": [
+    "Use GDA /pitch to scope a 2-week playable Godot 4 platformer level.",
+    "Use GDA /doctor and /review docs/GDD.md on my existing 2D game.",
+    "Use GDA /arch to decouple input, physics, UI, and audio in my player controller."
+  ]
+}

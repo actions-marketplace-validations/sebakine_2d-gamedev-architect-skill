@@ -32,6 +32,13 @@ def build(host: str, target: Path) -> None:
                     license="MIT", homepage="https://sebakine.github.io/2d-gamedev-architect-skill/")
     if schema:
         metadata["$schema"] = schema
+    if host == "antigravity":
+        metadata["displayName"] = "GDA — GameDev Architect"
+        metadata["suggestedPrompts"] = [
+            "Use GDA /pitch to scope a 2-week playable Godot 4 platformer level.",
+            "Use GDA /doctor and /review docs/GDD.md on my existing 2D game.",
+            "Use GDA /arch to decouple input, physics, UI, and audio in my player controller.",
+        ]
     path = target / manifest
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf8")
