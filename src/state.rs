@@ -173,7 +173,7 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
     match args.first().and_then(|v| v.to_str()) {
         None | Some("-h" | "--help") => {
             println!("{usage}");
-            return Ok(true);
+            Ok(true)
         }
         Some("init") => {
             let mut root = Path::new(".");
@@ -282,7 +282,10 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
             if machine {
                 println!("{data}");
             } else {
-                println!("Updated docs/STATE.md ({} keys)", data.as_object().unwrap().len());
+                println!(
+                    "Updated docs/STATE.md ({} keys)",
+                    data.as_object().unwrap().len()
+                );
             }
             Ok(true)
         }

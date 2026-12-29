@@ -217,7 +217,8 @@ mod tests {
     #[test]
     fn rejects_conflicts() {
         let one = json!({"revision":"r1","reviewer":"qa","mode":"independent","scope":"s","findings":[finding("F1","high","open")]});
-        let two = json!({"revision":"r2","reviewer":"gp","mode":"independent","scope":"s","findings":[]});
+        let two =
+            json!({"revision":"r2","reviewer":"gp","mode":"independent","scope":"s","findings":[]});
         assert!(merge(&[one.clone(), two]).is_err());
         assert!(merge(&[one.clone(), one]).is_err());
     }

@@ -213,8 +213,14 @@ fn handle_request(req: &Value) -> Option<Value> {
 }
 
 pub fn run(args: &[OsString]) -> Result<bool, String> {
-    if args.first().and_then(|v| v.to_str()).is_some_and(|s| matches!(s, "-h" | "--help")) {
-        println!("Usage: gda mcp\nStarts a local JSON-RPC 2.0 MCP server over stdio exposing GDA tools.");
+    if args
+        .first()
+        .and_then(|v| v.to_str())
+        .is_some_and(|s| matches!(s, "-h" | "--help"))
+    {
+        println!(
+            "Usage: gda mcp\nStarts a local JSON-RPC 2.0 MCP server over stdio exposing GDA tools."
+        );
         return Ok(true);
     }
     if !args.is_empty() {

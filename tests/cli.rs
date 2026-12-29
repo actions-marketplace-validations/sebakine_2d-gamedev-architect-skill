@@ -371,11 +371,17 @@ fn state_cli_sarif_frames_and_mcp_server() {
             .unwrap()
     };
     assert!(run(&["state", "init", "--json"]).status.success());
-    assert!(run(&["state", "set", "Engine=godot", "Locked=Engine", "--json"]).status.success());
+    assert!(
+        run(&["state", "set", "Engine=godot", "Locked=Engine", "--json"])
+            .status
+            .success()
+    );
     // Modifying locked key without --unlock must fail
     assert!(!run(&["state", "set", "Engine=unity"]).status.success());
     // Modifying locked key with --unlock succeeds
-    assert!(run(&["state", "set", "Engine=web", "--unlock", "Engine"]).status.success());
+    assert!(run(&["state", "set", "Engine=web", "--unlock", "Engine"])
+        .status
+        .success());
     let get_out = run(&["state", "get", "Engine"]);
     assert_eq!(String::from_utf8_lossy(&get_out.stdout).trim(), "web");
 

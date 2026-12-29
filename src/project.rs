@@ -216,7 +216,9 @@ pub fn next_data(root: &Path, request: Option<&str>) -> Result<Value, String> {
             (route, reason) = ("/arch", "Confirm contracts before implementation")
         }
     }
-    Ok(json!({"route":route,"module":routes[route],"reason":reason,"requested":request,"blocker":fields.as_ref().map(|f|f["Blocker"])}))
+    Ok(
+        json!({"route":route,"module":routes[route],"reason":reason,"requested":request,"blocker":fields.as_ref().map(|f|f["Blocker"])}),
+    )
 }
 
 pub fn next(root: &Path, request: Option<&str>) -> Result<bool, String> {

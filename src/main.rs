@@ -96,7 +96,11 @@ fn run() -> Result<bool, String> {
             return Ok(true);
         }
         Some("next") => {
-            if args.get(1).and_then(|v| v.to_str()).is_some_and(|s| matches!(s, "-h" | "--help")) {
+            if args
+                .get(1)
+                .and_then(|v| v.to_str())
+                .is_some_and(|s| matches!(s, "-h" | "--help"))
+            {
                 println!("Usage: gda next [ROOT] [/phase]");
                 return Ok(true);
             }

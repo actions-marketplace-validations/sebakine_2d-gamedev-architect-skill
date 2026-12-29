@@ -316,10 +316,7 @@ fn extract_dependencies(
     // Multiline `import ... from '...'` and `export ... from '...'`
     let mut rest = no_comments;
     while let Some((before, tail)) = rest.split_once("from") {
-        let prev_ok = before
-            .as_bytes()
-            .last()
-            .is_none_or(|b| !is_ident_byte(*b));
+        let prev_ok = before.as_bytes().last().is_none_or(|b| !is_ident_byte(*b));
         let next_ok = tail
             .as_bytes()
             .first()
@@ -413,7 +410,10 @@ pub fn review(
     let mut ns_to_files: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for (file, data) in files {
         for ns in &data.namespaces {
-            ns_to_files.entry(ns.as_str()).or_default().push(file.as_str());
+            ns_to_files
+                .entry(ns.as_str())
+                .or_default()
+                .push(file.as_str());
         }
     }
 
@@ -421,7 +421,10 @@ pub fn review(
     let mut candidate = String::new();
     for (file, data) in files {
         if data.lines > cfg.max_lines {
-            findings.push(format!("{file}: {} lines, review responsibilities", data.lines))
+            findings.push(format!(
+                "{file}: {} lines, review responsibilities",
+                data.lines
+            ))
         }
         if data.roles.len() >= cfg.god_object_threshold {
             findings.push(format!(

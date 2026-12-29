@@ -4,7 +4,12 @@ version = "1.0.0"
 edition = "2021"
 license = "MIT"
 publish = false
-description = "Game project diagnostics and frame pacing checks for GameDev Architect"
+description = "Game project diagnostics, architecture checks, MCP server, and frame pacing for GameDev Architect"
+repository = "https://github.com/sebakine/2d-gamedev-architect-skill"
+homepage = "https://sebakine.github.io/2d-gamedev-architect-skill/"
+readme = "README.md"
+keywords = ["gamedev", "2d", "godot", "unity", "mcp"]
+categories = ["command-line-utilities", "development-tools", "game-development"]
 
 [dependencies]
 serde_json = "1"
