@@ -1,4 +1,6 @@
 //! Local project diagnostics and frame pacing checks.
+mod analyze;
+mod install;
 mod project;
 use std::{
     env,
@@ -35,7 +37,7 @@ fn percentile(sorted: &[f64], p: usize) -> f64 {
 
 fn run() -> Result<bool, String> {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    let usage="gda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS";
+    let usage="gda hosts [--root DIR]\ngda install|update|uninstall --host NAME [--root DIR] [--dry-run]\ngda analyze [ROOT] [--json]\ngda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS";
     match args.first().and_then(|v| v.to_str()) {
         Some("--version") if args.len() == 1 => {
             println!("gda {}", env!("CARGO_PKG_VERSION"));
@@ -51,7 +53,8 @@ fn run() -> Result<bool, String> {
             }
             return Ok(true);
         }
-        Some("doctor" | "validate") => {
+        Some("hosts" | "install" | "update" | "uninstall") => return install::run(&args),
+        Some("doctor" | "validate" | "analyze") => {
             let json = args.last().unwrap() == "--json";
             let params = &args[1..args.len() - usize::from(json)];
             if params.len() > 1
@@ -65,6 +68,9 @@ fn run() -> Result<bool, String> {
                 .first()
                 .map(std::path::Path::new)
                 .unwrap_or(std::path::Path::new("."));
+            if args[0] == "analyze" {
+                return analyze::run(root, json);
+            }
             return project::inspect(root, args[0] == "validate", json);
         }
         Some("frames") => {}

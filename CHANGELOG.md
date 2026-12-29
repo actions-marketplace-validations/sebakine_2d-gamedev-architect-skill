@@ -1,5 +1,9 @@
 # Changes
 
+## 1.0.0-rc.5
+
+Native offline skill installation, reversible updates and removal, host discovery and project inventory. CI builds platform archives with license notices.
+
 ## 1.0.0-rc.4
 
 Rust CLI with read-only engine detection, state validation, JSON diagnostics and embedded routes. Frame pacing remains available. Python still handles installation and initialization.

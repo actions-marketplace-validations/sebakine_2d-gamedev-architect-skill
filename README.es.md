@@ -21,6 +21,16 @@ GDA es una skill abierta para agentes de programación que te ayuda a diseñar, 
 
 ## Instalación rápida
 
+**CLI nativa en Rust.** Descarga el ejecutable de tu plataforma en [Versiones](https://github.com/sebakine/2d-gamedev-architect-skill/releases). Descomprime el ZIP y añade la carpeta al PATH o usa `.\gda.exe` en PowerShell y `./gda` en Linux o macOS. No requiere Python.
+
+```sh
+gda hosts --root ../game
+gda install --host cursor --root ../game
+gda analyze ../game --json
+```
+
+Sustituye `../game` por tu proyecto. [Actualización y desinstalación con copia de seguridad](docs/cli.md).
+
 **Sin terminal.** Descarga el ZIP compacto `GDA-*.zip` en [Versiones](https://github.com/sebakine/2d-gamedev-architect-skill/releases), descomprímelo y copia la carpeta `2d-gamedev-architect-skill` dentro del directorio indicado abajo. Abre la raíz del juego en una sesión nueva.
 
 **Con Python 3.10 o superior.** Desde la carpeta que contiene tu proyecto, sustituye `mi-juego` por el nombre de tu carpeta real. El instalador usa la biblioteca estándar y conserva las instalaciones existentes.

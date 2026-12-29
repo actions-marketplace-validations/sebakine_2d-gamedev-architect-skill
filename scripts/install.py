@@ -14,7 +14,7 @@ def install(root: Path, host: str) -> Path:
     dest = root.resolve() / HOSTS[host] / '2d-gamedev-architect-skill'
     if dest.resolve() != dest:
         raise ValueError(f'Redirected installation path: {dest}')
-    excluded = {'__pycache__', 'install.py', 'build_site.py', 'validate_skill.py',
+    excluded = {'__pycache__', 'install.py', 'package_cli.py', 'build_site.py', 'validate_skill.py',
                 'measure_tokens.py'}
     files = []
     for item in RUNTIME:

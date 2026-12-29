@@ -14,3 +14,23 @@ Omit the directory to inspect the current working directory. Point at one game a
 The state check enforces the template keys, known phase and engine, valid lock references, unique fields and the 30-line limit. If a conflict appears, confirm the root and reconcile decisions with the project owner before editing. Never infer a successful launch from a passing metadata check.
 
 Exit 0 means no blocking findings, 1 means a failed check, 2 means an invocation or input error. In JSON mode, successful inspections and findings return ok, markers, phase, warnings and errors. Exit 2 writes diagnostics to stderr. Check the exit code before parsing output.
+
+## Install and maintain the bundled skill
+
+Extract the archive for your OS. Run ./gda on Unix or .\\gda.exe in PowerShell from the extracted folder, or put the executable on PATH. On Unix restore the execute bit with `chmod +x gda` if needed. The executable contains the runtime and works offline.
+
+```sh
+gda hosts --root ../game
+gda install --host cursor --root ../game --dry-run
+gda install --host cursor --root ../game
+gda update --host cursor --root ../game
+gda uninstall --host cursor --root ../game
+```
+
+Choose claude, cursor, codex, antigravity, windsurf or generic. Hosts reports CLI names found on PATH and project folders, not account status or GUI availability. Codex and Antigravity share a directory. Removing it affects both. Root defaults to the current directory.
+
+Install refuses conflicting files. Update installs the version embedded in the executable, including older versions if you choose an older binary. Download the desired CLI first. Update and uninstall move the complete old installation, including any custom files, under .gda-backups in the game root. Keep backups private and out of version control. Restore by moving a saved directory back to the original vacant skill path. Neither operation removes the CLI itself.
+
+## Inspect project structure
+
+`gda analyze ../game --json` counts script and scene assets, lists direct npm and Unity package names, flags scripts over 500 lines and checks Godot text scene resource paths. Findings are review prompts and return exit 0. Check UID fallback before concluding a resource is missing. No semantic analysis, transitive graph or build execution is performed. Hidden folders, common build directories and symlinks are skipped. Text files over 4 MB are counted but skipped for content analysis. Binary .scn files are counted only.

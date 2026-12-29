@@ -12,7 +12,7 @@ assert len(routes) == len(set(routes.values())) == 23
 for route, path in routes.items():
     assert route in skill and route in (base / path).read_text(encoding='utf8').splitlines()[0], route
 for path in base.rglob('*.md'):
-    if 'node_modules' in path.parts:
+    if {'dist', 'target', 'node_modules'}.intersection(path.relative_to(base).parts):
         continue
     for link in re.findall(r'\]\(([^)]+)\)', path.read_text(encoding='utf8')):
         if '://' not in link:

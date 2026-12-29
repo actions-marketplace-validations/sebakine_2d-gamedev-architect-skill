@@ -60,3 +60,64 @@ fn inspect_games_without_mutation() {
     }
     fs::remove_dir_all(root).unwrap();
 }
+#[test]
+fn lifecycle_and_inventory() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-lifecycle-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+    let run = |args: &[&str], ok: bool| {
+        let output = Command::new(env!("CARGO_BIN_EXE_gda"))
+            .current_dir(&root)
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.success(), ok, "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    run(&["install", "--host", "codex", "--dry-run"], true);
+    assert_eq!(fs::read_dir(&root).unwrap().count(), 0);
+    run(&["install", "--host", "codex"], true);
+    run(&["install", "--host", "antigravity"], true);
+    let skill = root.join(".agents/skills/2d-gamedev-architect-skill");
+    let module = skill.join("modules/12-doctor.md");
+    fs::write(&module, "my edits").unwrap();
+    run(&["install", "--host", "codex"], false);
+    run(&["update", "--host", "codex"], true);
+    assert_ne!(fs::read_to_string(module).unwrap(), "my edits");
+    let old = fs::read_dir(root.join(".gda-backups"))
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    assert_eq!(
+        fs::read_to_string(old.join("modules/12-doctor.md")).unwrap(),
+        "my edits"
+    );
+    run(&["uninstall", "--host", "codex"], true);
+    assert!(!skill.exists());
+    fs::write(
+        root.join("room.tscn"),
+        "[ext_resource path=\"res://lost.gd\"]",
+    )
+    .unwrap();
+    fs::write(root.join("game.gd"), "pass\n".repeat(501)).unwrap();
+    fs::write(
+        root.join("package.json"),
+        r#"{"dependencies":{"phaser":"3"}}"#,
+    )
+    .unwrap();
+    let result: serde_json::Value =
+        serde_json::from_str(&run(&["analyze", "--json"], true)).unwrap();
+    assert_eq!(result["scripts"], 1);
+    assert_eq!(result["scene_assets"], 1);
+    assert_eq!(result["dependencies"][0], "phaser");
+    assert_eq!(result["findings"].as_array().unwrap().len(), 2);
+    fs::remove_dir_all(root).unwrap();
+}

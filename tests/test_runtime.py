@@ -33,6 +33,9 @@ class Runtime(unittest.TestCase):
         for host in HOSTS:
             root = self.root / host
             dest = install(root, host)
+            expected = (BASE / 'runtime-files.txt').read_text().splitlines()
+            actual = [p.relative_to(dest).as_posix() for p in dest.rglob('*') if p.is_file()]
+            self.assertCountEqual(expected, actual)
             self.assertEqual(install(root, host), dest)
             for script, args in [('init_project', ['--engine', 'web', '--root', root]),
                                  ('doctor', [root]), ('validate_state', [root])]:
