@@ -35,7 +35,7 @@ The load sample includes automation delay. Set thresholds before testing on comp
 ## Domain regression
 
 Verify the `/arch` Locomotion contract with unit tests in the game's engine:
-- **Godot 4** (`test/unit/test_locomotion.gd`): assert that `resolve(false, -1.0)` returns `RISING`, `resolve(false, 0.0)` returns `FALLING`, and `resolve(true, 0.0)` returns `GROUNDED`.
+- **Godot 4** (GDScript unit test `test_locomotion` under `test/unit/`): assert that `resolve(false, -1.0)` returns `RISING`, `resolve(false, 0.0)` returns `FALLING`, and `resolve(true, 0.0)` returns `GROUNDED`.
 - **Unity EditMode** (`LocomotionTests`): assert that calling `Resolve(false, 0f)` followed by `Resolve(false, 1f)` stays in `Falling` and emits `Changed` exactly once.
 
 ## Studio Visual & Presentation Gate (Tests ≠ Done)

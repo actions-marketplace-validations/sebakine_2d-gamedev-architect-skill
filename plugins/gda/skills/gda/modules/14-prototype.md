@@ -2,7 +2,7 @@
 
 Role: gameplay-engineer. Use agents/gameplay-engineer.md for the review criteria.
 
-Build the smallest graybox with input, obstacle, goal and reset using placeholder geometry and no polish assets. Follow the active engine guide (`engines/<engine>/GUIDE.md`) and confirmed `/arch` contracts so simulation rules stay decoupled from presentation from day one. Read `docs/LESSONS.md` first to avoid repeating known engine pitfalls.
+Build the smallest graybox with input, obstacle, goal and reset using placeholder geometry and no polish assets. Follow the active engine guide under `engines/` and confirmed `/arch` contracts so simulation rules stay decoupled from presentation from day one. Read `docs/LESSONS.md` first to avoid repeating known engine pitfalls.
 
 **Graybox boundary**: `/prototype` proves mechanics, controls and win/loss flow internally — it is **never** a presentable vertical slice. Before showing a finished build to players or entering `/release`, route through `/art` (Production Art, Lighting & Audio Pass) and `/juice`.
 

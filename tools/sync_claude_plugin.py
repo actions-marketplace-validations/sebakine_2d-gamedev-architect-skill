@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DST = ROOT / "plugins/gda"
 
-PLUGIN_VERSION = "1.3.0"
+PLUGIN_VERSION = "1.3.1"
 
 README = """# GDA — GameDev Architect
 
@@ -71,7 +71,7 @@ The load sample includes automation delay. Set thresholds before testing on comp
 ## Domain regression
 
 Verify the `/arch` Locomotion contract with unit tests in the game's engine:
-- **Godot 4** (`test/unit/test_locomotion.gd`): assert that `resolve(false, -1.0)` returns `RISING`, `resolve(false, 0.0)` returns `FALLING`, and `resolve(true, 0.0)` returns `GROUNDED`.
+- **Godot 4** (GDScript unit test `test_locomotion` under `test/unit/`): assert that `resolve(false, -1.0)` returns `RISING`, `resolve(false, 0.0)` returns `FALLING`, and `resolve(true, 0.0)` returns `GROUNDED`.
 - **Unity EditMode** (`LocomotionTests`): assert that calling `Resolve(false, 0f)` followed by `Resolve(false, 1f)` stays in `Falling` and emits `Changed` exactly once.
 
 ## Studio Visual & Presentation Gate (Tests ≠ Done)
@@ -106,6 +106,10 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
         (
             "via subagents or labeled `self-review`.",
             "via isolated reviewer passes or labeled `self-review`.",
+        ),
+        (
+            "Load one `engines/<engine>/GUIDE.md`, one `genres/<slug>/GUIDE.md`, and matched `agents/`",
+            "Load the matching engine guide under `engines/`, the matching genre guide under `genres/`, and matched `agents/`",
         ),
     ],
     "routes.json": [
@@ -159,6 +163,10 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
         ),
     ],
     "modules/04-clean-architecture.md": [
+        (
+            "Save as `locomotion.gd` in Movement/Domain.",
+            "Save as a GDScript file named `locomotion` in Movement/Domain.",
+        ),
         (
             "public event Action<Mode, Mode> Changed = delegate { };",
             "public event Action<Mode, Mode>? Changed;",
@@ -228,6 +236,12 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
             "Compare design specs against scenes, handlers and explicit `GDA-Requires:` paths directly within the game root (path presence alone does not verify runtime behavior).",
         ),
     ],
+    "modules/14-prototype.md": [
+        (
+            "Follow the active engine guide (`engines/<engine>/GUIDE.md`) and confirmed `/arch` contracts",
+            "Follow the active engine guide under `engines/` and confirmed `/arch` contracts",
+        ),
+    ],
     "modules/17-optimize.md": [
         (
             "When a GDA source checkout and Cargo are available, run `cargo run --release --locked -- frames frames.csv 60` there with the actual trace path and target FPS. One positive millisecond duration per line, optional frame_ms header. Capture at least 100 steady-state frames. Exit 1 signals a p95 budget miss, 2 invalid input. Without Cargo, sort the durations and use rank ceil(0.95 × count) starting at one. Report p99 and over-budget count even on a pass.",
@@ -282,6 +296,10 @@ SANITIZE_RULES: dict[str, list[tuple[str, str]]] = {
     ],
     "templates/REVIEW_PROTOCOL.md": [
         (
+            '"location": "inventory.gd:42",',
+            '"location": "inventory_script:42",',
+        ),
+        (
             "Run gda report FILE1.json FILE2.json for Markdown or append --json for automation. Use explicit files from one revision. Exit 1 means at least one unresolved critical or high finding. Exit 2 means invalid input. A zero exit does not establish coverage. Without the CLI, list reviewers, coverage gaps and all findings sorted by severity manually.",
             "Compile explicit review files from one revision into a single Markdown report listing reviewers, coverage gaps and all findings sorted by severity. Any unresolved critical or high finding blocks ship readiness; zero findings alone does not establish full coverage.",
         ),
@@ -315,6 +333,8 @@ POLICY_REGEX_ALL = [
 
 POLICY_REGEX_NON_ROOT = [
     ("web URL or local IP outside README/plugin.json", re.compile(r"(https?://|127\.0\.0\.1|localhost)", re.I)),
+    ("ccTLD-like script extension (.gd/.rs/.py/.sh)", re.compile(r"\b[A-Za-z_][A-Za-z0-9_-]*\.(gd|rs|py|sh)\b", re.I)),
+    ("angle-bracket path placeholder", re.compile(r"/<[a-z_-]+>/", re.I)),
 ]
 
 

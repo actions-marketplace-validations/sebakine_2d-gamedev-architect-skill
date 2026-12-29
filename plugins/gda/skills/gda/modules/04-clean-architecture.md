@@ -18,7 +18,7 @@ Hitbox emits attack ID, target and damage request. Hurtbox filters masks and for
 
 ## Equivalent domain FSMs
 
-Save as `locomotion.gd` in Movement/Domain. Resolve after contact and launch have been reconciled.
+Save as a GDScript file named `locomotion` in Movement/Domain. Resolve after contact and launch have been reconciled.
 
 ```gdscript
 class_name Locomotion

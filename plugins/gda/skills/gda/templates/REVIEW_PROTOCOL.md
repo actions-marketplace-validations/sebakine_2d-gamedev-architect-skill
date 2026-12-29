@@ -14,7 +14,7 @@ Use a new directory under docs/reviews per revision and round. Write one JSON ob
       "severity": "high",
       "status": "open",
       "summary": "Key count increases after reload",
-      "location": "inventory.gd:42",
+      "location": "inventory_script:42",
       "evidence": "Save with 1 key. Reload twice. Expected 1, observed 3.",
       "action": "Restore inventory once and replay both reloads."
     }
