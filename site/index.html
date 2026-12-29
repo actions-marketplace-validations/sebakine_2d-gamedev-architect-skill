@@ -41,8 +41,8 @@
 <div class="wrap chapter" id="install">
 <div><span class="eyebrow">01 / {{Setup|Instalación}}</span>
 <h2>{{Start in your game folder|Empieza en tu proyecto}}</h2>
-<p>{{Extract all 13 folders from the standalone ZIP into the path for your agent. Open a new session and select GDA.|Extrae las 13 carpetas del ZIP en la ruta de tu asistente. Abre una sesión nueva y selecciona GDA.}}</p>
-<a class="link" href="@repo/blob/main/docs/installation.md">{{CLI, Python and skills.sh options|Alternativas con CLI, Python y skills.sh}} ↗</a>
+<p>{{Extract all 13 folders from the standalone ZIP into the path for your agent, or install via the official Claude Directory. Open a new session and select GDA.|Extrae las 13 carpetas del ZIP en la ruta de tu asistente o instálalo desde el Directorio Oficial de Claude. Abre una sesión nueva y selecciona GDA.}}</p>
+<a class="link" href="https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory">{{Claude Official Directory|Directorio Oficial de Claude}} ↗</a> · <a class="link" href="@repo/blob/main/docs/installation.md">{{CLI, Python and skills.sh options|Alternativas con CLI, Python y skills.sh}} ↗</a>
 </div>
 <div>
 <table><thead><tr><th>{{Agent|Asistente}}</th><th>{{Destination|Destino}}</th></tr></thead><tbody>
@@ -73,7 +73,7 @@ gda graph . --mermaid</pre></div>
 
 <div class="wrap library" id="routes"><span class="eyebrow">04 / {{Skill guide|Guía de la skill}}</span>
 <h2>{{Explore 29 routes|Explora las 29 rutas}}</h2>
-<p>{{Select one task. GDA reads its module and relevant specialist profiles. The project keeps decisions in docs/STATE.md and fixes in docs/LESSONS.md.|Elige una tarea. GDA consulta su módulo y los perfiles necesarios. Las decisiones se guardan en docs/STATE.md y las soluciones en docs/LESSONS.md.}}</p>
+<p>{{Select one task. GDA loads only the active module and coordinates 12 specialist studio roles (design, art, gameplay, audio, shader/VFX, performance and QA). The project keeps decisions in docs/STATE.md and fixes in docs/LESSONS.md.|Elige una tarea. GDA carga solo el módulo activo y coordina 12 especialistas de estudio (diseño, arte, jugabilidad, audio, shaders/VFX, rendimiento y QA). Las decisiones se guardan en docs/STATE.md y las soluciones en docs/LESSONS.md.}}</p>
 <label hidden id="search">{{Find a route|Buscar una ruta}} <input id="filter" type="search" placeholder="{{Try /art, level or performance|Prueba /art, nivel o rendimiento}}"><output id="count" aria-live="polite">29 / 29</output></label>
 <section id="cards"></section>
 <p id="empty" hidden>{{No matches. Try a shorter phrase or clear the search.|Sin resultados. Prueba una palabra más corta o borra la búsqueda.}}</p></div>
@@ -82,7 +82,7 @@ gda graph . --mermaid</pre></div>
 <div>
 <details><summary>{{Can I use GDA on an existing game?|¿Puedo usar GDA en un juego que ya empecé?}}</summary><p>{{Ask for /doctor in read-only mode, then /review with your design document. Confirm which engine version your project uses before changing code.|Pide /doctor en modo de solo lectura y luego /review con tu documento de diseño. Confirma la versión del motor antes de cambiar el código.}}</p></details>
 <details><summary>{{Does the skill need Rust or Python?|¿Necesito Rust o Python?}}</summary><p>{{The standalone ZIP needs neither. Prebuilt CLI archives are available for Windows, Linux and Intel macOS on x86-64.|El ZIP funciona sin ambos. Hay ejecutables del CLI para Windows, Linux y macOS Intel en x86-64.}}</p></details>
-<details><summary>{{What has been tested?|¿Qué se ha probado?}}</summary><p>{{Godot passed five headless suites with an audio shutdown warning. Phaser and KAPLAY passed isolated scene restart checks in Chrome. Unity and Bevy have no runtime verification here.|Godot pasó cinco pruebas sin ventana con un aviso de audio al cerrar. Phaser y KAPLAY pasaron pruebas aisladas de reinicio en Chrome. Unity y Bevy siguen sin pruebas de ejecución.}} <a class="link" href="@repo/blob/main/docs/VERSION-SUPPORT.md">{{Evidence|Evidencia}} ↗</a></p></details>
+<details><summary>{{What has been tested?|¿Qué se ha probado?}}</summary><p>{{Godot 4.7.2 passed five headless suites cleanly with zero shutdown leaks. Phaser and KAPLAY passed isolated scene restart checks in Chrome. Unity and Bevy have static analysis and guide checks; runtime execution remains unverified here.|Godot 4.7.2 pasó cinco pruebas sin ventana de forma limpia y sin fugas al cerrar. Phaser y KAPLAY pasaron pruebas aisladas de reinicio en Chrome. Unity y Bevy cuentan con análisis estático y guías; su ejecución real sigue pendiente aquí.}} <a class="link" href="@repo/blob/main/docs/VERSION-SUPPORT.md">{{Evidence|Evidencia}} ↗</a></p></details>
 <details><summary>{{Can I suggest a change?|¿Puedo proponer mejoras?}}</summary><p><a class="link" href="@repo/issues/new/choose">{{Report an issue|Reporta un problema}}</a> {{or|o}} <a class="link" href="@repo/blob/main/CONTRIBUTING.md">{{submit a pull request|envía una pull request}}</a>.</p></details>
 </div></div>
 </main>

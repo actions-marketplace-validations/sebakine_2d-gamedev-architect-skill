@@ -1,60 +1,71 @@
 <div align="center">
 
-<img src="assets/branding/gda.svg" width="72" alt="GDA">
+<img src="assets/branding/gda.svg" width="76" alt="GDA">
 <h1>GameDev Architect</h1>
-<strong>Una skill de IA para desarrollar videojuegos 2D y 2.5D</strong>
+<strong>Convierte tu asistente de IA en un estudio disciplinado de videojuegos 2D y 2.5D</strong>
 
-[English](README.md) · [Español](README.es.md) · [Instalación](#install) · [Aether Sanctum](#showcase) · [29 rutas](docs/commands.md) · [Web](https://sebakine.github.io/2d-gamedev-architect-skill/es.html)
+[English](README.md) · [Español](README.es.md) · [Instalación](#install) · [Flujo del estudio](#workflow) · [Aether Sanctum](#showcase) · [29 Rutas](docs/commands.md) · [Web](https://sebakine.github.io/2d-gamedev-architect-skill/es.html)
 
 [![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-51d9be)](LICENSE) [![v1.3.0](https://img.shields.io/badge/descargar-v1.3.0-7568df)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.3.0/gda-skills-standalone.zip)
 
 </div>
 
-**GDA ayuda a tu asistente de programación a diseñar un nivel jugable, diagnosticar errores y revisar una versión del juego.** Usa los archivos del proyecto para recordar las decisiones entre sesiones. Incluye guías de **Godot 4, Unity, Phaser, KAPLAY y Bevy (Rust)**.
+**GDA equipa a tu asistente de programación con un flujo de estudio real, 12 especialistas, memoria persistente del proyecto y un verificador local en Rust** para que tu juego no termine pareciendo un proyecto genérico hecho con IA. Compatible con **Godot 4, Unity, Phaser, KAPLAY y Bevy (Rust)** en **Claude Code, Codex, Antigravity, Cursor y Windsurf**.
 
 ![Aether Sanctum en Godot 4. Un caballero salta entre plataformas iluminadas por antorchas en un santuario en ruinas.](assets/showcase/aether-sanctum.png)
 
-*Aether Sanctum · Godot 4.7.2 · Forward+ · Captura de escritorio del [proyecto de referencia](showcase/godot-aether-sanctum).*
+*Aether Sanctum · Godot 4.7.2 · Forward+ · Captura de escritorio del [proyecto de referencia](showcase/godot-aether-sanctum) creado y verificado con GDA.*
+
+<a id="workflow"></a>
+## Por qué funciona GDA
+
+Casi todos los juegos hechos con IA fallan por lo mismo: un script gigante que hace todo, decisiones olvidadas entre chats, arte plano y regresiones que nadie detecta. GDA evita esto con tres mecanismos:
+
+```mermaid
+flowchart LR
+  Idea["Idea / Bug"] --> Route["Enrutador de 1 fase<br/>29 rutas · carga 1 módulo"]
+  Route --> Studio["12 Especialistas<br/>Diseño · Arte · Código · Audio · QA"]
+  Studio --> Memory["Memoria del proyecto<br/>docs/STATE.md + docs/LESSONS.md"]
+  Memory --> Rust["CLI local en Rust + MCP<br/>analyze · slop · assets · graph"]
+  Rust --> Gate["Compuerta humana<br/>Evidencia jugable en motor"]
+```
+
+- **Estudio coordinado de 12 especialistas ([roles](agents)):** Game Designer, Producer, Gameplay Engineer, Technical Artist, Level Designer, Narrative Designer, UI/UX Designer, Systems Designer, Sound Designer, Shader/VFX Artist, Performance Engineer y QA Engineer — convocados solo cuando la fase activa los necesita.
+- **Memoria persistente sin quemar tokens ([economía](docs/token-economy.md)):** Carga un único módulo de fase, una guía de motor y una de género por turno. Las decisiones bloqueadas viven en `docs/STATE.md` (`<= 30` líneas) y los errores resueltos en `docs/LESSONS.md` para no repetir fallos.
+- **Verificación local sin gastar tokens ([CLI Rust](docs/cli.md)):** Analizador estático sin conexión, grafo de dependencias, detector de anti-patrones de IA, auditoría PNG de transparencia/halos/presupuestos y servidor MCP local (**8 herramientas, 69 recursos, 29 prompts**).
 
 <a id="install"></a>
 ## Instalación
 
-1. **[Descarga el ZIP de la skill](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.3.0/gda-skills-standalone.zip)** desde la [versión 1.3.0](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.3.0). Funciona sin Rust, Python ni Node.
-2. Extrae las 13 carpetas directamente en la ubicación indicada dentro de tu juego. Mantén la skill principal junto a sus 12 especialistas.
-3. Abre una sesión nueva en la carpeta del juego. Selecciona la skill o indica al asistente el archivo de la tabla.
+Elige **un solo método** por proyecto y abre una sesión nueva en la raíz de tu juego:
 
-| Asistente | Archivo después de extraer | Primera petición |
+| Método | Ideal para | Cómo empezar |
 |---|---|---|
-| Claude Code | `.claude/skills/gda/SKILL.md` | `/gda /pitch` |
-| Codex | `.agents/skills/gda/SKILL.md` | `$gda /doctor` |
-| Antigravity | `.agents/skills/gda/SKILL.md` | `Usa GDA /plan` |
-| Cursor | `.cursor/skills/gda/SKILL.md` | `Usa GDA /debug` |
+| **[Directorio Oficial de Claude](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory)** | Claude Code, Cowork y Claude apps | Instalación oficial en 1 clic (ciclo de revisión independiente) |
+| **[ZIP independiente (v1.3.0)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.3.0/gda-skills-standalone.zip)** | Cero dependencias (sin Rust, Python ni Node) | Extrae las 13 carpetas (`gda` + 12 `gda-*`) directamente en la carpeta de skills de tu asistente |
+| **[CLI Rust](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.3.0) / `skills.sh`** | Flujo en terminal, MCP y actualizaciones limpias | `gda install --host cursor --root .` o vista previa con `npx skills add sebakine/2d-gamedev-architect-skill --list` |
 
-Codex y Antigravity comparten una copia. Las rutas con barra son instrucciones para GDA. Los atajos nativos dependen del asistente.
+| Asistente | Carpeta destino para el ZIP | Archivo esperado del router | Primera petición |
+|---|---|---|---|
+| Claude Code | `.claude/skills/` | `.claude/skills/gda/SKILL.md` | `/gda /pitch` |
+| Codex | `.agents/skills/` | `.agents/skills/gda/SKILL.md` | `$gda /doctor` |
+| Antigravity | `.agents/skills/` | `.agents/skills/gda/SKILL.md` | `Usa GDA /plan` |
+| Cursor | `.cursor/skills/` | `.cursor/skills/gda/SKILL.md` | `Usa GDA /debug` |
+| Windsurf | `.windsurf/skills/` | `.windsurf/skills/gda/SKILL.md` | `Usa GDA /resume` |
 
-<details><summary><b>Instalación en un comando con el CLI Rust, skills.sh y plugins</b></summary>
-
-Con el [ejecutable gda](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.3.0) en PATH, ejecuta esto desde tu juego. Puedes sustituir `cursor` por `claude`, `codex`, `antigravity` o `windsurf`.
-
-```sh
-gda install --host cursor --root .
-```
-
-Este método instala una skill portátil llamada `2d-gamedev-architect-skill`. Elige un solo método por proyecto.
-
-[Claude Directory](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory) · [skills.sh / Python](docs/installation.md) · [Plugins](docs/plugins.md) · [MCP](docs/cli.md)
-
-</details>
+Codex y Antigravity comparten `.agents/skills/`. Las rutas con barra como `/pitch` son instrucciones internas para GDA; los atajos nativos dependen de cada cliente. Consulta la [guía completa de instalación](docs/installation.md), [paquetes de plugins](docs/plugins.md) y [primera sesión](docs/getting-started.md).
 
 ## Tu primera revisión
 
+Pega este mensaje en tu asistente dentro de cualquier juego existente:
+
 > Usa GDA /doctor en modo de solo lectura. Identifica el motor y las pruebas de su versión. Sigue lo que ocurre al reiniciar dos veces. Señala un riesgo, el archivo que revisarías y cómo reproducirlo. Indica qué quedó sin verificar.
 
-Por ejemplo, si al reiniciar cada moneda suma dos puntos, podría quedar un evento registrado en la escena anterior. Pide una prueba que cuente una sola respuesta por moneda antes y después de reiniciar dos veces.
+Por ejemplo, si al reiniciar cada moneda suma dos puntos, suele quedar un evento registrado en la escena anterior. Pide una prueba que cuente una sola respuesta por moneda antes y después de reiniciar dos veces.
 
-<details><summary>¿Empiezas un juego? Copia este mensaje</summary>
+<details><summary><b>¿Empiezas un juego desde cero? Copia este prompt de /pitch</b></summary>
 
-> Usa GDA /pitch. Tengo seis horas para crear un juego de plataformas en Godot donde una linterna revela caminos ocultos. Compara dos formas de enseñar la mecánica, define cómo se gana y se pierde y espera mi aprobación antes de programar.
+> Usa GDA /pitch. Tengo seis horas para crear un juego de plataformas en Godot donde una linterna revela caminos ocultos. Compara dos formas de enseñar la mecánica, recomienda motor y dirección visual con evidencia, define cómo se gana y se pierde y espera mi aprobación antes de programar.
 
 </details>
 
@@ -62,40 +73,41 @@ Por ejemplo, si al reiniciar cada moneda suma dos puntos, podría quedar un even
 
 | En tus palabras | Ruta | Qué obtienes |
 |---|---|---|
-| ¿Qué puedo terminar este fin de semana? | [`/plan`](modules/02-agile-roadmap.md) | Un objetivo jugable y qué dejar fuera |
-| ¿Dónde quedamos? | [`/resume`](modules/11-resume.md) | Decisiones guardadas y próxima prueba |
-| Mi personaje atraviesa las paredes | [`/debug`](modules/18-debug.md) | Pasos para reproducirlo y comprobar colisiones |
-| Mis sprites tienen bordes blancos | [`/art`](modules/03-art-audio-spec.md) | Revisión de transparencia, filtrado y atlas |
-| Los golpes no tienen fuerza | [`/juice`](modules/05-game-feel-juice.md) | Ajustes de ritmo, sonido y efectos |
-| El juego da tirones en el móvil | [`/optimize`](modules/17-optimize.md) | Prueba en dispositivo y presupuesto por fotograma |
-| ¿Podemos lanzar esta versión? | [`/release`](modules/23-release.md) | Bloqueos, pruebas y plan de recuperación |
+| Tengo una idea de juego, ¿por dónde empiezo? | [`/pitch`](modules/01-discovery-gdd.md) | 2–3 opciones concretas, motor/arte con evidencia y compuerta de aprobación |
+| ¿Qué puedo terminar este fin de semana? | [`/plan`](modules/02-agile-roadmap.md) | Un hito jugable con recortes explícitos y criterios de aceptación |
+| ¿Dónde quedamos? | [`/resume`](modules/11-resume.md) | Decisiones guardadas en `STATE.md` y próxima prueba a correr |
+| Mi personaje atraviesa las paredes | [`/debug`](modules/18-debug.md) | Reproducción de causa raíz, revisión de colisiones y registro en `LESSONS.md` |
+| Mis sprites se ven planos o tienen bordes blancos | [`/art`](modules/03-art-audio-spec.md) | Traductor visual a ajustes reales: alfa/halos, filtrado e iluminación |
+| Los golpes no tienen fuerza | [`/juice`](modules/05-game-feel-juice.md) | Hitstop, anticipación, cámara, sonido y respuesta de impacto |
+| El juego da tirones en el móvil | [`/optimize`](modules/17-optimize.md) | Prueba en dispositivo, draw calls/memoria y presupuesto de fotograma |
+| ¿Podemos lanzar esta versión en Steam / itch.io? | [`/release`](modules/23-release.md) | Bloqueos, checklists de SteamPipe/butler, evidencia y plan de rollback |
 
-GDA selecciona una de [29 rutas](docs/commands.md) y consulta los [roles](agents) necesarios. El juego guarda decisiones en `docs/STATE.md` y soluciones en `docs/LESSONS.md`. Tú apruebas los cambios y evalúas el resultado en el motor.
+Explora las [29 rutas](docs/commands.md), [5 guías de motores](engines) y [12 guías de géneros](genres).
 
 <a id="showcase"></a>
-## Aether Sanctum
+## Proyecto de referencia: Aether Sanctum
 
 <p><img src="assets/showcase/entrance.png" width="49%" alt="Primera sala y cristal"> <img src="assets/showcase/portal.png" width="49%" alt="Centinela protegiendo el portal"></p>
 
-Abre [project.godot](showcase/godot-aether-sanctum/project.godot) en Godot 4.7.2. Reúne tres cristales y llega al portal. Las [cinco pruebas sin ventana](showcase/godot-aether-sanctum/tests/run_tests.gd) cubren saltos, combate y reinicios. Sigue en revisión un [aviso de audio al cerrar](docs/baseline-96bbd5b.md).
+Abre [project.godot](showcase/godot-aether-sanctum/project.godot) en Godot 4.7.2 para inspeccionar un vertical slice completo hecho con GDA (paralaje con iluminación, mapas normales, feedback de combate, rig de audio a 48 kHz y fronteras limpias de dominio/adaptadores). Reúne tres cristales y alcanza el portal. Las [cinco pruebas sin ventana](showcase/godot-aether-sanctum/tests/run_tests.gd) pasan limpias sin fugas al cerrar, y tanto `gda analyze --strict` como `gda slop --strict` terminan con cero hallazgos.
 
-## Diagnóstico local y MCP
+## CLI local en Rust y servidor MCP
 
-El [CLI opcional en Rust](docs/cli.md) revisa dependencias y errores frecuentes. El servidor MCP local ofrece 8 herramientas, 69 recursos y 29 prompts (`gda_assets` requiere compilación de desarrollo).
+El [CLI opcional en Rust](docs/cli.md) funciona sin conexión y sin dependencias externas en ejecución. Su servidor MCP local expone **8 herramientas, 69 recursos y 29 prompts** (`gda_assets` y el enrutamiento por `intent` en `gda_next` requieren compilación de desarrollo hasta la próxima release).
 
 ```sh
-gda doctor .
-gda analyze . --json
-gda slop . --strict
-gda graph . --mermaid
+gda doctor .                  # Evidencia de motor/versión y validación de STATE.md
+gda analyze . --strict        # Ciclos de dependencia, God Objects, escenas y señales rotas
+gda slop . --strict           # Godot 3 antiguo, input mixto Unity, Find/logs en bucle, unwraps Bevy
+gda graph . --mermaid         # Exporta el grafo de scripts (Mermaid, DOT o JSON)
 ```
 
-**Solo en desarrollo.** `gda assets . --json` revisa PNG y `gda next . --intent "el juego se cierra"` sugiere una ruta. Ambas funciones requieren compilar este código. Las descargas 1.3.0 son anteriores a estos cambios.
+**Novedades en rama de desarrollo** (compilando desde fuente con `cargo install --path . --locked`): `gda assets . --json` audita integridad de PNG, presupuestos RGBA8 y heurísticas opcionales de transparencia falsa/halo alfa/paleta; `gda next --intent "el juego se cierra"` mapea frases en español o inglés a la ruta respetando el estado.
 
-[Pruebas por motor](docs/VERSION-SUPPORT.md) · [GitHub Actions](docs/action.md) · [FPS](docs/performance.md) · [MCP](docs/cli.md) · [FAQ](docs/faq.md) · [Compatibilidad](docs/compatibility.md)
+[Pruebas por motor](docs/VERSION-SUPPORT.md) · [GitHub Actions](docs/action.md) · [Fluidez FPS](docs/performance.md) · [CLI y MCP](docs/cli.md) · [Solución de problemas](docs/troubleshooting.md) · [FAQ](docs/faq.md) · [Compatibilidad](docs/compatibility.md) · [Hoja de ruta](ROADMAP.md)
 
-## Contribuir
+## Contribuir y seguridad
 
-[Abre un issue](https://github.com/sebakine/2d-gamedev-architect-skill/issues/new/choose) con la versión del motor y los pasos para reproducir el problema o [envía una pull request](CONTRIBUTING.md) con un cambio concreto y una [prueba](TESTING.md).
+[Abre un issue](https://github.com/sebakine/2d-gamedev-architect-skill/issues/new/choose) con la versión del motor y los pasos para reproducir, reporta vulnerabilidades de forma privada según [SECURITY.md](SECURITY.md) o [envía una pull request](CONTRIBUTING.md) con un cambio acotado y una [prueba](TESTING.md).
 
 [Apache-2.0](LICENSE) · [NOTICE](NOTICE) · [sebakine](https://github.com/sebakine)

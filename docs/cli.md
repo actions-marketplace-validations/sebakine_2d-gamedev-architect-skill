@@ -7,7 +7,7 @@ Install from the repository with `cargo install --path . --locked`. Alternativel
 | `gda doctor ../game [--json]` | Identify root markers and check state if present |
 | `gda validate ../game [--json]` | Require state and flag conflicts for CI |
 | `gda next ../game /prototype` | Recommend a phase using state and prerequisites. [Routing guide](plugins.md) |
-| `gda next ../game --intent "Mi personaje atraviesa las paredes"` | Development build only. Suggest a phase using English or Spanish phrases. Uses the same prerequisites as explicit routes. |
+| `gda next [ROOT] --intent "Mi personaje atraviesa las paredes"` | Development build only. Suggest a phase using English or Spanish phrases (diacritic-insensitive; also supported via MCP `gda_next.intent`). Uses the same prerequisites as explicit routes. |
 | `gda state init\|get\|set ...` | Atomically initialize, read or update `docs/STATE.md` respecting `Locked` keys |
 | `gda analyze ../game [--index] [--strict]` | Static dependency/cycle/God Object/asset scan with explicit coverage (`gd`, `cs`, `js`/`ts`/`mjs`/`tsx`, `rs`; configurable via `.gdarc.json`) |
 | `gda assets ../game [--json\|--sarif] [--strict]` | Development build only. Decode static PNGs and check explicit project budgets and import rules. |
@@ -99,7 +99,7 @@ Review coverage manually. A self-review or a partial report can still exit 0. Ne
 
 ## Local intent suggestions (unreleased)
 
-The optional `--intent` flag matches a small bilingual phrase list. Give it a single task in quotes, up to 4096 UTF-8 bytes. It returns the inferred request and the phase allowed by project state. For example, a prototype request without an agreed loop leads to `/pitch`. Unknown, ambiguous or explicitly negated phrases can return exit 2. Choose an explicit route in that case. Matching cannot interpret every negation or infer consent. The command only suggests a phase and never executes a request. MCP and direct slash routes keep their existing contracts.
+The optional `--intent` flag (and the optional `intent` argument of MCP `gda_next`) matches a small bilingual phrase list with Spanish diacritic folding (for example `"¿Dónde quedamos?"` and `"donde quedamos"` both map to `/resume`). Give it a single task in quotes, up to 4096 UTF-8 bytes (`ROOT` defaults to `.` when omitted). It returns the inferred request and the phase allowed by project state. For example, a prototype request without an agreed loop leads to `/pitch`. Unknown, ambiguous or explicitly negated phrases return exit 2 (or an MCP error). Choose an explicit route in that case. Matching cannot interpret every negation or infer consent. The command only suggests a phase and never executes a request.
 
 ## PNG audit (unreleased)
 
@@ -149,4 +149,4 @@ Exit 0 passes the selected policy. Exit 1 means errors or, with `--strict`, warn
 
 Only successfully decoded images contribute width × height × 4 bytes each, excluding mipmaps and compression. Equal budgets pass. The existing `analyze` command retains its header-only threshold (16 MiB by default, inclusive). Neither measures actual GPU allocations.
 
-The decoded size check limits both base RGBA8 and expanded output to 64 MiB by default (configurable from 1 byte to 256 MiB). The encoded file cap is 256 MiB and each axis is limited to 65,536 pixels. A separate 16 MiB decoder allocation budget applies. These are per-image safeguards, not a process memory guarantee. Dot entries, build/cache directories shared with analyze, configured ignore_dirs, symlinks and Windows reparse points are skipped. Scan an ordinary local copy if cloud placeholders are skipped. The walk stops with an error beyond depth 32 or 20,000 non-excluded entries. Other image formats are outside this audit; heuristics (`005`, `006`, `008`) are opt-in per profile directory and never block by default.
+The decoded size check limits both base RGBA8 and expanded output to 64 MiB by default (configurable from 1 byte to 256 MiB). The encoded file cap is 256 MiB and each axis is limited to 65,536 pixels. A separate 16 MiB decoder allocation budget applies. These are per-image safeguards, not a process memory guarantee. Dot entries, build/cache directories shared with analyze, configured ignore_dirs, symlinks and redirected Windows junctions/mount points are skipped (while ordinary local OneDrive cloud entries at their canonical path remain eligible). The walk stops with an error beyond depth 32 or 20,000 non-excluded entries. Other image formats are outside this audit; heuristics (`005`, `006`, `008`) are opt-in per profile directory and never block by default.
