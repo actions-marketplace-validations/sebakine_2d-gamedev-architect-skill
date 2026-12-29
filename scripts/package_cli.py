@@ -15,9 +15,10 @@ Path('dist').mkdir(exist_ok=True)
 with zipfile.ZipFile(f'dist/gda-{host}.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
     archive.write(binary, exe)
     archive.write('LICENSE')
+    archive.write('templates/REVIEW_PROTOCOL.md', 'REVIEW_PROTOCOL.md')
     archive.write('docs/plugins.md', 'plugins.md')
     archive.write('docs/performance.md', 'performance.md')
-    archive.write('docs/cli.md', 'CLI.md')
+    archive.writestr('CLI.md', Path('docs/cli.md').read_text(encoding='utf8').replace('../templates/REVIEW_PROTOCOL.md', 'REVIEW_PROTOCOL.md'))
     for package in packages:
         if package['name'] == 'gda':
             continue

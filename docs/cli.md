@@ -48,3 +48,20 @@ gda analyze ../game --index --json
 - PNG base memory uses width × height × 4 from the header. Individual estimates of at least 16 MiB are flagged. This omits compression, mipmaps, device formats and runtime residency.
 - Add a separate line `GDA-Requires: src/player.ts` to a Markdown document under docs/. Use exact project-relative paths with forward slashes. Missing or excluded files trigger a location-specific review. This checks presence, not gameplay behavior.
 - Only --index writes .gda-index-rc6.json in the game root. Keep this local metadata out of version control. It caches script facts by size and modification time. After restoring timestamps or editing the index, omit --index for a clean scan. Assets, documents and graph relationships are checked each run.
+
+## Consolidate review findings
+
+```sh
+gda report gameplay.json qa.json > review.md
+gda report gameplay.json qa.json --json
+```
+
+Pass one file per reviewer for a single revision. See the [evidence format](../templates/REVIEW_PROTOCOL.md). The Rust CLI reads existing evidence locally. It does not launch agents or verify their claims. Keep input files separate from the output. Capture stdout even on exit 1.
+
+| Exit | Meaning |
+|---|---|
+| 0 | No unresolved critical or high findings in supplied reports |
+| 1 | At least one critical or high finding is open or unverified |
+| 2 | Invalid input, duplicate reviewer or finding ID, or mixed revisions |
+
+Review coverage manually. A self-review or a partial report can still exit 0. Never publish solely on that basis.

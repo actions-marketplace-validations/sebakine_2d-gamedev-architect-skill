@@ -47,6 +47,12 @@ modules/20-refactor.md
 modules/21-save.md
 modules/22-export.md
 modules/23-release.md
+modules/24-review-loop.md
+modules/25-drift.md
+modules/26-resolve.md
+modules/27-audit.md
+modules/28-bootstrap.md
+modules/29-lite.md
 references/accessibility.md
 references/game-design.md
 references/game-patterns.md
@@ -60,5 +66,6 @@ templates/ARCHITECTURE_TEMPLATE.md
 templates/GDD_TEMPLATE.md
 templates/PLAYTEST_TEMPLATE.md
 templates/RELEASE_TEMPLATE.md
+templates/REVIEW_PROTOCOL.md
 templates/ROADMAP_TEMPLATE.md
 templates/STATE_TEMPLATE.md

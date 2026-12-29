@@ -23,5 +23,11 @@
 - [/save](../modules/21-save.md) — save
 - [/export](../modules/22-export.md) — export
 - [/release](../modules/23-release.md) — release
+- [/review-loop](../modules/24-review-loop.md) — verify a change in bounded rounds
+- [/drift](../modules/25-drift.md) — compare design and behavior
+- [/resolve](../modules/26-resolve.md) — retest findings
+- [/audit](../modules/27-audit.md) — evaluate build readiness
+- [/bootstrap](../modules/28-bootstrap.md) — document an existing game
+- [/lite](../modules/29-lite.md) — make a bounded change
 
 [architecture](./architecture.md) · [compatibility](./compatibility.md) · [faq](./faq.md) · [getting-started](./getting-started.md) · [installation](./installation.md) · [token-economy](./token-economy.md) · [troubleshooting](./troubleshooting.md)

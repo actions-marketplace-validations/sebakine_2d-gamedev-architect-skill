@@ -223,3 +223,55 @@ fn routing_respects_existing_games_and_design_gates() {
     }
     fs::remove_dir_all(root).unwrap();
 }
+#[test]
+fn review_exit_codes_and_evidence() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-evidence-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+    let sample = include_str!("../templates/REVIEW_PROTOCOL.md")
+        .split("```json")
+        .nth(1)
+        .unwrap()
+        .split("```")
+        .next()
+        .unwrap();
+    let mut qa: serde_json::Value = serde_json::from_str(sample).unwrap();
+    let mut gameplay = qa.clone();
+    gameplay["reviewer"] = serde_json::json!("gameplay-engineer");
+    gameplay["findings"] = serde_json::json!([]);
+    fs::write(root.join("game.json"), gameplay.to_string()).unwrap();
+    let check = |data: &serde_json::Value, code: i32| {
+        fs::write(root.join("qa.json"), data.to_string()).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_gda"))
+            .current_dir(&root)
+            .args(["report", "game.json", "qa.json", "--json"])
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(code));
+        if code == 2 {
+            assert!(out.stdout.is_empty());
+            return;
+        }
+        let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(report["reviews"].as_array().unwrap().len(), 2);
+        assert_eq!(report["blockers"], code);
+        assert_eq!(
+            report["findings"][0]["evidence"],
+            data["findings"][0]["evidence"]
+        );
+    };
+    check(&qa, 1);
+    qa["findings"][0]["status"] = serde_json::json!("verified");
+    qa["findings"][0]["evidence"] =
+        serde_json::json!("Retest: key count remained 1 after two reloads.");
+    check(&qa, 0);
+    qa["revision"] = serde_json::json!("other");
+    check(&qa, 2);
+    fs::remove_dir_all(root).unwrap();
+}

@@ -3,6 +3,7 @@ mod analyze;
 mod architecture;
 mod install;
 mod project;
+mod report;
 use std::{
     env,
     fs::File,
@@ -38,7 +39,7 @@ fn percentile(sorted: &[f64], p: usize) -> f64 {
 
 fn run() -> Result<bool, String> {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    let usage="gda next [ROOT] [/phase]\ngda hosts [--root DIR]\ngda install|update|uninstall --host NAME [--root DIR] [--dry-run]\ngda analyze [ROOT] [--index] [--json|--markdown]\ngda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS";
+    let usage="gda report FILE.json [MORE.json ...] [--json]\ngda next [ROOT] [/phase]\ngda hosts [--root DIR]\ngda install|update|uninstall --host NAME [--root DIR] [--dry-run]\ngda analyze [ROOT] [--index] [--json|--markdown]\ngda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS";
     match args.first().and_then(|v| v.to_str()) {
         Some("--version") if args.len() == 1 => {
             println!("gda {}", env!("CARGO_PKG_VERSION"));
@@ -62,6 +63,7 @@ fn run() -> Result<bool, String> {
             return Ok(true);
         }
         Some("hosts" | "install" | "update" | "uninstall") => return install::run(&args),
+        Some("report") => return report::run(&args[1..]),
         Some("analyze") => return analyze::run(&args[1..]),
         Some("doctor" | "validate") => {
             let json = args.last().unwrap() == "--json";

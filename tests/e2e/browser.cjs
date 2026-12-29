@@ -13,7 +13,7 @@ const base='http://127.0.0.1:18322/';
  page.on('requestfailed',req=>errors.push(req.url()));
  await page.goto(base);
  await page.waitForSelector('section a');
- assert.equal(await page.locator('section a').count(),23);
+ assert.equal(await page.locator('section a').count(),29);
  await page.click('#lang');
  await page.waitForURL('**/es.html');
  await page.fill('input','nivel');

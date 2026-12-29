@@ -21,5 +21,11 @@
   "/refactor": "modules/20-refactor.md",
   "/save": "modules/21-save.md",
   "/export": "modules/22-export.md",
-  "/release": "modules/23-release.md"
+  "/release": "modules/23-release.md",
+  "/review-loop": "modules/24-review-loop.md",
+  "/drift": "modules/25-drift.md",
+  "/resolve": "modules/26-resolve.md",
+  "/audit": "modules/27-audit.md",
+  "/bootstrap": "modules/28-bootstrap.md",
+  "/lite": "modules/29-lite.md"
 }

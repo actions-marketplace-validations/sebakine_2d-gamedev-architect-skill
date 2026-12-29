@@ -1,5 +1,9 @@
 # Changes
 
+## 1.0.0-rc.8
+
+Adds six review and maintenance routes, a shared evidence format, and Rust consolidation with severity ordering, revision checks and machine-readable output.
+
 ## 1.0.0-rc.7
 
 Local plugin previews for four hosts, eight selectable specialist skills and a read-only Rust phase recommender. Existing directory installations retain their original name.

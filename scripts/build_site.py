@@ -14,7 +14,7 @@ url = 'https://sebakine.github.io/2d-gamedev-architect-skill/'
 repo = 'https://github.com/sebakine/2d-gamedev-architect-skill'
 routes = json.loads((base / 'routes.json').read_text())
 template = (base / 'site/index.html').read_text(encoding='utf8')
-labels = 'Idea|Plan|Arte|Arquitectura|Efectos|Narrativa|Interfaz|Pruebas|Seguridad|Inicio|Reanudar|Diagnóstico|Revisión|Prototipo|Nivel|Equilibrio|Rendimiento|Depuración|Sesión de juego|Refactorización|Guardado|Exportación|Lanzamiento'.split('|')
+labels = 'Idea|Plan|Arte|Arquitectura|Efectos|Narrativa|Interfaz|Pruebas|Seguridad|Inicio|Reanudar|Diagnóstico|Revisión|Prototipo|Nivel|Equilibrio|Rendimiento|Depuración|Sesión de juego|Refactorización|Guardado|Exportación|Lanzamiento|Revisión iterativa|Divergencias|Resolución|Auditoría|Documentación inicial|Cambio breve'.split('|')
 translations = dict(zip(routes, labels, strict=True))
 
 

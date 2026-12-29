@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[English](README.md)　·　[Español](README.es.md)　·　[Website](https://sebakine.github.io/2d-gamedev-architect-skill/)　·　[23 commands](docs/commands.md)　·　[Releases](https://github.com/sebakine/2d-gamedev-architect-skill/releases)
+[English](README.md)　·　[Español](README.es.md)　·　[Website](https://sebakine.github.io/2d-gamedev-architect-skill/)　·　[29 commands](docs/commands.md)　·　[Releases](https://github.com/sebakine/2d-gamedev-architect-skill/releases)
 
 [![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-6dfada)](LICENSE) ![Python](https://img.shields.io/badge/Python-3.10%2B-7461ed) ![Rust](https://img.shields.io/badge/Rust-CLI-e98952)
 
@@ -69,7 +69,7 @@ Codex and Antigravity share an installation. Choose one option and open a fresh 
 | Antigravity | `Use 2d-gamedev-architect-skill /plan` |
 | Cursor | `Use 2d-gamedev-architect-skill /debug` |
 
-[Host setup and troubleshooting](docs/installation.md) · [All 23 routes](docs/commands.md)
+[Host setup and troubleshooting](docs/installation.md) · [All 29 routes](docs/commands.md)
 
 ## First session
 
@@ -105,6 +105,21 @@ gda routes
 
 `doctor` accepts games without GDA state. `validate` requires docs/STATE.md and flags engine conflicts. [CLI guide](docs/cli.md)
 
+## Specialist review
+
+| Route | When to use it |
+|---|---|
+| `/bootstrap` | Document an existing game without changing code |
+| `/drift` | Compare design rules with observed behavior |
+| `/review-loop` | Review one revision from multiple perspectives over at most three rounds |
+| `/resolve` | Choose fixes and rerun tests |
+| `/audit` | Check architecture, performance and release risks |
+| `/lite` | Make a bounded change with acceptance criteria |
+
+> Use GDA /review-loop to check if reloading twice duplicates inventory keys. Separate gameplay and QA evidence. Leave code unchanged.
+
+Each reviewer writes a [JSON report](templates/REVIEW_PROTOCOL.md). Run `gda report gameplay.json qa.json` to combine the evidence. The agent must identify shared-context reviews. You decide what to change.
+
 ## Architecture review
 
 ```sh
@@ -126,7 +141,7 @@ cargo run --release --locked -- frames frames.csv 60
 
 ## How context stays small
 
-The agent reads a state file of up to 30 lines and loads one phase at a time. It can consult a single engine and genre guide when needed. The 23 routes are chat instructions. Automatic discovery depends on the editor.
+The agent reads a state file of up to 30 lines and loads one phase at a time. It can consult a single engine and genre guide when needed. The 29 routes are chat instructions. Automatic discovery depends on the editor.
 
 ## Contribute
 

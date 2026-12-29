@@ -8,7 +8,7 @@ skill = (base / 'SKILL.md').read_text(encoding='utf8')
 meta = yaml.safe_load(skill.split('---')[1])
 assert meta['name'] == '2d-gamedev-architect-skill' and meta['description']
 routes = json.loads((base / 'routes.json').read_text())
-assert len(routes) == len(set(routes.values())) == 23
+assert len(routes) == len(set(routes.values())) == 29
 for route, path in routes.items():
     assert route in skill and route in (base / path).read_text(encoding='utf8').splitlines()[0], route
 for path in base.rglob('*.md'):

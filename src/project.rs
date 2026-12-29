@@ -190,7 +190,7 @@ pub fn next(root: &Path, request: Option<&str>) -> Result<bool, String> {
     };
     if matches!(
         route,
-        "/prototype" | "/refactor" | "/save" | "/juice" | "/ui" | "/level"
+        "/lite" | "/prototype" | "/refactor" | "/save" | "/juice" | "/ui" | "/level"
     ) {
         if fields.as_ref().is_none_or(|f| f["Loop"] == "undecided") {
             (route, reason) = ("/pitch", "Confirm loop before implementation")

@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[English](README.md)　·　[Español](README.es.md)　·　[Sitio web](https://sebakine.github.io/2d-gamedev-architect-skill/)　·　[23 comandos](docs/commands.md)　·　[Versiones](https://github.com/sebakine/2d-gamedev-architect-skill/releases)
+[English](README.md)　·　[Español](README.es.md)　·　[Sitio web](https://sebakine.github.io/2d-gamedev-architect-skill/)　·　[29 comandos](docs/commands.md)　·　[Versiones](https://github.com/sebakine/2d-gamedev-architect-skill/releases)
 
 [![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-6dfada)](LICENSE) ![Python](https://img.shields.io/badge/Python-3.10%2B-7461ed) ![Rust](https://img.shields.io/badge/Rust-CLI-e98952)
 
@@ -69,7 +69,7 @@ Codex y Antigravity comparten instalación. Elige una sola opción. Abre una ses
 | Antigravity | `Usa 2d-gamedev-architect-skill /plan` |
 | Cursor | `Usa 2d-gamedev-architect-skill /debug` |
 
-[Instrucciones por agente](docs/installation.md) · [Las 23 rutas](docs/commands.md)
+[Instrucciones por agente](docs/installation.md) · [Las 29 rutas](docs/commands.md)
 
 ## Primera sesión
 
@@ -105,6 +105,21 @@ gda routes
 
 `doctor` admite juegos sin inicializar. `validate` exige docs/STATE.md y detecta conflictos con el motor. [Guía de la CLI](docs/cli.md)
 
+## Revisión por especialistas
+
+| Ruta | Cuándo usarla |
+|---|---|
+| `/bootstrap` | Documentar un juego existente sin tocar el código |
+| `/drift` | Comparar reglas de diseño con el comportamiento observado |
+| `/review-loop` | Revisar una versión con distintas perspectivas, hasta tres rondas |
+| `/resolve` | Decidir qué corregir y repetir las pruebas |
+| `/audit` | Revisar arquitectura, rendimiento y riesgos de publicación |
+| `/lite` | Hacer un cambio pequeño con criterios de aceptación |
+
+> Usa GDA /review-loop para comprobar si el inventario duplica llaves tras dos recargas. Separa las pruebas de jugabilidad y QA. No cambies el código.
+
+Cada revisor guarda un [informe JSON](templates/REVIEW_PROTOCOL.md). Ejecuta `gda report gameplay.json qa.json` para reunirlos. La CLI ordena la evidencia suministrada. El agente debe indicar si compartió contexto con el autor. La decisión final es tuya.
+
 ## Revisión de arquitectura
 
 ```sh
@@ -126,7 +141,7 @@ cargo run --release --locked -- frames frames.csv 60
 
 ## Cómo conserva el contexto
 
-El agente consulta un estado de hasta 30 líneas y carga una sola fase. Puede consultar una guía de motor y una de género cuando hacen falta. Las 23 rutas funcionan como instrucciones del chat. La detección automática depende del editor.
+El agente consulta un estado de hasta 30 líneas y carga una sola fase. Puede consultar una guía de motor y una de género cuando hacen falta. Las 29 rutas funcionan como instrucciones del chat. La detección automática depende del editor.
 
 ## Participa
 
