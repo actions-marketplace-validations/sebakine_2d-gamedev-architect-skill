@@ -54,12 +54,6 @@ fn extract_unity_guid(line: &str) -> Option<&str> {
     (guid.len() == 32 && !guid.starts_with("0000000000000000")).then_some(guid)
 }
 
-fn extract_unity_guid(line: &str) -> Option<&str> {
-    let (_, tail) = line.split_once("guid:")?;
-    let guid = tail.trim_start().split(|c: char| !c.is_ascii_hexdigit()).next()?;
-    (guid.len() == 32 && !guid.starts_with("0000000000000000")).then_some(guid)
-}
-
 fn scan(root: &Path, index: bool) -> io::Result<Value> {
     let cfg = AnalyzeConfig::load(root)?;
     let max_texture_bytes = cfg.max_texture_mib.saturating_mul(1024 * 1024);
@@ -164,7 +158,10 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
             if ext.eq_ignore_ascii_case("wav") {
                 let bytes = entry.metadata()?.len();
                 if bytes >= max_audio_bytes {
-                    findings.push(format!("{rel}: {} MiB uncompressed WAV audio", bytes / 1048576));
+                    findings.push(format!(
+                        "{rel}: {} MiB uncompressed WAV audio",
+                        bytes / 1048576
+                    ));
                 }
                 continue;
             }

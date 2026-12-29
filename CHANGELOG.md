@@ -1,5 +1,12 @@
 # Changes
 
+## 1.1.0
+
+- **Complete MCP server (`gda mcp`)**: Added 56 MCP Resources (`gda://skill`, `gda://routes`, `gda://state`, 29 phase modules, 4 engine guides, 12 genre guides, 8 specialist profiles), 4 URI templates, 29 native MCP Prompts (`prompts/list`, `prompts/get`) and `gda mcp config --host <claude|cursor|antigravity|codex|generic>`.
+- **Dependency graph & live watch (`gda graph`, `gda watch`)**: Export local script graphs as Mermaid (`--mermaid`), Graphviz DOT (`--dot`) or JSON (`--json`), and continuously watch projects using `.gda-index.json`.
+- **Reusable GitHub Action (`action.yml`)**: Composite Action for running `gda validate`, `gda analyze --index --strict` and optional SARIF report export in any 2D game repository.
+- **Analyzer v2 & Unity parity**: Added `tsconfig.json` `baseUrl`/`paths` alias resolution, Unity `.unity`/`.prefab` GUID cross-checking against `Assets/**/*.meta`, uncompressed `.wav` audio budget checks (`max_audio_mib` in `.gdarc.json`), `examples/unity-tile-puzzle/`, and `tools/benchmark_agents.py`.
+
 ## 1.0.0
 
 First stable release of GameDev Architect (GDA).
