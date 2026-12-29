@@ -1,7 +1,13 @@
-# godot
+# Godot 4
 
-Bind CharacterBody2D in _physics_process, typed signals and InputMap. Use move_and_slide() with zero arguments after setting velocity in pixels per second. Clear buffered actions on scene change.
+## Version notes · 2026-12-29
 
-Forbidden Godot 3 APIs: never emit KinematicBody2D, yield(), move_and_slide(velocity), TileMap (use TileMapLayer) or string-based .connect("sig", ...). For pixel art set default_texture_filter=0 (Nearest) in project.godot. Never leave print() inside _process/_physics_process.
+Match project.godot features to the editor and export templates. config_version alone cannot identify the editor patch. Keep older maps intact. For new 4.3+ work prefer TileMapLayer over deprecated TileMap. Ask before conversion.
 
-Verify project.godot and export presets. Run the room headless then test the actual export. Record engine version, input map, units and export target in docs/ARCHITECTURE.md. Verify identical travel over one second at two render rates.
+## Gotchas
+
+- Slow player → check for double time scaling. In _physics_process give CharacterBody2D velocity in px/s, integrate acceleration with delta, then call move_and_slide() without arguments. Compare one second of travel at 30 and 120 render FPS.
+- Shimmer while panning → isolate camera smoothing, fractional presentation and inherited filtering. For integer pixel art test nearest filtering and snap the final presentation only. Pan one tile at target resolution.
+- Actions fire after reload → inspect InputMap, typed signal connections and buffered presses. Clear scene-owned buffers and replay one tap after two reloads.
+
+Avoid per-frame prints. Record units, input mapping and exact version in docs/ARCHITECTURE.md. Run the room headless, then inspect an actual export.

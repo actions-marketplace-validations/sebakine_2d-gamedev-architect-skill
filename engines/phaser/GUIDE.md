@@ -1,7 +1,13 @@
-# phaser
+# Phaser
 
-Bind Scene update and scene-scoped events. Use elapsed milliseconds divided by 1000 for manual motion. Dispose keyboard handlers on shutdown.
+## Version notes · 2026-12-29
 
-Forbidden Phaser AI-slop patterns: never emit Phaser 2 APIs (game.physics.arcade, sprite.body.velocity without Phaser 3 ArcadePhysics). Never leave console.log() inside update(). Always clamp delta after tab blur so players do not tunnel through walls.
+Read package.json and resolve phaser from the workspace lockfile or pinned browser import. A caret range is not an installed version. Examples below target 3.90.0. Verify other majors separately. Preserve the locked API.
 
-Check asset base URLs under a subpath and exercise resize and focus loss in Playwright. Record engine version, input map, units and export target in docs/ARCHITECTURE.md. Verify identical travel over one second at two render rates.
+## Gotchas
+
+- Twice the score after restart → a Scene can restart after SHUTDOWN. Bind cleanup once per create, detach owned callbacks from external emitters with the original handler and context. Restart twice and count one response per event.
+- Motion jumps after blur → update delta is in milliseconds. For manual velocity integrate delta / 1000 once. Arcade Physics already integrates its velocity. Reset stale input on resume and test collisions after tab switching.
+- Blank deployed canvas → inspect failed asset requests at the real subpath and filename case before changing the loader.
+
+Avoid frame logging and Phaser 2 APIs. Exercise resize, focus and restart in a browser. Compare one-second travel at two frame rates and record version, controls, units and target in docs/ARCHITECTURE.md.

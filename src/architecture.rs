@@ -73,22 +73,27 @@ fn load_tsconfig_aliases(root: &Path) -> Vec<(String, String)> {
     aliases
 }
 
+pub fn project_config(root: &Path) -> io::Result<Value> {
+    let path = root.join(".gdarc.json");
+    if !path.try_exists()? {
+        return Ok(json!({}));
+    }
+    if path.symlink_metadata()?.is_symlink() || !path.is_file() {
+        return Err(io::Error::other("Invalid .gdarc.json path"));
+    }
+    let text = std::fs::read_to_string(&path)?;
+    let data: Value =
+        serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(io::Error::other)?;
+    Ok(data)
+}
+
 impl AnalyzeConfig {
     pub fn load(root: &Path) -> io::Result<Self> {
         let mut cfg = Self {
             ts_aliases: load_tsconfig_aliases(root),
             ..Self::default()
         };
-        let path = root.join(".gdarc.json");
-        if !path.try_exists()? {
-            return Ok(cfg);
-        }
-        if path.symlink_metadata()?.is_symlink() || !path.is_file() {
-            return Err(io::Error::other("Invalid .gdarc.json path"));
-        }
-        let text = std::fs::read_to_string(&path)?;
-        let data: Value =
-            serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(io::Error::other)?;
+        let data = project_config(root)?;
         if let Some(pixel) = data.get("pixel_art") {
             cfg.pixel_art = pixel
                 .as_bool()
@@ -761,8 +766,15 @@ pub fn review(
 }
 
 pub fn png(path: &Path) -> io::Result<Option<u64>> {
+    Ok(png_header(&mut File::open(path)?)?.map(|(w, h)| rgba8_bytes(w, h)))
+}
+
+pub fn rgba8_bytes(w: u32, h: u32) -> u64 {
+    u64::from(w) * u64::from(h) * 4
+}
+
+pub fn png_header(file: &mut impl Read) -> io::Result<Option<(u32, u32)>> {
     let mut bytes = [0u8; 24];
-    let mut file = File::open(path)?;
     if let Err(e) = file.read_exact(&mut bytes) {
         if e.kind() == io::ErrorKind::UnexpectedEof {
             return Ok(None);
@@ -774,6 +786,5 @@ pub fn png(path: &Path) -> io::Result<Option<u64>> {
     }
     let w = u32::from_be_bytes(bytes[16..20].try_into().unwrap());
     let h = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
-    Ok((w > 0 && h > 0 && w <= 0x7fffffff && h <= 0x7fffffff)
-        .then(|| u64::from(w) * u64::from(h) * 4))
+    Ok((w > 0 && h > 0 && w <= 0x7fffffff && h <= 0x7fffffff).then_some((w, h)))
 }

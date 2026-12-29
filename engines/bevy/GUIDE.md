@@ -1,7 +1,13 @@
-# bevy
+# Bevy
 
-Structure gameplay as pure ECS Plugins with small Components, Resources and typed Events. Run physics and fixed movement in `FixedUpdate` using `Time<Fixed>`, and visual interpolation or UI updates in `Update`. Model screen/game phases with `States` and `OnEnter`/`OnExit` cleanup.
+## Version notes · 2026-12-29
 
-Forbidden Bevy AI-slop patterns: never unwrap `Query::single()` or `Option` in hot gameplay systems (use `let Ok(...) = ... else { return; };`), never mutate `Transform` in `Update` without `time.delta_secs()`, and never leave `println!()` inside frame systems. Separate rendering bundles from simulation logic so unit tests run headless with `MinimalPlugins`.
+Inspect workspace Cargo.toml, Cargo.lock, features and resolved Bevy crates. In 0.17 buffered communication uses Message and triggered observers use Event. Check the matching migration guide before translating older examples. Preserve locked versions.
 
-Verify with `cargo test --locked` and headless ECS unit tests before testing windowed builds. Record Bevy version, schedule ordering and input mapping in `docs/ARCHITECTURE.md`.
+## Gotchas
+
+- Missing or repeated input → FixedUpdate may run zero or multiple times per rendered frame. Buffer edges, consume once and order producer before consumer. Step a test with zero and two ticks.
+- Panic on scene change → test queries with zero, one and two matches. Handle the locked API's fallible single-result method and avoid unwrap in gameplay. Check OnEnter and OnExit cleanup.
+- Jitter → integrate simulation velocity once with fixed time. Interpolate presentation in Update without applying delta to absolute poses.
+
+Use small plugins, components and resources. Keep rendering out of headless ECS tests with MinimalPlugins. Avoid frame logging. Run cargo test --locked before a windowed smoke test. Record version, schedules and input in docs/ARCHITECTURE.md.

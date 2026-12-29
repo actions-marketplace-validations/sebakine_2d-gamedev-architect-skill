@@ -105,3 +105,5 @@ Passing unit tests and static analysis is **necessary, never sufficient**. Befor
 5. Append every defect found and its verified prevention rule to `docs/LESSONS.md`.
 
 Block release on crashes, lost progress, broken slice paths or unaddressed visual/presentation defects. Record failing task in Blocker or route verified builds to /security.
+
+For PNG projects with the assets subcommand, capture `gda assets ROOT --strict --sarif` and record the exit code. Distinguish profile violations from decode failures. Report skipped links and empty coverage. Do not treat memory estimates as GPU measurements.

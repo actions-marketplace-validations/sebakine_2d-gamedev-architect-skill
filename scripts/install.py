@@ -6,7 +6,7 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[1]
 HOSTS = json.loads((BASE / 'adapters/hosts.json').read_text())
-RUNTIME = ['SKILL.md', 'routes.json', 'LICENSE', 'agents', 'modules', 'engines',
+RUNTIME = ['SKILL.md', 'routes.json', 'LICENSE', 'docs/VERSION-SUPPORT.md', 'agents', 'modules', 'engines',
            'genres', 'references', 'templates', 'scripts']
 
 

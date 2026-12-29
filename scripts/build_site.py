@@ -7,39 +7,57 @@ from pathlib import Path
 base = Path(__file__).resolve().parents[1]
 out = base / 'dist/public'
 out.mkdir(parents=True, exist_ok=True)
-for item in ('routes.json', 'assets/branding/gda.svg'):
+for name in ('style.css', 'site.js'):
+    shutil.copy2(base / 'site' / name, out / name)
+for item in ('routes.json', 'assets/branding/gda.svg', 'assets/showcase/aether-sanctum.png',
+             'assets/showcase/entrance.png', 'assets/showcase/portal.png'):
     (out / item).parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(base / item, out / item)
 url = 'https://sebakine.github.io/2d-gamedev-architect-skill/'
 repo = 'https://github.com/sebakine/2d-gamedev-architect-skill'
 routes = json.loads((base / 'routes.json').read_text())
 template = (base / 'site/index.html').read_text(encoding='utf8')
-labels = 'Idea|Plan|Arte|Arquitectura|Efectos|Narrativa|Interfaz|Pruebas|Seguridad|Inicio|Reanudar|Diagnóstico|Revisión|Prototipo|Nivel|Equilibrio|Rendimiento|Depuración|Sesión de juego|Refactorización|Guardado|Exportación|Lanzamiento|Revisión iterativa|Divergencias|Resolución|Auditoría|Documentación inicial|Cambio breve'.split('|')
-translations = dict(zip(routes, labels, strict=True))
+labels = {
+    'en': 'Explore an idea|Plan a milestone|Art and sound|Architecture|Game feel|Narrative|Interface|Regression tests|Security|Set up a game|Resume work|Project diagnosis|Code review|Prototype|Level design|Balance|Performance|Debugging|Playtest|Refactor code|Save system|Export a build|Release checklist|Independent reviews|Compare design and code|Resolve findings|Build audit|Document an existing game|Small changes',
+    'es': 'Explorar una idea|Planificar un hito|Arte y sonido|Arquitectura|Sensación de juego|Narrativa|Interfaz|Pruebas de regresión|Seguridad|Configurar un juego|Reanudar|Diagnóstico|Revisión de código|Prototipo|Diseño de niveles|Equilibrio|Rendimiento|Depuración|Prueba con jugadores|Refactorización|Guardado|Exportación|Lanzamiento|Revisiones independientes|Comparar diseño y código|Resolver hallazgos|Auditoría|Documentar un juego|Cambios pequeños',
+}
+order = '/pitch /plan /art /arch /juice /narrative /ui /qa /security /start /resume /doctor /review /prototype /level /balance /optimize /debug /playtest /refactor /save /export /release /review-loop /drift /resolve /audit /bootstrap /lite'.split()
+download = repo + '/releases/download/v1.3.0/gda-skills-standalone.zip'
+image = url + 'assets/showcase/aether-sanctum.png'
 
 
 def build_page(lang: str, filename: str) -> None:
     es = lang == 'es'
-    page = template
+    translations = dict(zip(order, labels[lang].split('|'), strict=True))
+    page = re.sub(r'\{\{([^|{}]+)\|([^{}]+)\}\}', lambda m: m[2 if es else 1], template)
+    page = page.replace('@repo', repo).replace('@zip', download)
     if es:
-        page = re.sub(r' data-es="([^"]*)">[^<]*', r'>\1', page)
         page = page.replace('lang="en"', 'lang="es"').replace('#readme', '/blob/main/README.es.md')
         page = page.replace('href="es.html">Español', 'href="./">English')
-    title = ('GDA | Skill de IA para crear videojuegos 2D y 2.5D' if es else
-             'GDA | AI agent skill for 2D & 2.5D game development')
+    title = ('GameDev Architect (GDA) | Skill de IA para videojuegos 2D y 2.5D' if es else
+             'GameDev Architect (GDA) | AI agent skill for 2D game development')
     description = ('Diseña, estructura y prueba juegos 2D/2.5D' if es else 'Design, architect and test 2D/2.5D games') + (
         ' en Godot 4, Unity, Phaser, KAPLAY y Bevy (Rust) con 12 especialistas para Claude Code, Codex, Antigravity y Cursor.'
         if es else ' in Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust) with 12 studio specialists for Claude Code, Codex, Antigravity and Cursor.')
     canonical = url + (filename if es else '')
     schema = {'@context': 'https://schema.org', '@type': 'SoftwareSourceCode',
               'name': 'GDA · GameDev Architect', 'url': canonical, 'codeRepository': repo,
-              'description': description, 'inLanguage': lang, 'programmingLanguage': ['Python', 'Rust'],
+              'description': description, 'image': image, 'downloadUrl': download, 'inLanguage': lang, 'programmingLanguage': ['Python', 'Rust'],
               'license': repo + '/blob/main/LICENSE', 'author': {'@type': 'Person', 'name': 'sebakine'}}
     head = f"""<title>{title}</title>
 <meta name="description" content="{description}">
 <link rel="canonical" href="{canonical}">
 <link rel="alternate" hreflang="en" href="{url}">
 <link rel="alternate" hreflang="es" href="{url}es.html">
+<link rel="alternate" hreflang="x-default" href="{url}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="{'es_ES' if es else 'en_US'}">
+<meta property="og:image" content="{image}">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="Aether Sanctum · Godot 4.7.2">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{image}">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}">
 <meta property="og:url" content="{canonical}">
@@ -47,10 +65,10 @@ def build_page(lang: str, filename: str) -> None:
     page = re.sub(r'<title>.*?name="description"[^>]+>', lambda _: head, page, flags=re.S)
     cards = []
     for route, path in routes.items():
-        label = translations[route] if es else Path(path).stem[3:].replace('-', ' ')
+        label = translations[route]
         cards.append(f'<a href="{repo}/blob/main/{path}">{route}<span>{label}</span></a>')
     page = page.replace('<section id="cards">', '<section id="cards">' + '\n'.join(cards))
-    if page.count('/blob/main/modules/') != len(routes) or canonical not in page:
+    if page.count('<section id="cards">') != 1 or any(page.count(card) != 1 for card in cards) or canonical not in page or '{{' in page:
         raise ValueError(f'Incomplete static guide: {filename}')
     (out / filename).write_text(page, encoding='utf8')
 
@@ -61,11 +79,16 @@ build_page('es', 'es.html')
 <url><loc>{url}</loc></url><url><loc>{url}es.html</loc></url></urlset>""", encoding='utf8')
 (out / 'llms.txt').write_text(f"""# GDA — GameDev Architect
 
-> An MIT-licensed SKILL.md workflow, Rust CLI, and local MCP server for 2D & 2.5D game design, architecture, anti-slop audits, and QA.
-> Engines: Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust). Specialists: 12 studio roles. Hosts: Claude Code, Codex, Cursor, Gemini CLI and Antigravity.
+> MIT-licensed AI agent skill for 2D and 2.5D game development with Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust). Use with Claude Code, Codex, Antigravity or Cursor.
+> Skill de IA para diseñar, depurar y probar videojuegos 2D y 2.5D.
 
-> Full static AST/lexical analysis covers GDScript (.gd), C# (.cs), JS/TS and Rust/Bevy (.rs via syn), plus 69 local MCP resources (including docs/LESSONS.md failure memory) and a verified Godot 4.7 vertical-slice showcase (showcase/godot-aether-sanctum).
+Choose /pitch for a new game, /doctor for an existing project and /resume for saved decisions. The optional Rust CLI and local MCP server support 7 tools, 69 resources and 29 prompts. The published 1.3.0 CLI predates gda assets and gda next --intent.
 
+- [Standalone skill ZIP 1.3.0]({download})
+- [Skill instructions]({repo}/blob/main/SKILL.md)
+- [Engine versions and verification limits]({repo}/blob/main/docs/VERSION-SUPPORT.md)
+- [Aether Sanctum reference game]({repo}/tree/main/showcase/godot-aether-sanctum)
+- [Rust CLI and MCP]({repo}/blob/main/docs/cli.md)
 - [Claude Official Directory](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory)
 - [English guide]({url})
 - [Guía en español]({url}es.html)

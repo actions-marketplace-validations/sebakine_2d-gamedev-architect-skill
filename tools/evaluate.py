@@ -11,6 +11,11 @@ from pathlib import Path
 
 import tiktoken
 
+if __package__:
+    from . import context_cost
+else:
+    import context_cost
+
 BASE = Path(__file__).resolve().parents[1]
 CLI = BASE / "target/release" / ("gda.exe" if os.name == "nt" else "gda")
 ROUTES = json.loads((BASE / "routes.json").read_text())
@@ -77,7 +82,13 @@ def context():
 
     common = sum(map(count, ("SKILL.md", "routes.json", "templates/STATE_TEMPLATE.md")))
     modules = {route: count(path) for route, path in ROUTES.items()}
-    return {"common": common, "modules": modules,
+    # Keep the original six scenarios comparable. Measure optional lookups separately.
+    shipping = {phase: common + modules[phase] + count("agents/producer.md") +
+                count("engines/godot/GUIDE.md") + count("genres/metroidvania/GUIDE.md")
+                for phase in ("/export", "/release")}
+    shipping["/release"] += count("templates/RELEASE_TEMPLATE.md")
+    shipping["optional_version_matrix"] = count("docs/VERSION-SUPPORT.md")
+    return {"shipping": shipping, "scenarios": context_cost.measure(ROUTES, count, common), "common": common, "modules": modules,
             "median_one": common + statistics.median(modules.values()),
             "max_one": common + max(modules.values()), "all": common + sum(modules.values())}
 
@@ -134,4 +145,7 @@ if __name__ == "__main__":
         print(key, sum(checks.values()), "/", len(checks))
         if not all(checks.values()):
             raise SystemExit([case for case, ok in checks.items() if not ok])
+    context_data = report["context"]
+    if context_data["common"] > 1437 * 1.05 or context_data["scenarios"]["median"] > 2965 * 1.10:
+        raise SystemExit("Context budget exceeded against 96bbd5b. Review dist/evaluation.json")
     print(dest.name)

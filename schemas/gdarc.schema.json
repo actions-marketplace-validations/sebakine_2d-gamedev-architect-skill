@@ -56,6 +56,50 @@
           "error"
         ]
       }
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_decode_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 268435456,
+          "default": 67108864
+        },
+        "max_total_mib": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 17592186044415
+        },
+        "profiles": {
+          "type": "object",
+          "description": "Project-relative directory keys. The closest profile replaces its parent. Use . for the root.",
+          "propertyNames": {
+            "pattern": "^(?:\\.|(?!\\.{1,2}(?:/|$))[^/:\\\\]+(?:/(?!\\.{1,2}(?:/|$))[^/:\\\\]+)*)$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "require_transparency": {
+                "type": "boolean",
+                "default": false
+              },
+              "power_of_two": {
+                "type": "boolean",
+                "default": false
+              },
+              "multiple_of": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65536,
+                "default": 1
+              }
+            }
+          }
+        }
+      }
     }
   },
   "additionalProperties": false

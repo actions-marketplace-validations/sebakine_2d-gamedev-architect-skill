@@ -1,7 +1,9 @@
 //! Local project diagnostics, architecture checks, state management, MCP server, and frame pacing.
 mod analyze;
 mod architecture;
+mod assets;
 mod install;
+mod intent;
 mod mcp;
 mod project;
 mod report;
@@ -113,13 +115,13 @@ fn percentile(sorted: &[f64], p: usize) -> f64 {
 fn completions(shell: &str) -> Result<bool, String> {
     match shell {
         "bash" => println!(
-            "_gda() {{\n  local cur=\"${{COMP_WORDS[COMP_CWORD]}}\"\n  if [[ $COMP_CWORD -eq 1 ]]; then\n    COMPREPLY=( $(compgen -W \"doctor validate next analyze slop graph watch report state frames routes hosts install update uninstall mcp completions --version --help\" -- \"$cur\") )\n  fi\n}}\ncomplete -F _gda gda"
+            "_gda() {{\n  local cur=\"${{COMP_WORDS[COMP_CWORD]}}\"\n  if [[ $COMP_CWORD -eq 1 ]]; then\n    COMPREPLY=( $(compgen -W \"doctor validate next analyze assets slop graph watch report state frames routes hosts install update uninstall mcp completions --version --help\" -- \"$cur\") )\n  fi\n}}\ncomplete -F _gda gda"
         ),
         "zsh" => println!(
-            "#compdef gda\n_gda() {{\n  local -a cmds\n  cmds=(doctor validate next analyze slop graph watch report state frames routes hosts install update uninstall mcp completions)\n  _describe 'command' cmds\n}}\ncompdef _gda gda"
+            "#compdef gda\n_gda() {{\n  local -a cmds\n  cmds=(doctor validate next analyze assets slop graph watch report state frames routes hosts install update uninstall mcp completions)\n  _describe 'command' cmds\n}}\ncompdef _gda gda"
         ),
         "powershell" => println!(
-            "Register-ArgumentCompleter -Native -CommandName gda -ScriptBlock {{\n  param($wordToComplete, $commandAst, $cursorPosition)\n  @('doctor','validate','next','analyze','slop','graph','watch','report','state','frames','routes','hosts','install','update','uninstall','mcp','completions') | Where-Object {{ $_ -like \"$wordToComplete*\" }} | ForEach-Object {{ [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_) }}\n}}"
+            "Register-ArgumentCompleter -Native -CommandName gda -ScriptBlock {{\n  param($wordToComplete, $commandAst, $cursorPosition)\n  @('doctor','validate','next','analyze','assets','slop','graph','watch','report','state','frames','routes','hosts','install','update','uninstall','mcp','completions') | Where-Object {{ $_ -like \"$wordToComplete*\" }} | ForEach-Object {{ [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_) }}\n}}"
         ),
         _ => return Err("Usage: gda completions <bash|zsh|powershell>".into()),
     }
@@ -128,7 +130,7 @@ fn completions(shell: &str) -> Result<bool, String> {
 
 fn run() -> Result<bool, String> {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    let usage = "gda report FILE.json [MORE.json ...] [--json|--sarif]\ngda next [ROOT] [/phase]\ngda state init|get|set ...\ngda hosts [--root DIR]\ngda install|update|uninstall --host NAME [--root DIR] [--dry-run]\ngda analyze [ROOT] [--index] [--json|--markdown] [--strict]\ngda slop [ROOT] [--json] [--strict | --fail-on error|warning]\ngda graph [ROOT] [--mermaid|--dot|--json]\ngda watch [ROOT] [--interval MS] [--once]\ngda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS [--json] [--column NAME]\ngda mcp [config --host NAME]\ngda completions <bash|zsh|powershell>";
+    let usage = "gda report FILE.json [MORE.json ...] [--json|--sarif]\ngda next [ROOT] [/phase]\ngda next ROOT --intent TEXT\ngda state init|get|set ...\ngda hosts [--root DIR]\ngda install|update|uninstall --host NAME [--root DIR] [--dry-run]\ngda analyze [ROOT] [--index] [--json|--markdown] [--strict]\ngda assets [ROOT] [--json|--sarif] [--strict]\ngda slop [ROOT] [--json] [--strict | --fail-on error|warning]\ngda graph [ROOT] [--mermaid|--dot|--json]\ngda watch [ROOT] [--interval MS] [--once]\ngda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS [--json] [--column NAME]\ngda mcp [config --host NAME]\ngda completions <bash|zsh|powershell>";
     match args.first().and_then(|v| v.to_str()) {
         Some("--version") if args.len() == 1 => {
             println!("gda {}", env!("CARGO_PKG_VERSION"));
@@ -144,11 +146,15 @@ fn run() -> Result<bool, String> {
                 .and_then(|v| v.to_str())
                 .is_some_and(|s| matches!(s, "-h" | "--help"))
             {
-                println!("Usage: gda next [ROOT] [/phase]");
+                println!("Usage: gda next [ROOT] [/phase]\ngda next ROOT --intent TEXT");
                 return Ok(true);
             }
+            if args.get(2).is_some_and(|s| s == "--intent") && args.len() == 4 {
+                let hint = intent::suggest(args[3].to_str().ok_or("Invalid intent")?)?;
+                return project::next(std::path::Path::new(&args[1]), Some(hint));
+            }
             if args.len() > 3 {
-                return Err("Usage: gda next [ROOT] [/phase]".into());
+                return Err("Usage: gda next [ROOT] [/phase]\ngda next ROOT --intent TEXT".into());
             }
             let root = args
                 .get(1)
@@ -165,6 +171,7 @@ fn run() -> Result<bool, String> {
         Some("hosts" | "install" | "update" | "uninstall") => return install::run(&args),
         Some("report") => return report::run(&args[1..]),
         Some("analyze") => return analyze::run(&args[1..]),
+        Some("assets") => return assets::run(&args[1..]),
         Some("slop") => return slop::run(&args[1..]),
         Some("graph") => return analyze::run_graph(&args[1..]),
         Some("watch") => return analyze::run_watch(&args[1..]),

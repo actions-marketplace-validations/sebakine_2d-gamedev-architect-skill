@@ -1,4 +1,5 @@
 """Create a deterministic OS-specific CLI archive from a tested release build."""
+from collections import Counter
 import hashlib
 import json
 import subprocess
@@ -32,22 +33,27 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
     write_bytes(archive, exe, binary.read_bytes(), 0o755)
     write_bytes(archive, "LICENSE", Path("LICENSE").read_bytes())
     write_bytes(archive, "REVIEW_PROTOCOL.md", Path("templates/REVIEW_PROTOCOL.md").read_bytes())
+    write_bytes(archive, "docs/VERSION-SUPPORT.md", Path("docs/VERSION-SUPPORT.md").read_bytes())
     write_bytes(archive, "plugins.md", Path("docs/plugins.md").read_bytes())
     write_bytes(archive, "performance.md", Path("docs/performance.md").read_bytes())
     cli_doc = Path("docs/cli.md").read_text(encoding="utf8").replace(
         "../templates/REVIEW_PROTOCOL.md", "REVIEW_PROTOCOL.md"
     )
     write_bytes(archive, "CLI.md", cli_doc.encode("utf8"))
+    counts = Counter(p["name"] for p in packages)
     for package in sorted(packages, key=lambda item: (item["name"], item["version"])):
         if package["name"] == "gda":
             continue
+        folder = package["name"]
+        if counts[folder] > 1:
+            folder += "-" + package["version"]
         directory = Path(package["manifest_path"]).parent
         notices = sorted(directory.glob("LICENSE*")) + sorted(directory.glob("COPYING*"))
         if not notices:
             raise RuntimeError(package["name"])
         for notice in notices:
             if notice.is_file():
-                write_bytes(archive, f"licenses/{package['name']}/{notice.name}", notice.read_bytes())
+                write_bytes(archive, f"licenses/{folder}/{notice.name}", notice.read_bytes())
 
 digest = hashlib.sha256(out.read_bytes()).hexdigest()
 print(f"{digest}  {out.as_posix()}")

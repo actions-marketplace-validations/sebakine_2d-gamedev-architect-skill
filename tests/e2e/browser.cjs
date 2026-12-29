@@ -14,15 +14,49 @@ const base='http://127.0.0.1:18322/';
  await page.goto(base);
  await page.waitForSelector('section a');
  assert.equal(await page.locator('section a').count(),29);
+ await page.click('.gallery a:nth-child(2)');
+ await page.waitForFunction(()=>document.querySelector('#scene').naturalWidth===1280 && document.querySelector('#scene').complete);
+ assert.match(await page.locator('#full').getAttribute('href'),/entrance.png$/);
+ assert.equal(await page.locator('.gallery [aria-current]').count(),1);
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>{window.lastCopy=value}}}));
+ await page.locator('button').first().click();
+ assert.match(await page.evaluate(()=>window.lastCopy), /Use GDA \/debug/);
  await page.click('#lang');
  await page.waitForURL('**/es.html');
  await page.fill('input','nivel');
  assert.equal(await page.locator('section a:visible').count(),1);
+ await page.fill('input','diagnostico');
+ assert.equal(await page.locator('section a:visible').count(),1);
+ await page.fill('input','absent-route');
+ assert.ok(await page.locator('#empty').isVisible());
  await page.fill('input','');
+ assert.equal(await page.locator('section a:visible').count(),29);
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined}));
+ await page.locator('button').first().click();
+ assert.match(await page.evaluate(()=>window.getSelection().toString()),/Usa GDA/);
+ await page.waitForFunction(()=>document.querySelector('button').textContent==='Copiado' || document.querySelector('button').textContent==='Copia manual');
  assert.equal(await page.locator('a[href*="examples/"]').count(),0);
+ for(const width of [320,375,768,850,1280]){
+   await page.setViewportSize({width,height:740});
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+ }
  await page.setViewportSize({width:375,height:740});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
- assert.equal(await page.locator('img').evaluate(img=>img.naturalWidth>0),true);
+ assert.equal(await page.locator('img').evaluateAll(images=>images.every(img=>img.naturalWidth>0)),true);
+ const plain=await browser.newPage({javaScriptEnabled:false});
+ for(const [path,lang] of [['','en'],['es.html','es']]){
+   await plain.goto(base+path);
+   assert.equal(await plain.locator('html').getAttribute('lang'),lang);
+   assert.equal(await plain.locator('#cards a:visible').count(),29);
+   assert.equal(await plain.locator('#search').isVisible(),false);
+   assert.equal(await plain.locator('.gallery a').count(),3);
+   const meta=JSON.parse(await plain.locator('script[type="application/ld+json"]').textContent());
+   assert.equal(meta.inLanguage,lang);
+   assert.equal(meta.url,await plain.locator('link[rel="canonical"]').getAttribute('href'));
+   assert.equal(meta.image,await plain.locator('meta[property="og:image"]').getAttribute('content'));
+   assert.equal(meta.downloadUrl,await plain.locator('.primary').getAttribute('href'));
+   assert.equal(await plain.locator('link[hreflang]').count(),3);
+ }
  assert.deepEqual(errors,[]);
  }finally{if(browser)await browser.close();server.kill()}
 })().catch(err=>{console.error(err);process.exitCode=1});

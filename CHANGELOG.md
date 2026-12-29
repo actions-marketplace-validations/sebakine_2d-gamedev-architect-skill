@@ -1,5 +1,15 @@
 # Changes
 
+## 1.4.0-rc.1 (private candidate)
+
+- Add a read-only Rust PNG audit with alpha coverage, directory-specific rules, byte limits, JSON and SARIF. The existing architecture scan still uses headers only.
+- Add optional English and Spanish phrase matching to `gda next ROOT --intent TEXT`. Ambiguous requests can be declined. Project state and prerequisites still apply.
+- Include the [engine evidence matrix](docs/VERSION-SUPPORT.md), version-specific guidance, visual checks and export and release checklists. Preserve the 7-tool, 69-resource and 29-prompt MCP interface.
+- Update the bilingual setup guides and site. Distinguish the public 1.3.0 downloads from local development builds.
+- Verify portable payloads across matrix candidates before producing final checksums. Hosted builds and provenance verification remain pending.
+
+The Claude Directory submission has a separate version and approval process. This candidate does not update that submission.
+
 ## 1.3.0
 
 - **Studio Co-Creation, Anti-Coder-Art & Cross-Discipline Gate**: Upgraded `SKILL.md`, `/pitch`, `/plan`, `/art`, `/prototype`, `/qa`, `/review`, `/debug`, and `/review-loop` so new games open with plain-language brainstorming (2–3 concrete options + evidence-based engine recommendation across Godot 4, Unity, Phaser/KAPLAY and Bevy + explicit user approval before code), enforce an Anti-Coder-Art visual/audio pipeline (Pixel-Art vs Lit Hand-Painted 2D/2.5D with normal maps, lighting, shaders and 48 kHz audio buses), and require real rendered engine screenshot inspection (`Tests ≠ Done`).

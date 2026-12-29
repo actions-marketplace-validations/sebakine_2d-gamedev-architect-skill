@@ -11,8 +11,8 @@ use std::{
 
 const INDEX_FILE: &str = ".gda-index.json";
 const INDEX_SCHEMA: &str = "gda-v2";
-const MAX_DEPTH: usize = 32;
-const MAX_FILES: usize = 20_000;
+pub(crate) const MAX_DEPTH: usize = 32;
+pub(crate) const MAX_FILES: usize = 20_000;
 
 fn load_index(cache: &Path) -> io::Result<Option<BTreeMap<String, ScriptFacts>>> {
     if !cache.try_exists()? {
@@ -101,20 +101,7 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                 continue;
             }
             if kind.is_dir() {
-                if !matches!(
-                    &*name,
-                    "Library"
-                        | "Temp"
-                        | "Logs"
-                        | "node_modules"
-                        | "target"
-                        | "build"
-                        | "dist"
-                        | "obj"
-                        | "bin"
-                        | "2d-gamedev-architect-skill"
-                ) && !cfg.ignore_dirs.contains(name.as_ref())
-                {
+                if !excluded_dir(&name) && !cfg.ignore_dirs.contains(name.as_ref()) {
                     let rel_dir = path
                         .strip_prefix(root)
                         .unwrap()
@@ -738,4 +725,20 @@ pub fn run_watch(args: &[OsString]) -> Result<bool, String> {
         }
         std::thread::sleep(std::time::Duration::from_millis(interval_ms));
     }
+}
+
+pub(crate) fn excluded_dir(name: &str) -> bool {
+    matches!(
+        name,
+        "Library"
+            | "Temp"
+            | "Logs"
+            | "node_modules"
+            | "target"
+            | "build"
+            | "dist"
+            | "obj"
+            | "bin"
+            | "2d-gamedev-architect-skill"
+    )
 }

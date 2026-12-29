@@ -7,8 +7,10 @@ Install from the repository with `cargo install --path . --locked`. Alternativel
 | `gda doctor ../game [--json]` | Identify root markers and check state if present |
 | `gda validate ../game [--json]` | Require state and flag conflicts for CI |
 | `gda next ../game /prototype` | Recommend a phase using state and prerequisites. [Routing guide](plugins.md) |
+| `gda next ../game --intent "Mi personaje atraviesa las paredes"` | Development build only. Suggest a phase using English or Spanish phrases. Uses the same prerequisites as explicit routes. |
 | `gda state init\|get\|set ...` | Atomically initialize, read or update `docs/STATE.md` respecting `Locked` keys |
 | `gda analyze ../game [--index] [--strict]` | Static dependency/cycle/God Object/asset scan with explicit coverage (`gd`, `cs`, `js`/`ts`/`mjs`/`tsx`, `rs`; configurable via `.gdarc.json`) |
+| `gda assets ../game [--json\|--sarif] [--strict]` | Development build only. Decode static PNGs and check explicit project budgets and import rules. |
 | `gda slop ../game [--json] [--strict \| --fail-on error\|warning]` | Detect GameDev AI-slop anti-patterns (Godot 3 APIs, mixed Unity input, hot-loop Find/logs, FPS-dependent motion, Bevy Query unwraps, opt-in pixel filter) |
 | `gda graph ../game [--mermaid\|--dot\|--json]` | Export the local script dependency graph as Mermaid, Graphviz DOT or JSON |
 | `gda watch ../game [--interval MS] [--once]` | Continuously watch and re-analyze using `.gda-index.json` when scripts change |
@@ -94,3 +96,53 @@ Pass one file per reviewer for a single revision. See the [evidence format](../t
 | 2 | Invalid input, duplicate reviewer or finding ID, or mixed revisions |
 
 Review coverage manually. A self-review or a partial report can still exit 0. Never publish solely on that basis.
+
+## Local intent suggestions (unreleased)
+
+The optional `--intent` flag matches a small bilingual phrase list. Give it a single task in quotes, up to 4096 UTF-8 bytes. It returns the inferred request and the phase allowed by project state. For example, a prototype request without an agreed loop leads to `/pitch`. Unknown, ambiguous or explicitly negated phrases can return exit 2. Choose an explicit route in that case. Matching cannot interpret every negation or infer consent. The command only suggests a phase and never executes a request. MCP and direct slash routes keep their existing contracts.
+
+## PNG audit (unreleased)
+
+Run from the game root. Check `gda --help` for availability. The local Rust command reads one PNG at a time. It never edits assets or writes an index.
+
+```sh
+gda assets .
+gda assets . --json
+gda assets . --strict --sarif
+```
+
+For example, merge these optional properties into the project's `.gdarc.json` if the sprite pipeline requires transparency and the atlas compressor requires four-pixel blocks.
+
+```json
+{
+  "max_texture_mib": 16,
+  "ignore_dirs": ["vendor"],
+  "assets": {
+    "max_decode_bytes": 67108864,
+    "max_total_mib": 128,
+    "profiles": {
+      "sprites": {"require_transparency": true},
+      "sprites/backgrounds": {},
+      "atlases": {"multiple_of": 4},
+      "legacy": {"power_of_two": true}
+    }
+  }
+}
+```
+
+Profiles use exact, case-sensitive directory names relative to the root, separated by forward slashes. Use `.` for the root default. The closest ancestor replaces its parent entirely. No power-of-two, alignment or transparency requirement applies by default. Each pixel counts once, including Adam7 passes. JSON distinguishes a physical alpha channel, tRNS metadata, fully transparent pixels and partial coverage. A used transparent palette entry counts even without a dedicated alpha channel.
+
+| GDA-ASSET rule | Level | Meaning |
+|---|---|---|
+| 001 | Error | Unreadable or invalid PNG |
+| 002 / 010 | Error | Individual / accumulated base RGBA8 estimate exceeds an explicitly set budget |
+| 003 | Error | All pixels opaque despite required transparency |
+| 004 / 009 | Info | Opaque alpha channel / fully transparent image |
+| 007 | Warning | Dimensions violate the selected profile |
+| 011 / 012 | Error | Decoder limit reached / animated PNG unsupported |
+
+Exit 0 passes the selected policy. Exit 1 means errors or, with `--strict`, warnings. Information never blocks. Exit 2 indicates usage, traversal or configuration failure. JSON includes a per-image list and counts. SARIF 2.1.0 maps information to notes. Check decoded versus discovered files and skipped links. Zero PNGs means no coverage.
+
+Only successfully decoded images contribute width × height × 4 bytes each, excluding mipmaps and compression. Equal budgets pass. The existing `analyze` command retains its header-only threshold (16 MiB by default, inclusive). Neither measures actual GPU allocations.
+
+The decoded size check limits both base RGBA8 and expanded output to 64 MiB by default (configurable from 1 byte to 256 MiB). The encoded file cap is 256 MiB and each axis is limited to 65,536 pixels. A separate 16 MiB decoder allocation budget applies. These are per-image safeguards, not a process memory guarantee. Dot entries, build/cache directories shared with analyze, configured ignore_dirs, symlinks and Windows reparse points are skipped. Scan an ordinary local copy if cloud placeholders are skipped. The walk stops with an error beyond depth 32 or 20,000 non-excluded entries. Other image formats and subjective halo or background checks are outside this audit.

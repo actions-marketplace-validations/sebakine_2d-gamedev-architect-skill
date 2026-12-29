@@ -76,6 +76,13 @@ class DistributionCandidate(unittest.TestCase):
             self.assertTrue(scoop["architecture"]["64bit"]["url"].endswith("/" + win_zip))
             self.assertEqual(scoop["architecture"]["64bit"]["hash"], parsed_sums[win_zip])
 
+    def test_version_matrix_in_every_archive(self):
+        name = "docs/VERSION-SUPPORT.md"
+        for artifact in self.manifest["artifacts"]:
+            prefix = {"host-plugin": "skills/gda/", "standalone-skills": "gda/", "cli-archive": ""}[artifact["kind"]]
+            with self.subTest(artifact=artifact["name"]), zipfile.ZipFile(CANDIDATE / artifact["name"]) as archive:
+                self.assertEqual(archive.read(prefix + name), (BASE / name).read_bytes())
+
     def test_plugin_zips_clean_extract_and_validate(self):
         expected_skill_dirs = {"gda"} | {f"gda-{role}" for role in ROLES}
         for host, manifest_rel in HOST_MANIFESTS.items():

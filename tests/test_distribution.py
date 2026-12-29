@@ -1,0 +1,47 @@
+"""Offline consistency checks for the English and Spanish distribution pages."""
+import json
+import re
+import unittest
+from pathlib import Path
+from xml.etree import ElementTree
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "dist/public"
+REPO = "https://github.com/sebakine/2d-gamedev-architect-skill"
+
+
+class DistributionPages(unittest.TestCase):
+    def test_readme_parity(self):
+        pages = [(ROOT / name).read_text(encoding="utf8") for name in ("README.md", "README.es.md")]
+        def targets(text):
+            return set(re.findall(r'\]\(([^)]+)\)|src="([^"]+)"', text))
+        def local(text):
+            return {path for path in targets(text) if not path[0].startswith("https://")}
+        self.assertEqual(local(pages[0]), local(pages[1]))
+        for text in pages:
+            for name in ("Claude Code", "Codex", "Antigravity", "Cursor", "gda-skills-standalone.zip"):
+                self.assertIn(name, text)
+            for href, src in targets(text):
+                if src:
+                    self.assertTrue((ROOT / src).is_file(), src)
+                if href.startswith("#"):
+                    self.assertIn(f'id="{href[1:]}"', text)
+
+    def test_static_discovery(self):
+        routes = json.loads((ROOT / "routes.json").read_text())
+        links = (WEB / "llms.txt").read_text(encoding="utf8")
+        urls = {item.text for item in ElementTree.parse(WEB / "sitemap.xml").iterfind(".//{*}loc")}
+        self.assertEqual(len(urls), 2)
+        for filename in ("index.html", "es.html"):
+            page = (WEB / filename).read_text(encoding="utf8")
+            self.assertNotRegex(page, r"@zip|@repo|\{\{")
+            canonical = re.search(r'rel="canonical" href="([^"]+)"', page)[1]
+            self.assertIn(canonical, urls)
+            self.assertIn(canonical, links)
+            for route, module in routes.items():
+                self.assertIn(f'{REPO}/blob/main/{module}">{route}<span>', page)
+            for path in re.findall(r'(?:src|href)="([^"]+)"', page):
+                if path.startswith(REPO + "/blob/main/"):
+                    self.assertTrue((ROOT / path.split("/blob/main/")[1]).is_file(), path)
+                elif not path.startswith(("https://", "#", "./")):
+                    self.assertTrue((WEB / path).is_file(), path)

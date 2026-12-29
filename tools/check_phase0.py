@@ -85,10 +85,11 @@ def check_sources():
 
 def check_runtime(version, roles, routes):
     binary = ROOT / "target/release" / ("gda.exe" if os.name == "nt" else "gda")
+    check(subprocess.check_output([binary, "--version"], text=True).strip() == f"gda {version}", "CLI version")
     # Exercise the existing installer twice in isolated, disposable games.
     with tempfile.TemporaryDirectory() as tmp:
         for host, destination in json.loads(text("adapters/hosts.json")).items():
-            check_upgrade.verify(binary, Path(tmp) / host, host, destination)
+            check_upgrade.verify(binary, Path(tmp) / ("Juego á 東京 " + host), host, destination)
     for kind, count in (("tools", 7), ("resources", 69), ("prompts", len(routes))):
         request = {"jsonrpc": "2.0", "id": 1, "method": kind + "/list", "params": {}}
         raw = subprocess.check_output([binary, "mcp"], cwd=ROOT, timeout=15,

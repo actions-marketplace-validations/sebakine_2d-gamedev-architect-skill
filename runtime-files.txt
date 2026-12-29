@@ -12,6 +12,7 @@ agents/sound-designer.md
 agents/systems-designer.md
 agents/technical-artist.md
 agents/ui-ux-designer.md
+docs/VERSION-SUPPORT.md
 engines/bevy/GUIDE.md
 engines/godot/GUIDE.md
 engines/kaplay/GUIDE.md
