@@ -302,7 +302,7 @@ header{animation:rise 260ms var(--ease-out) both}
 </style></head><body>
 
 <div class="topbar"><nav>
-  <a class="brand" href="#">GDA <span class="ver">v1.2.0</span></a>
+  <a class="brand" href="#">GDA <span class="ver">v1.3.0</span></a>
   <div class="nav-links">
     <a class="nav-hide" href="#quickstart" data-es="Inicio rápido">Quickstart</a>
     <a class="nav-hide" href="#commands" data-es="29 rutas">29 commands</a>
@@ -327,7 +327,7 @@ header{animation:rise 260ms var(--ease-out) both}
     </div>
     <div class="cta-row">
       <a class="btn btn-primary" href="https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory" data-es="Instalar en Claude">Install in Claude</a>
-      <a class="btn btn-ghost" href="https://github.com/sebakine/2d-gamedev-architect-skill/releases" data-es="Descargar v1.2.0">Download v1.2.0</a>
+      <a class="btn btn-ghost" href="https://github.com/sebakine/2d-gamedev-architect-skill/releases" data-es="Versiones / Descargas">Releases & Downloads</a>
     </div>
     <div class="metrics">
       <div class="metric"><strong>29</strong><span data-es="Rutas guiadas">Guided routes</span></div>
@@ -364,16 +364,16 @@ header{animation:rise 260ms var(--ease-out) both}
     </div>
     <div class="ledger-rows">
       <div class="ledger-row">
-        <h3 data-es="Sin amnesia entre sesiones">No cross-chat amnesia</h3>
+        <h3 data-es="Retoma decisiones guardadas">Resume from saved decisions</h3>
         <p data-es="Un docs/STATE.md de 30 líneas guarda motor, fase y decisiones bloqueadas para retomar con /resume.">A 30-line docs/STATE.md tracks engine, phase, and locked decisions so you resume cleanly with /resume.</p>
       </div>
       <div class="ledger-row">
-        <h3 data-es="Analizador estático y anti-slop en Rust">Static Rust & anti-slop analyzer</h3>
-        <p data-es="Detecta ciclos, God Objects, señales rotas en .tscn, GUIDs faltantes en Unity, scripts huérfanos, APIs obsoletas con gda slop y PNG o WAV pesados.">Flags cycles, God Objects, broken .tscn signals, missing Unity GUIDs, orphan scripts, engine anti-patterns via gda slop, and heavy PNG or WAV files.</p>
+        <h3 data-es="Analizador estático, grafo y anti-slop en Rust">Static Rust, graph & anti-slop analyzer</h3>
+        <p data-es="Analiza GDScript, C#, TypeScript y Rust/Bevy (.rs vía syn), ciclos, God Objects, señales .tscn, GUIDs de Unity y reglas slop.">Scans GDScript, C#, TypeScript and Rust/Bevy (.rs via syn) for cycles, God Objects, broken .tscn signals, Unity GUIDs and engine slop.</p>
       </div>
       <div class="ledger-row">
-        <h3 data-es="Servidor MCP local y GitHub Action">Local MCP server and GitHub Action</h3>
-        <p data-es="Expone 7 herramientas, 61 recursos y 29 prompts con gda mcp, o añade gates y SARIF a tu CI en 5 líneas.">Expose 7 tools, 61 resources, and 29 prompts via gda mcp, or add strict CI gates and SARIF reports in 5 lines.</p>
+        <h3 data-es="Servidor MCP local, memoria de fallas y GitHub Action">Local MCP server, failure memory & GitHub Action</h3>
+        <p data-es="Expone 7 herramientas, 69 recursos (incluidas 8 plantillas como LESSONS_TEMPLATE.md) y 29 prompts, además de SARIF en CI.">Exposes 7 tools, 69 resources (including 8 templates such as LESSONS_TEMPLATE.md) and 29 prompts, plus CI SARIF gates.</p>
       </div>
     </div>
   </div>
@@ -387,11 +387,11 @@ header{animation:rise 260ms var(--ease-out) both}
     </div>
   </div>
   <div class="pipeline">
-    <div class="step"><span class="step-num">01 /pitch</span><strong data-es="Acotar la idea">Scope the loop</strong><span data-es="GDD de una página.">One-page GDD.</span></div>
-    <div class="step"><span class="step-num">02 /plan</span><strong data-es="Slice de 2 semanas">2-week slice</strong><span data-es="Un nivel completo.">One playable level.</span></div>
-    <div class="step"><span class="step-num">03 /arch</span><strong data-es="Contratos limpios">Clean contracts</strong><span data-es="Separa sistemas.">Decouple systems.</span></div>
-    <div class="step"><span class="step-num">04 /juice</span><strong data-es="Construir y pulir">Build and feel</strong><span data-es="Ajuste y feedback.">Tuning and feel.</span></div>
-    <div class="step"><span class="step-num">05 /release</span><strong data-es="Verificar y lanzar">Verify and ship</strong><span data-es="QA, FPS y revisión.">QA, FPS, and gates.</span></div>
+    <div class="step"><span class="step-num">01 /pitch</span><strong data-es="Co-crear y elegir">Co-create & choose</strong><span data-es="Opciones, motor y plan.">Options, engine & plan.</span></div>
+    <div class="step"><span class="step-num">02 /arch</span><strong data-es="Contratos y graybox">Contracts & graybox</strong><span data-es="Mecánicas probables.">Testable core loop.</span></div>
+    <div class="step"><span class="step-num">03 /art</span><strong data-es="Arte, luz y audio">Art, lighting & audio</strong><span data-es="Cero coder-art.">Anti-coder-art pass.</span></div>
+    <div class="step"><span class="step-num">04 /juice</span><strong data-es="Pulido y Game Feel">Polish & Game Feel</strong><span data-es="Feedback y ritmo.">Feedback & pacing.</span></div>
+    <div class="step"><span class="step-num">05 /qa</span><strong data-es="Panel de estudio">Studio Gate</strong><span data-es="Tests + capturas reales.">Tests + live captures.</span></div>
   </div>
 </div>
 
@@ -447,10 +447,11 @@ gda report gameplay.json qa.json --sarif</pre><button class="copy-btn" data-es="
     </div>
     <div class="panel">
       <h3>GitHub Action</h3>
-      <div class="code-box"><pre class="code">- uses: sebakine/2d-gamedev-architect-skill@v1.2.0
+      <div class="code-box"><pre class="code">- uses: sebakine/2d-gamedev-architect-skill@v1.3.0
   with:
     root: .
-    strict: true</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
+    strict: true
+    slop: true</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
       <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/performance.md" data-es="Métricas de rendimiento y FPS">Frame pacing guide</a>
     </div>
   </div>
@@ -479,8 +480,8 @@ gda report gameplay.json qa.json --sarif</pre><button class="copy-btn" data-es="
   </div>
   <div class="faq">
     <details open>
-      <summary data-es="¿Cuánto contexto consume?">How much context does GDA use?</summary>
-      <p data-es="841 tokens para el enrutador y 85 para el estado. Mediana de 1.487 tokens por fase frente a 9.545 cargando todo.">841 router tokens and 85 state tokens. Median 1,487 tokens per phase versus 9,545 loading every module.</p>
+      <summary data-es="¿Cómo ahorra tokens y evita repetir errores?">How does GDA save tokens and avoid repeat bugs?</summary>
+      <p data-es="Carga una fase a la vez (~1.654 tokens frente a 11.690 cargando todos los módulos), consulta el grafo .gda-index.json y registra errores resueltos en docs/LESSONS.md.">Loads one phase at a time (~1,654 tokens vs 11,690 for all modules), queries the .gda-index.json dependency graph, and records resolved bugs in docs/LESSONS.md.</p>
     </details>
     <details>
       <summary data-es="¿Sirve para un juego ya empezado?">Can I use GDA on an existing game?</summary>
@@ -488,14 +489,14 @@ gda report gameplay.json qa.json --sarif</pre><button class="copy-btn" data-es="
     </details>
     <details>
       <summary data-es="¿Necesito instalar Rust o Python?">Do I need Rust or Python installed?</summary>
-      <p data-es="No. Descarga el binario precompilado o el ZIP del plugin desde Releases, o usa el Marketplace de Claude Code.">No. Download a precompiled binary or plugin ZIP from Releases, or install from the Claude Code Marketplace.</p>
+      <p data-es="Los plugins funcionan sin Rust ni Python. Los binarios de la CLI se publican en GitHub Releases y también puedes compilar desde fuente con Cargo.">Plugins work without Rust or Python. Prebuilt CLI archives are published in GitHub Releases, or build from source with Cargo.</p>
     </details>
   </div>
   <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/quality.md" data-es="Ver benchmarks y límites">Benchmarks and limitations</a>
 </div>
 
 <footer>
-  <span>MIT, sebakine, GDA v1.2.0</span>
+  <span>MIT, sebakine, GDA v1.3.0</span>
   <div class="foot-links">
     <a href="https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory" data-es="Directorio Claude">Claude Directory</a>
     <a href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/compatibility.md" data-es="Compatibilidad">Compatibility</a>

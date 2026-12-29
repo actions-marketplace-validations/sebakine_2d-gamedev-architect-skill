@@ -1,7 +1,8 @@
 class Gda < Formula
   desc "Game project diagnostics, architecture checks, MCP server, and frame pacing for GameDev Architect"
   homepage "https://sebakine.github.io/2d-gamedev-architect-skill/"
-  url "https://github.com/sebakine/2d-gamedev-architect-skill/archive/refs/tags/v1.2.0.tar.gz"
+  url "https://github.com/sebakine/2d-gamedev-architect-skill/archive/refs/tags/{{TAG}}.tar.gz"
+  sha256 "{{SOURCE_TARBALL_SHA256}}"
   license "MIT"
 
   depends_on "rust" => :build
@@ -11,6 +12,6 @@ class Gda < Formula
   end
 
   test do
-    assert_match "gda 1.2.0", shell_output("#{bin}/gda --version")
+    assert_match "gda {{VERSION}}", shell_output("#{bin}/gda --version")
   end
 end

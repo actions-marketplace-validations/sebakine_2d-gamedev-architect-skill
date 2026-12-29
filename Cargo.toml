@@ -1,6 +1,6 @@
 [package]
 name = "gda"
-version = "1.2.0"
+version = "1.3.0"
 edition = "2021"
 license = "MIT"
 publish = false
@@ -13,3 +13,5 @@ categories = ["command-line-utilities", "development-tools", "game-development"]
 
 [dependencies]
 serde_json = "1"
+syn = { version = "3", default-features = false, features = ["full", "parsing", "visit"] }
+proc-macro2 = { version = "1", features = ["span-locations"] }

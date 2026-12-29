@@ -1,13 +1,14 @@
 # Frame pacing with Rust
 
-Build the optional GDA CLI from a repository checkout with stable Rust and Cargo. Cargo resolves the dependencies in Cargo.lock. The compact skill ZIP works independently.
+Build the optional GDA CLI from a repository checkout with stable Rust and Cargo. Cargo resolves the dependencies in Cargo.lock. Plugin skills work independently of the CLI.
 
 ```sh
 cargo build --release --locked
 cargo run --release --locked -- frames frames.csv 60
+cargo run --release --locked -- frames frames.csv 60 --column cpu_ms --json
 ```
 
-Export a single column of elapsed milliseconds per rendered frame. Use a decimal point, one duration per line and an optional header. A short synthetic input for checking the parser:
+Export one column of elapsed milliseconds per rendered frame, or a multi-column CSV and select the target column with `--column NAME` (default `frame_ms`). Use a decimal point and one positive finite duration per row. UTF-8 BOM, RFC-4180 quoted fields (including escaped `""` and multiline quoted text in other columns) and custom single-column headers with `--column` are supported. A short synthetic input for checking the parser:
 
 ```csv
 frame_ms

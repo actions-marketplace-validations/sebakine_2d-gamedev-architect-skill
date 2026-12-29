@@ -1,4 +1,24 @@
-# 1.0.0 quality report
+# Quality & Evaluation Reports
+
+- **Latest evaluation & benchmarks:** See [Reproducible Evaluation & Benchmarks](evaluation.md) for the `v1.2.0` baseline comparison, real Godot 4.7.2 vertical-slice evidence (`showcase/godot-aether-sanctum`), and the replicated `N=2×2` isolated paired agent evaluation.
+
+## Windows baseline at 384a134
+
+The [raw 1.2.0 measurements](baseline-384a134.json) precede the stabilization changes. Windows AMD64, tiktoken 0.12.0, release build. See [test instructions](../TESTING.md) to repeat the measurements.
+
+| Check | Observation |
+|---|---|
+| Routing and defensive checks | 44/44 and 5/5 on synthetic projects |
+| Static context | Median 1,506 tokens per phase, maximum 2,443, all modules 9,564 |
+| 200-file benchmark | Full median 65.88 ms, p95 84.51 ms. Indexed median 18.80 ms, p95 26.17 ms |
+| Architecture and graph on src | Zero scripts and zero nodes despite nine Rust files scanned by slop |
+| Slop on src | One error and six warnings in the checker itself |
+| Minimal test projects | All pass validate and strict analyze. Godot fails strict slop with one pixel-filter warning |
+| Prototype without state | CLI selects pitch. Direct MCP prompt returns prototype |
+
+These are observations on one machine. ZIP sizes describe local builds. No game engine ran in these checks. The context comparison excludes optional guides, prompts, chat, tool output and runtime costs. The diagnostic probes are known limitations, not acceptance targets. Keep this snapshot fixed when running new measurements.
+
+## Historical 1.0.0 quality report
 
 This snapshot covers the `1.0.0` Rust CLI, security advisories, upgrade verification, plugin validation and one paired design trial. Historical RC9 raw results remain in [rc9-windows.json](rc9-windows.json). GitHub Actions publishes a separate evaluation artifact per OS. Run `cargo build --release --locked` and `python tools/evaluate.py` from the checkout with tiktoken installed to reproduce the experiment in dist/evaluation.json.
 

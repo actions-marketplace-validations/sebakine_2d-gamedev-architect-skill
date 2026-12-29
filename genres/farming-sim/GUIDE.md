@@ -1,5 +1,8 @@
 # farming-sim
 
-Slice: Harvest a crop. Separate day clock and plot states. Start with two watered days. Log failures before adjusting this parameter. Acceptance: reload at dawn and ensure one growth tick.
+Slice: Till, plant, water and harvest one crop across a two-day cycle and sell it for gold. Separate calendar/day clock, tile-plot state table and shipping economy from tilemap visuals and NPC schedules.
 
-Implement the rule as a pure transition. Exercise it from a Godot RefCounted with GUT, Unity plain C# with EditMode, Phaser scene event or KAPLAY action callback. Keep presentation outside the rule.
+- **Time & growth invariants:** Drive crop growth, stamina recovery and shop restocks from explicit day-rollover transitions, never wall-clock deltas. Watered state must reset predictably at dawn after applying one growth tick.
+- **Economy & persistence:** Store seed cost, growth days, regrow flags and sell value in data tables so profit-per-day is auditable. Serialize plot grids, calendar date, season and inventory with schema versions and atomic saves at sleep/dawn.
+- **Failure modes to catch:** Reloading right after dawn must never double-tick crop growth or double-pay shipping bin earnings; interacting with an out-of-season or fully grown plot must preserve valid tool/stamina state.
+- **Engine verification:** Test day-rollover idempotency, stamina bounds and save/reload round-trips headless in Godot 4, Unity EditMode C#, Bevy ECS tests, Phaser or KAPLAY pure reducers.

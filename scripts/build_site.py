@@ -64,12 +64,15 @@ build_page('es', 'es.html')
 > An MIT-licensed SKILL.md workflow, Rust CLI, and local MCP server for 2D & 2.5D game design, architecture, anti-slop audits, and QA.
 > Engines: Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust). Specialists: 12 studio roles. Hosts: Claude Code, Codex, Cursor, Gemini CLI and Antigravity.
 
+> Full static AST/lexical analysis covers GDScript (.gd), C# (.cs), JS/TS and Rust/Bevy (.rs via syn), plus 69 local MCP resources (including docs/LESSONS.md failure memory) and a verified Godot 4.7 vertical-slice showcase (showcase/godot-aether-sanctum).
+
 - [Claude Official Directory](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory)
 - [English guide]({url})
 - [Guía en español]({url}es.html)
 - [Install]({repo}/blob/main/docs/installation.md)
 - [Commands]({repo}/blob/main/docs/commands.md)
-- [Measured results and limitations]({repo}/blob/main/docs/quality.md)
+- [Benchmarks and evaluation]({repo}/blob/main/docs/evaluation.md)
+- [Quality baseline and limits]({repo}/blob/main/docs/quality.md)
 - [Limits]({repo}/blob/main/docs/compatibility.md)
 - [Source]({repo})
 """, encoding='utf8')

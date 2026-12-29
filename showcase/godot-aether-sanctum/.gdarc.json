@@ -1,0 +1,8 @@
+{
+  "max_lines": 320,
+  "max_texture_mib": 16,
+  "max_audio_mib": 4,
+  "god_object_threshold": 3,
+  "pixel_art": false,
+  "ignore_dirs": []
+}

@@ -1,7 +1,9 @@
 # /balance
 
-Role: game-designer. Use agents/game-designer.md for the review criteria.
+Role: systems-designer. Use agents/systems-designer.md for the review criteria.
 
-Log twenty seeded runs with damage, time, rewards and spend in data/runs.csv. Compare median kill time and net income with GDD goals. Change one parameter, replay identical seeds and retain the before/after table in docs/BALANCE.md.
+Keep all combat, progression and economy parameters in data files (`data/balance.csv` or JSON), never hardcoded constants. Log at least twenty seeded runs in `data/runs.csv` recording seed, damage, TTK, rewards, costs and outcome.
+
+Check boundary states explicitly: zero currency, maximum stacks, rapid repeated pickups and sell/buy loops. Change one parameter at a time, replay identical seeds and retain the before/after comparison table against GDD targets in `docs/BALANCE.md`.
 
 Report evidence and remaining risk. Keep unresolved work in Blocker and set Next to a testable action.

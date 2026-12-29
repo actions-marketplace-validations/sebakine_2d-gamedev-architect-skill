@@ -1,12 +1,12 @@
 {
-  "version": "1.2.0",
+  "version": "{{VERSION}}",
   "description": "Game project diagnostics, architecture checks, MCP server, and frame pacing for GameDev Architect",
   "homepage": "https://sebakine.github.io/2d-gamedev-architect-skill/",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.2.0/gda-1.2.0-windows-x86_64.zip",
-      "hash": "REPLACE_WITH_SHA256_FROM_RELEASE"
+      "url": "https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/{{TAG}}/{{ASSET}}",
+      "hash": "{{SHA256}}"
     }
   },
   "bin": "gda.exe",
@@ -14,7 +14,7 @@
   "autoupdate": {
     "architecture": {
       "64bit": {
-        "url": "https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v$version/gda-$version-windows-x86_64.zip"
+        "url": "https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v$version/{{ASSET}}"
       }
     }
   }

@@ -1,6 +1,16 @@
+use crate::architecture::{contains_marker, lex_strip, AnalyzeConfig};
 use serde_json::{json, Value};
 use std::{ffi::OsString, fs, io, path::Path};
 
+pub const RULES: &[&str] = &[
+    "godot-legacy-api",
+    "godot-pixel-filter",
+    "hot-loop-log",
+    "fps-dependent-motion",
+    "unity-hot-loop-find",
+    "unity-mixed-input",
+    "bevy-hot-unwrap",
+];
 const MAX_DEPTH: usize = 32;
 const MAX_FILES: usize = 20_000;
 
@@ -32,19 +42,27 @@ fn push_finding(
 }
 
 fn check_gdscript(rel: &str, text: &str, findings: &mut Vec<Value>) {
+    let (plain, code) = lex_strip(text, true);
+    let mut original = plain.lines();
+    let text = &code;
     let mut in_process = false;
     let mut in_physics = false;
     for (idx, raw) in text.lines().enumerate() {
         let line_no = idx + 1;
         let trimmed = raw.trim();
+        let plain = original.next().unwrap_or_default();
         if trimmed.is_empty() || trimmed.starts_with('#') {
             continue;
         }
-        if !raw.starts_with([' ', '\t']) && trimmed.starts_with("func ") {
+        if !raw.starts_with([' ', '\t'])
+            && (trimmed.starts_with("func ")
+                || trimmed.starts_with("static func ")
+                || trimmed.starts_with("class "))
+        {
             in_process = trimmed.starts_with("func _process(");
             in_physics = trimmed.starts_with("func _physics_process(");
         }
-        if trimmed.contains("KinematicBody2D") {
+        if contains_marker(trimmed, "KinematicBody2D") {
             push_finding(
                 findings,
                 "godot-legacy-api",
@@ -54,7 +72,7 @@ fn check_gdscript(rel: &str, text: &str, findings: &mut Vec<Value>) {
                 "Godot 3 API 'KinematicBody2D' detected; use CharacterBody2D in Godot 4",
             );
         }
-        if trimmed.contains("yield(") {
+        if contains_marker(trimmed, "yield(") {
             push_finding(
                 findings,
                 "godot-legacy-api",
@@ -74,7 +92,9 @@ fn check_gdscript(rel: &str, text: &str, findings: &mut Vec<Value>) {
                 "Godot 4 move_and_slide() takes no arguments; set velocity first",
             );
         }
-        if trimmed.contains(".connect(\"") {
+        if trimmed.contains(".connect(")
+            && (plain.contains(".connect(\"") || plain.contains(".connect('"))
+        {
             push_finding(
                 findings,
                 "godot-legacy-api",
@@ -84,7 +104,7 @@ fn check_gdscript(rel: &str, text: &str, findings: &mut Vec<Value>) {
                 "String-based Godot 3 signal connect(); use typed signal.connect(callable)",
             );
         }
-        if (in_process || in_physics) && trimmed.contains("print(") {
+        if (in_process || in_physics) && contains_marker(trimmed, "print(") {
             push_finding(
                 findings,
                 "hot-loop-log",
@@ -137,11 +157,15 @@ fn check_csharp(rel: &str, text: &str, findings: &mut Vec<Value>) {
                 "Mixing legacy Input.* with UnityEngine.InputSystem in the same script",
             );
         }
+        let single_line_decl =
+            !trimmed.contains('{') && (trimmed.contains("=>") || trimmed.ends_with(';'));
         if trimmed.contains("void Update(") {
-            in_update = true;
-            in_fixed = false;
-            loop_depth = Some(brace_depth);
-        } else if trimmed.contains("void FixedUpdate(") {
+            if !single_line_decl {
+                in_update = true;
+                in_fixed = false;
+                loop_depth = Some(brace_depth);
+            }
+        } else if trimmed.contains("void FixedUpdate(") && !single_line_decl {
             in_fixed = true;
             in_update = false;
             loop_depth = Some(brace_depth);
@@ -206,7 +230,12 @@ fn check_web_script(rel: &str, text: &str, findings: &mut Vec<Value>) {
         if trimmed.is_empty() || trimmed.starts_with("//") {
             continue;
         }
-        if trimmed.contains("update(") || trimmed.contains("onUpdate(") {
+        if (contains_marker(trimmed, "update(")
+            && !trimmed.contains(".update(")
+            && !trimmed.ends_with(';'))
+            || (contains_marker(trimmed, "onUpdate(")
+                && (trimmed.contains("=>") || trimmed.contains("function")))
+        {
             in_loop = true;
             loop_depth = Some(brace_depth);
         }
@@ -237,35 +266,24 @@ fn check_web_script(rel: &str, text: &str, findings: &mut Vec<Value>) {
 }
 
 fn check_rust_bevy(rel: &str, text: &str, findings: &mut Vec<Value>) {
-    if !text.contains("bevy::") {
-        return;
-    }
-    for (idx, raw) in text.lines().enumerate() {
-        let line_no = idx + 1;
-        let trimmed = raw.trim();
-        if trimmed.is_empty() || trimmed.starts_with("//") {
-            continue;
+    match crate::rust_scan::checks(text) {
+        Ok(hits) => {
+            for (rule, line) in hits {
+                if rule == "bevy-hot-unwrap" {
+                    push_finding(findings,rule,"error",rel,line,"Query single-result unwrap can panic with zero or multiple entities. Handle the result explicitly.");
+                } else {
+                    push_finding(findings,rule,"warning",rel,line,"println! in a Bevy query system. Check its schedule and gate logging if it runs every frame.");
+                }
+            }
         }
-        if trimmed.contains(".single().unwrap()") || trimmed.contains(".single_mut().unwrap()") {
-            push_finding(
-                findings,
-                "bevy-hot-unwrap",
-                "error",
-                rel,
-                line_no,
-                "Query::single().unwrap() panics if entity count != 1; use `let Ok(...) = ... else { return; };`",
-            );
-        }
-        if trimmed.contains("println!(") {
-            push_finding(
-                findings,
-                "hot-loop-log",
-                "warning",
-                rel,
-                line_no,
-                "println!() in Bevy gameplay modules degrades frame pacing; prefer bevy::log or debug guards",
-            );
-        }
+        Err(line) => push_finding(
+            findings,
+            "rust-parse",
+            "error",
+            rel,
+            line,
+            "Cannot analyze Rust syntax. Fix parsing before interpreting findings.",
+        ),
     }
 }
 
@@ -278,7 +296,9 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
     let mut files_scanned = 0usize;
     let mut pending = vec![(root.clone(), 0usize)];
     let mut godot_project: Option<String> = None;
-    let mut state_text: Option<String> = None;
+    let cfg = AnalyzeConfig::load(&root)?;
+    let mut scripts = 0usize;
+    let mut oversized = 0usize;
 
     while let Some((dir, depth)) = pending.pop() {
         if depth > MAX_DEPTH {
@@ -306,7 +326,8 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
                         | "obj"
                         | "bin"
                         | "2d-gamedev-architect-skill"
-                ) {
+                ) && !cfg.ignore_dirs.contains(name.as_ref())
+                {
                     pending.push((path, depth + 1));
                 }
                 continue;
@@ -327,47 +348,69 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
                 godot_project = fs::read_to_string(&path).ok();
                 continue;
             }
-            if rel == "docs/STATE.md" && entry.metadata()?.len() <= 64_000 {
-                state_text = fs::read_to_string(&path).ok();
-                continue;
-            }
             let ext = path.extension().and_then(|x| x.to_str()).unwrap_or("");
             if !matches!(ext, "gd" | "cs" | "ts" | "js" | "tsx" | "mjs" | "rs") {
                 continue;
             }
             if entry.metadata()?.len() > 4_000_000 {
+                oversized += 1;
                 continue;
             }
             let text = fs::read_to_string(&path)?;
+            scripts += 1;
             match ext {
                 "gd" => check_gdscript(&rel, &text, &mut findings),
-                "cs" => check_csharp(&rel, &text, &mut findings),
+                "cs" => check_csharp(&rel, &lex_strip(&text, false).1, &mut findings),
                 "rs" => check_rust_bevy(&rel, &text, &mut findings),
-                _ => check_web_script(&rel, &text, &mut findings),
+                _ => check_web_script(&rel, &lex_strip(&text, false).1, &mut findings),
             }
         }
     }
 
-    if let (Some(proj), Some(st)) = (godot_project, state_text) {
-        let pixel_ppu = st
+    if let Some(proj) = godot_project.filter(|_| cfg.pixel_art) {
+        let filter = proj
             .lines()
-            .any(|l| matches!(l.trim(), "PPU=8" | "PPU=16" | "PPU=32"));
-        if pixel_ppu && !proj.contains("default_texture_filter=0") {
-            push_finding(
-                &mut findings,
-                "godot-pixel-filter",
-                "warning",
-                "project.godot",
-                1,
-                "Pixel-art PPU set in docs/STATE.md without default_texture_filter=0 (Nearest) in project.godot",
-            );
+            .enumerate()
+            .filter_map(|(i, line)| {
+                let (key, value) = line.split_once('=')?;
+                matches!(
+                    key.trim(),
+                    "textures/canvas_textures/default_texture_filter" | "default_texture_filter"
+                )
+                .then_some((i + 1, value.split(';').next()?.trim()))
+            })
+            .last();
+        if !matches!(filter, Some((_, "0"))) {
+            push_finding(&mut findings,"godot-pixel-filter","warning","project.godot",filter.map_or(1,|f|f.0),
+            "pixel_art enabled in .gdarc.json. Check textures/canvas_textures/default_texture_filter=0 (Nearest).");
         }
     }
-
+    findings.retain_mut(|item| {
+        match cfg
+            .rules
+            .get(item["rule"].as_str().unwrap())
+            .map(String::as_str)
+        {
+            Some("off") => false,
+            Some(level) => {
+                item["severity"] = json!(level);
+                true
+            }
+            None => true,
+        }
+    });
+    findings.sort_by(|a, b| {
+        (a["file"].as_str(), a["line"].as_u64(), a["rule"].as_str()).cmp(&(
+            b["file"].as_str(),
+            b["line"].as_u64(),
+            b["rule"].as_str(),
+        ))
+    });
     let errors = findings.iter().filter(|f| f["severity"] == "error").count();
     Ok(json!({
         "ok": errors == 0,
         "files_scanned": files_scanned,
+        "scripts_scanned":scripts,"oversized":oversized,
         "errors": errors,
         "warnings": findings.len() - errors,
         "findings": findings
@@ -375,10 +418,12 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
 }
 
 pub fn run(args: &[OsString]) -> Result<bool, String> {
-    let usage = "Usage: gda slop [ROOT] [--json] [--strict]";
+    let usage = "Usage: gda slop [ROOT] [--json] [--strict | --fail-on error|warning]";
     let mut root = None;
     let (mut machine, mut strict) = (false, false);
-    for arg in args {
+    let mut fail_on = None;
+    let mut iter = args.iter();
+    while let Some(arg) = iter.next() {
         match arg.to_str() {
             Some("-h" | "--help") => {
                 println!("{usage}");
@@ -386,11 +431,21 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
             }
             Some("--json") => machine = true,
             Some("--strict") => strict = true,
+            Some("--fail-on") if fail_on.is_none() => {
+                fail_on = match iter.next().and_then(|v| v.to_str()) {
+                    Some("warning") => Some(true),
+                    Some("error") => Some(false),
+                    _ => return Err(usage.into()),
+                };
+            }
             _ if root.is_none() && !arg.to_string_lossy().starts_with('-') => {
                 root = Some(Path::new(arg))
             }
             _ => return Err(usage.into()),
         }
+    }
+    if strict && fail_on.is_some() {
+        return Err(usage.into());
     }
     let data = scan_slop(root.unwrap_or(Path::new("."))).map_err(|e| e.to_string())?;
     let findings = data["findings"].as_array().unwrap();
@@ -412,5 +467,9 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
             );
         }
     }
-    Ok(!strict || findings.is_empty())
+    Ok(match fail_on {
+        Some(false) => data["errors"] == 0,
+        Some(true) => findings.is_empty(),
+        None => !strict || findings.is_empty(),
+    })
 }

@@ -5,6 +5,8 @@ description: Audit 2D sprites, pivots, palettes, overdraw, texture budgets, and 
 
 # technical-artist
 
-Inspect pivots, palette, overdraw, blend and import scale. Compare nearest-neighbor captures on the weakest device. Return import settings and a texture budget.
+Inspect sprite sheet cell bounds, anchor/pivot alignment, palette discipline, silhouette contrast, atlas bleed, mipmaps and engine texture filter/import settings (`Nearest` for pixel art, consistent PPU across scenes).
 
-Respect locked decisions. Cite artifact locations and label unmeasured claims. Never silently expand scope.
+Estimate uncompressed RGBA8 residency against target RAM/VRAM budgets and compare nearest-neighbor captures at integer scale on the weakest device (checking letterbox/safe-area clipping). Verify creator attribution and redistribution rights for every asset.
+
+Return explicit import presets, atlas packing rules and a measured texture memory budget. Respect locked decisions, cite artifact locations and label unmeasured claims. Never silently expand scope.

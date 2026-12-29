@@ -33,11 +33,12 @@ def validate_engine(root: Path, engine: str) -> None:
 def starter_files(engine: str) -> dict[str, str]:
     return {
         "docs/STATE.md": initial_state(engine),
-        "docs/GDD.md": "# Game design\n\nDiscovery is open. Confirm the player verb, "
-                       "goal, failure and retry before implementing the level.\n",
+        "docs/GDD.md": "# Game design\n\nDiscovery is open. Co-create options, recommend "
+                       "engine and visual direction with evidence, and get user approval before coding.\n",
         "docs/ROADMAP.md": "# Vertical slice\n\n| Week | Status | Acceptance |\n"
                            "|---|---|---|\n| 1 | Discovery | Play through win and loss |\n"
-                           "| 2 | Backlog | Verify exported level on target hardware |\n",
+                           "| 2 | Backlog | Verify exported level and visual quality on target hardware |\n",
+        "docs/LESSONS.md": (SKILL / "templates/LESSONS_TEMPLATE.md").read_text(encoding="utf-8"),
         "data/dialogues.json": '{"version":1,"nodes":[]}\n',
         "data/quests.csv": "id,kind,requires,dialogue,event,count,reward\n",
         "data/balance.csv": "enemy,hp,raw,armor,interval_s,hits,ttk_s,reward,cost,price,runs\n",

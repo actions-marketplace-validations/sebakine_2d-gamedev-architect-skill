@@ -2,6 +2,14 @@
 
 Role: gameplay-engineer. Use agents/gameplay-engineer.md for the review criteria.
 
-Build the smallest graybox with input, obstacle, goal and reset. Use the engine reference. Record controls and build command in docs/PROTOTYPE.md. Demonstrate win, loss and two consecutive restarts.
+Build the smallest graybox with input, obstacle, goal and reset using placeholder geometry and no polish assets. Follow the active engine guide (`engines/<engine>/GUIDE.md`) and confirmed `/arch` contracts so simulation rules stay decoupled from presentation from day one. Read `docs/LESSONS.md` first to avoid repeating known engine pitfalls.
 
-Report evidence and remaining risk. Keep unresolved work in Blocker and set Next to a testable action.
+**Graybox boundary**: `/prototype` proves mechanics, controls and win/loss flow internally — it is **never** a presentable vertical slice. Before showing a finished build to players or entering `/release`, route through `/art` (Production Art, Lighting & Audio Pass) and `/juice`.
+
+Verify four observable transitions before leaving graybox:
+1. Clean start with responsive input and zero console/runtime errors.
+2. Prerequisite rejection (e.g. touching a locked exit without the key changes nothing).
+3. Complete win state and complete loss state.
+4. Two consecutive full restarts with identical initial coordinates, timers, counters and active listeners.
+
+Record controls, run/test commands and observed results in `docs/PROTOTYPE.md`. Log any engine quirks discovered in `docs/LESSONS.md`. Report evidence and remaining risk. Keep unresolved work in Blocker and set Next to `/art` or the next testable action.

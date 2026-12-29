@@ -4,14 +4,58 @@
   "title": "GDA Analyzer Configuration (.gdarc.json)",
   "type": "object",
   "properties": {
-    "max_lines": { "type": "integer", "minimum": 1, "default": 500 },
-    "max_texture_mib": { "type": "integer", "minimum": 1, "default": 16 },
-    "max_audio_mib": { "type": "integer", "minimum": 1, "default": 10 },
-    "god_object_threshold": { "type": "integer", "minimum": 1, "default": 3 },
+    "max_lines": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 500
+    },
+    "max_texture_mib": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 16
+    },
+    "max_audio_mib": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 10
+    },
+    "god_object_threshold": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 3
+    },
     "ignore_dirs": {
       "type": "array",
-      "items": { "type": "string", "minLength": 1 },
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
       "default": []
+    },
+    "pixel_art": {
+      "type": "boolean",
+      "default": false
+    },
+    "slop_rules": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "godot-legacy-api",
+          "godot-pixel-filter",
+          "hot-loop-log",
+          "fps-dependent-motion",
+          "unity-hot-loop-find",
+          "unity-mixed-input",
+          "bevy-hot-unwrap"
+        ]
+      },
+      "additionalProperties": {
+        "enum": [
+          "off",
+          "warning",
+          "error"
+        ]
+      }
     }
   },
   "additionalProperties": false

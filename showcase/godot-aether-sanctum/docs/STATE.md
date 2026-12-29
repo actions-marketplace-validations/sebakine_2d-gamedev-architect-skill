@@ -1,0 +1,16 @@
+Phase=/qa
+Engine=godot
+Framework=godot4
+Target=desktop
+Resolution=1280x720
+PPU=64
+Genre=metroidvania
+Language=en
+Sprint=1
+Loop=explore-four-chambers-slash-sentinels-collect-3-crystals-unseal-portal
+Slice=aether-sanctum-vertical-slice
+Contracts=confirmed
+Locked=Engine,Genre
+Task=verify-lit-normal-mapped-slice-and-headless-qa
+Blocker=none
+Next=/release

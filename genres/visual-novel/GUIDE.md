@@ -1,5 +1,9 @@
 # visual-novel
 
-Slice: Choose an ally. Separate dialogue graph and flags. Start with two endings. Log failures before adjusting this parameter. Acceptance: restore each branch with localized text.
+Slice: Play a branching dialogue scene with two tracked relationship/story flags and two distinct endings. Separate the dialogue graph, condition evaluator, flag store and localization table from portrait/textbox presentation.
 
-Implement the rule as a pure transition. Exercise it from a Godot RefCounted with GUT, Unity plain C# with EditMode, Phaser scene event or KAPLAY action callback. Keep presentation outside the rule.
+- **Graph & reachability invariants:** Store nodes, speaker IDs, conditions and choice targets in structured data (`json`/`csv`), never hardcoded UI scripts. Validate statically that every jump target exists, every ending is reachable from valid flag assignments and no unintended infinite loops exist.
+- **Localization & presentation decoupling:** Reference dialogue text by stable string keys; verify every branch renders cleanly with 30–50% longer translated text and fallback glyphs without clipping choices.
+- **Save, rollback & skip state:** Snapshot the exact node ID, flag table, visited-line set and active audio/portrait state so players can save at any choice, roll back cleanly and skip only previously seen lines without skipping condition side effects.
+- **Failure modes to catch:** Loading a save mid-branch must restore exact flags, background music and speaker portraits without re-firing one-time stat/flag mutations.
+- **Engine verification:** Test graph reachability, condition evaluation and save/rollback idempotency headless in Godot 4, Unity EditMode C#, Bevy ECS tests, Phaser or KAPLAY pure reducers.

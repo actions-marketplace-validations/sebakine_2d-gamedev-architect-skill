@@ -12,6 +12,8 @@ pub struct AnalyzeConfig {
     pub max_audio_mib: u64,
     pub god_object_threshold: usize,
     pub ignore_dirs: BTreeSet<String>,
+    pub pixel_art: bool,
+    pub rules: BTreeMap<String, String>,
     pub ts_aliases: Vec<(String, String)>,
 }
 
@@ -24,6 +26,8 @@ impl Default for AnalyzeConfig {
             god_object_threshold: 3,
             ignore_dirs: BTreeSet::new(),
             ts_aliases: Vec::new(),
+            rules: BTreeMap::new(),
+            pixel_art: false,
         }
     }
 }
@@ -85,6 +89,27 @@ impl AnalyzeConfig {
         let text = std::fs::read_to_string(&path)?;
         let data: Value =
             serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(io::Error::other)?;
+        if let Some(pixel) = data.get("pixel_art") {
+            cfg.pixel_art = pixel
+                .as_bool()
+                .ok_or_else(|| io::Error::other("pixel_art must be boolean"))?;
+        }
+        if let Some(rules) = data.get("slop_rules") {
+            for (rule, severity) in rules
+                .as_object()
+                .ok_or_else(|| io::Error::other("slop_rules must be an object"))?
+            {
+                let level = severity.as_str().unwrap_or("");
+                if !matches!(level, "off" | "warning" | "error")
+                    || !crate::slop::RULES.contains(&rule.as_str())
+                {
+                    return Err(io::Error::other(format!(
+                        "Invalid slop rule or severity: {rule}"
+                    )));
+                }
+                cfg.rules.insert(rule.clone(), level.to_owned());
+            }
+        }
         if let Some(v) = data.get("max_lines").and_then(Value::as_u64) {
             if v > 0 {
                 cfg.max_lines = v;
@@ -195,9 +220,8 @@ impl ScriptFacts {
 fn resolve(file: &str, raw: &str) -> Option<String> {
     let mut parts: Vec<_> = file.split('/').collect();
     parts.pop();
-    let path = if let Some(resource) = raw.strip_prefix("res://") {
-        parts.clear();
-        resource
+    let path = if raw.starts_with("res://") {
+        return Some(raw.to_owned());
     } else if raw.starts_with('.') {
         raw
     } else {
@@ -219,7 +243,7 @@ fn is_ident_byte(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_'
 }
 
-fn contains_marker(line: &str, marker: &str) -> bool {
+pub fn contains_marker(line: &str, marker: &str) -> bool {
     let bytes = line.as_bytes();
     let mbytes = marker.as_bytes();
     let mut offset = 0;
@@ -240,7 +264,7 @@ fn contains_marker(line: &str, marker: &str) -> bool {
 
 /// Strip comments (//, /* ... */, and # for GDScript) while preserving line numbers.
 /// Returns (no_comments_with_strings, code_only_no_strings).
-fn lex_strip(text: &str, hash_comments: bool) -> (String, String) {
+pub fn lex_strip(text: &str, hash_comments: bool) -> (String, String) {
     let bytes = text.as_bytes();
     let len = bytes.len();
     let mut no_comments = String::with_capacity(len);
@@ -248,13 +272,13 @@ fn lex_strip(text: &str, hash_comments: bool) -> (String, String) {
     let mut i = 0;
     while i < len {
         let b = bytes[i];
-        if b == b'/' && i + 1 < len && bytes[i + 1] == b'/' {
+        if !hash_comments && b == b'/' && i + 1 < len && bytes[i + 1] == b'/' {
             while i < len && bytes[i] != b'\n' {
                 i += 1;
             }
             continue;
         }
-        if b == b'/' && i + 1 < len && bytes[i + 1] == b'*' {
+        if !hash_comments && b == b'/' && i + 1 < len && bytes[i + 1] == b'*' {
             i += 2;
             while i < len {
                 if bytes[i] == b'\n' {
@@ -279,6 +303,18 @@ fn lex_strip(text: &str, hash_comments: bool) -> (String, String) {
         }
         if matches!(b, b'"' | b'\'' | b'`') {
             let quote = b;
+            if hash_comments && bytes[i..].starts_with(&[quote; 3]) {
+                i += 3;
+                while i < len && !bytes[i..].starts_with(&[quote; 3]) {
+                    if bytes[i] == b'\n' {
+                        no_comments.push('\n');
+                        code_only.push('\n');
+                    }
+                    i += 1;
+                }
+                i = (i + 3).min(len);
+                continue;
+            }
             no_comments.push(quote as char);
             code_only.push(' ');
             i += 1;
@@ -290,8 +326,10 @@ fn lex_strip(text: &str, hash_comments: bool) -> (String, String) {
                     if next == b'\n' {
                         no_comments.push('\n');
                         code_only.push('\n');
-                    } else if next.is_ascii() {
-                        no_comments.push(next as char);
+                    } else {
+                        let escaped = text[i + 1..].chars().next().unwrap();
+                        no_comments.push(escaped);
+                        i += escaped.len_utf8() - 1;
                     }
                     i += 2;
                     continue;
@@ -417,6 +455,9 @@ fn extract_dependencies(
 }
 
 pub fn facts(file: &str, text: &str, len: u64, mtime: Option<u128>) -> ScriptFacts {
+    if file.ends_with(".rs") {
+        return crate::rust_scan::facts(text, len, mtime);
+    }
     let is_gd = file.ends_with(".gd");
     let is_cs = file.ends_with(".cs");
     let (no_comments, code_only) = lex_strip(text, is_gd);
@@ -424,7 +465,7 @@ pub fn facts(file: &str, text: &str, len: u64, mtime: Option<u128>) -> ScriptFac
     let mut namespaces = BTreeSet::new();
     extract_dependencies(file, &no_comments, is_cs, &mut links, &mut namespaces);
 
-    let mut roles = BTreeMap::new();
+    let mut groups: Vec<BTreeMap<String, usize>> = vec![BTreeMap::new()];
     let mut funcs = BTreeSet::new();
     let count = text.lines().count() as u64;
     for (i, line) in code_only.lines().enumerate() {
@@ -442,6 +483,19 @@ pub fn facts(file: &str, text: &str, len: u64, mtime: Option<u128>) -> ScriptFac
                 }
             }
         }
+        // Count responsibilities per declared type. Imports, generated code
+        // and separate component classes are not combined into one object.
+        if line.starts_with("import ") || line.starts_with("using ") || line.starts_with("export {")
+        {
+            continue;
+        }
+        if line
+            .split_whitespace()
+            .any(|w| matches!(w, "class" | "struct" | "interface"))
+        {
+            groups.push(BTreeMap::new());
+        }
+        let roles = groups.last_mut().unwrap();
         for (role, markers) in [
             (
                 "input",
@@ -475,6 +529,21 @@ pub fn facts(file: &str, text: &str, len: u64, mtime: Option<u128>) -> ScriptFac
             }
         }
     }
+    let generated = file.ends_with(".g.cs")
+        || file.ends_with(".generated.cs")
+        || file.ends_with(".d.ts")
+        || text
+            .lines()
+            .take(5)
+            .any(|line| line.trim_start().starts_with("// <auto-generated"));
+    let roles = if generated {
+        BTreeMap::new()
+    } else {
+        groups
+            .into_iter()
+            .max_by_key(|g| g.len())
+            .unwrap_or_default()
+    };
     ScriptFacts {
         lines: count,
         imports: links.into_iter().collect(),
@@ -486,7 +555,42 @@ pub fn facts(file: &str, text: &str, len: u64, mtime: Option<u128>) -> ScriptFac
     }
 }
 
+pub fn godot_prefix(root: &Path, file: &str) -> String {
+    let mut parent = Path::new(file).parent();
+    while let Some(dir) = parent {
+        if dir.as_os_str().is_empty() {
+            break;
+        }
+        if root
+            .join(dir)
+            .join("project.godot")
+            .symlink_metadata()
+            .is_ok_and(|m| m.is_file())
+        {
+            return format!("{}/", dir.to_string_lossy().replace('\\', "/"));
+        }
+        parent = dir.parent();
+    }
+    String::new()
+}
+
+pub fn module_edges(files: &BTreeMap<String, ScriptFacts>) -> BTreeSet<(String, String)> {
+    let mut edges = BTreeSet::new();
+    for (file, facts) in files {
+        if !file.ends_with(".rs") {
+            continue;
+        }
+        for link in facts.imports.iter().filter(|l| l.starts_with("mod:")) {
+            if let Some(target) = crate::rust_scan::resolve(file, link, files) {
+                edges.insert((file.clone(), target.to_owned()));
+            }
+        }
+    }
+    edges
+}
+
 pub fn build_graph(
+    root: &Path,
     files: &BTreeMap<String, ScriptFacts>,
     ts_aliases: &[(String, String)],
 ) -> BTreeMap<String, BTreeSet<String>> {
@@ -505,6 +609,21 @@ pub fn build_graph(
     for (file, data) in files {
         let mut targets = BTreeSet::new();
         for name in &data.imports {
+            if file.ends_with(".rs") {
+                if name.starts_with("use:") {
+                    if let Some(target) = crate::rust_scan::resolve(file, name, files) {
+                        targets.insert(target.to_owned());
+                    }
+                }
+                continue;
+            }
+            if let Some(resource) = name.strip_prefix("res://") {
+                let path = format!("{}{resource}", godot_prefix(root, file));
+                if files.contains_key(&path) {
+                    targets.insert(path);
+                }
+                continue;
+            }
             if let Some(ns) = name.strip_prefix("cs:") {
                 if let Some(providers) = ns_to_files.get(ns) {
                     for &provider in providers {
@@ -559,12 +678,20 @@ fn is_entrypoint(file: &str) -> bool {
 }
 
 pub fn review(
+    root: &Path,
     files: &BTreeMap<String, ScriptFacts>,
     cfg: &AnalyzeConfig,
     referenced: &BTreeSet<String>,
     findings: &mut Vec<String>,
 ) -> usize {
     for (file, data) in files {
+        if file.ends_with(".rs") {
+            for line in data.imports.iter().filter_map(|l| l.strip_prefix("parse:")) {
+                findings.push(format!(
+                    "{file}:{line}: Rust syntax not parsed; dependency coverage incomplete"
+                ));
+            }
+        }
         if data.lines > cfg.max_lines {
             findings.push(format!(
                 "{file}: {} lines, review responsibilities",
@@ -578,14 +705,21 @@ pub fn review(
             ));
         }
     }
-    let graph = build_graph(files, &cfg.ts_aliases);
+    let graph = build_graph(root, files, &cfg.ts_aliases);
+    // Do not infer Rust orphans from imports. Cargo discovers binaries and tests separately.
+    let declarations = module_edges(files);
+    let extra = declarations
+        .iter()
+        .filter(|(src, dst)| !graph[src].contains(dst))
+        .count();
     if files.len() >= 2 {
         let incoming: BTreeSet<&str> = graph
             .values()
             .flat_map(|targets| targets.iter().map(String::as_str))
             .collect();
         for file in files.keys() {
-            if !incoming.contains(file.as_str())
+            if !file.ends_with(".rs")
+                && !incoming.contains(file.as_str())
                 && !referenced.contains(file)
                 && !is_entrypoint(file)
             {
@@ -623,7 +757,7 @@ pub fn review(
             stack.extend(graph[node].iter().map(|child| (child.as_str(), false)));
         }
     }
-    graph.values().map(BTreeSet::len).sum()
+    extra + graph.values().map(BTreeSet::len).sum::<usize>()
 }
 
 pub fn png(path: &Path) -> io::Result<Option<u64>> {

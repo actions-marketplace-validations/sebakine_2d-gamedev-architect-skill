@@ -17,8 +17,16 @@ inputs:
     description: "Fail the workflow if `gda analyze` reports any architecture findings"
     required: false
     default: "true"
+  index:
+    description: "Write .gda-index.json inside the game root to reuse analysis results"
+    required: false
+    default: "false"
+  slop:
+    description: "Run gda slop in strict mode and fail on any finding"
+    required: false
+    default: "false"
   review-files:
-    description: "Optional space-separated reviewer JSON files to consolidate into SARIF"
+    description: "Reviewer JSON paths relative to the workspace. Use a JSON array for spaces or legacy space-separated paths."
     required: false
     default: ""
   sarif-out:
@@ -26,33 +34,37 @@ inputs:
     required: false
     default: "gda-review.sarif"
 outputs:
+  slop-findings:
+    description: "Slop findings when enabled"
+    value: ${{ steps.run.outputs.slop-findings }}
   findings:
     description: "Number of architecture findings reported by gda analyze"
     value: ${{ steps.run.outputs.findings }}
 runs:
   using: "composite"
   steps:
+    - name: Identify Rust build inputs
+      id: fingerprint
+      shell: bash
+      run: python3 -I "$GITHUB_ACTION_PATH/tools/action_checks.py" fingerprint
+    - name: Cache Rust build
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/gda-target
+        key: gda-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fingerprint.outputs.digest }}
     - name: Build GDA CLI
       shell: bash
-      run: cargo build --release --locked --manifest-path "${{ github.action_path }}/Cargo.toml"
+      working-directory: ${{ github.action_path }}
+      run: cargo build --release --locked --target-dir "$RUNNER_TEMP/gda-target"
     - name: Run GDA checks
       id: run
       shell: bash
-      run: |
-        GDA="${{ github.action_path }}/target/release/gda"
-        if [ "${{ inputs.validate }}" = "true" ]; then
-          "$GDA" validate "${{ inputs.root }}" --json
-        else
-          "$GDA" doctor "${{ inputs.root }}" --json
-        fi
-        ARGS=("${{ inputs.root }}" "--index" "--json")
-        if [ "${{ inputs.strict }}" = "true" ]; then
-          ARGS+=("--strict")
-        fi
-        OUT="$("$GDA" analyze "${ARGS[@]}")"
-        echo "$OUT"
-        COUNT="$(python3 -c 'import json,sys; print(len(json.loads(sys.stdin.read())["findings"]))' <<< "$OUT")"
-        echo "findings=$COUNT" >> "$GITHUB_OUTPUT"
-        if [ -n "${{ inputs.review-files }}" ]; then
-          "$GDA" report ${{ inputs.review-files }} --sarif > "${{ inputs.sarif-out }}"
-        fi
+      env:
+        GDA_ROOT: ${{ inputs.root }}
+        GDA_VALIDATE: ${{ inputs.validate }}
+        GDA_STRICT: ${{ inputs.strict }}
+        GDA_INDEX: ${{ inputs.index }}
+        GDA_SLOP: ${{ inputs.slop }}
+        GDA_REVIEWS: ${{ inputs.review-files }}
+        GDA_SARIF: ${{ inputs.sarif-out }}
+      run: python3 -I "$GITHUB_ACTION_PATH/tools/action_checks.py" check

@@ -1,3 +1,3 @@
-# Runtime
+# Runtime Architecture
 
-SKILL.md selects a path via routes.json. The game owns docs/STATE.md. Modules specify one outcome each. Engine and genre guides are optional. Role files supply review criteria, with isolation provided by the host. Installation copies runtime resources only. A release archive does not need CI or the website.
+`SKILL.md` selects one active module via `routes.json`. The game owns `docs/STATE.md` (locked decisions, `<= 30` lines) and `docs/LESSONS.md` (failure and resolution memory). Optional `engines/` and `genres/` guides load on demand, while `agents/` specialist profiles power kickoff co-creation and cross-discipline milestone reviews (`Tests ≠ Done`). The optional Rust CLI (`gda`) runs local static analysis (`analyze`, `graph`, `slop`, `frames`, `report`) and serves 7 tools, 69 resources and 29 prompts over local stdio MCP (`gda mcp`). Installation copies only the allowlisted runtime files in `runtime-files.txt`.

@@ -1,5 +1,5 @@
 use crate::project;
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, BTreeSet},
     ffi::OsString,
@@ -10,7 +10,6 @@ use std::{
 
 fn parse_ordered_state(text: &str) -> Result<Vec<(String, String)>, String> {
     let mut entries = Vec::new();
-    let mut seen = BTreeSet::new();
     for (i, line) in text.lines().enumerate() {
         if i >= 30 {
             return Err("State exceeds 30 lines".into());
@@ -18,13 +17,6 @@ fn parse_ordered_state(text: &str) -> Result<Vec<(String, String)>, String> {
         let (key, value) = line
             .split_once('=')
             .ok_or_else(|| format!("Missing = on line {}", i + 1))?;
-        if !key.starts_with(|c: char| c.is_alphabetic() || c == '_')
-            || !key.chars().all(|c| c.is_alphanumeric() || c == '_')
-            || value.trim().is_empty()
-            || !seen.insert(key.to_owned())
-        {
-            return Err(format!("Invalid or repeated key on line {}", i + 1));
-        }
         entries.push((key.to_owned(), value.to_owned()));
     }
     validate_entries(&entries)?;
@@ -52,6 +44,7 @@ fn validate_entries(entries: &[(String, String)]) -> Result<(), String> {
             return Err(format!("Invalid single-line value for {k}"));
         }
     }
+
     for line in include_str!("../templates/STATE_TEMPLATE.md").lines() {
         let key = line.split_once('=').unwrap().0;
         if !map.contains_key(key) {
@@ -95,18 +88,70 @@ fn state_path(root: &Path) -> Result<std::path::PathBuf, String> {
     Ok(state)
 }
 
-pub fn read_state_json(root: &Path) -> Result<Value, String> {
+pub(crate) fn read_optional(root: &Path) -> Result<Option<BTreeMap<String, String>>, String> {
     let path = state_path(root)?;
-    if !path.is_file() {
-        return Err("Missing docs/STATE.md".into());
-    }
-    let text = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(format!("docs/STATE.md: {e}")),
+    };
     let entries = parse_ordered_state(text.trim_start_matches('\u{feff}'))?;
-    let mut obj = Map::new();
-    for (k, v) in entries {
-        obj.insert(k, Value::String(v));
+    Ok(Some(entries.into_iter().collect()))
+}
+
+pub fn read_state_json(root: &Path) -> Result<Value, String> {
+    let state = read_optional(root)?.ok_or("Missing docs/STATE.md")?;
+    Ok(json!(state))
+}
+
+// All CLI and MCP writers stage in the same directory. Only the writer that
+// created the staging file may remove it. Recheck the input after acquiring it.
+fn commit(path: &Path, original: Option<&str>, body: &str) -> Result<(), String> {
+    let temp = path.with_file_name(".STATE.md.pending");
+    let mut file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(&temp)
+        .map_err(|e| format!("Cannot stage docs/STATE.md ({e}). Check for a pending write."))?;
+    let result = (|| -> std::io::Result<()> {
+        file.write_all(body.as_bytes())?;
+        file.sync_all()?;
+        drop(file);
+        if let Some(before) = original {
+            if fs::read_to_string(path)? != before {
+                return Err(std::io::Error::other(
+                    "State changed during update. Read it again.",
+                ));
+            }
+            let mut last_err = None;
+            for wait_ms in [0u64, 5, 15, 35, 70] {
+                if wait_ms > 0 {
+                    std::thread::sleep(std::time::Duration::from_millis(wait_ms));
+                }
+                match fs::rename(&temp, path) {
+                    Ok(()) => {
+                        last_err = None;
+                        break;
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+                        last_err = Some(e);
+                    }
+                    Err(e) => return Err(e),
+                }
+            }
+            if let Some(e) = last_err {
+                return Err(e);
+            }
+            Ok(())
+        } else {
+            // A competing initializer must never replace existing decisions.
+            fs::hard_link(&temp, path)
+        }
+    })();
+    if original.is_none() || result.is_err() {
+        fs::remove_file(temp).map_err(|e| format!("Check docs/STATE.md and pending file: {e}"))?;
     }
-    Ok(Value::Object(obj))
+    result.map_err(|e| e.to_string())
 }
 
 pub fn init_state(root: &Path) -> Result<Value, String> {
@@ -117,7 +162,7 @@ pub fn init_state(root: &Path) -> Result<Value, String> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    fs::write(&path, include_str!("../templates/STATE_TEMPLATE.md")).map_err(|e| e.to_string())?;
+    commit(&path, None, include_str!("../templates/STATE_TEMPLATE.md"))?;
     read_state_json(root)
 }
 
@@ -146,8 +191,15 @@ pub fn update_state_json(
         })
         .unwrap_or_default();
     let unlocked: BTreeSet<&str> = unlock.iter().map(String::as_str).collect();
+    if let Some(key) = unlocked.iter().find(|key| !locked.contains(**key)) {
+        return Err(format!("Not a locked key: {key}"));
+    }
 
+    let mut seen = BTreeSet::new();
     for (key, value) in updates {
+        if !seen.insert(key) {
+            return Err(format!("Repeated update for {key}"));
+        }
         if locked.contains(key) && !unlocked.contains(key.as_str()) {
             return Err(format!(
                 "Key '{key}' is locked in docs/STATE.md; pass --unlock {key} to modify"
@@ -160,6 +212,19 @@ pub fn update_state_json(
         }
     }
     validate_entries(&entries)?;
+    let retained: BTreeSet<_> = entries
+        .iter()
+        .find(|(key, _)| key == "Locked")
+        .expect("validated state has Locked")
+        .1
+        .split(',')
+        .map(str::trim)
+        .collect();
+    for key in &locked {
+        if !retained.contains(key.as_str()) && !unlocked.contains(key.as_str()) {
+            return Err(format!("Removing lock on '{key}' requires --unlock {key}"));
+        }
+    }
 
     let body = entries
         .iter()
@@ -167,19 +232,7 @@ pub fn update_state_json(
         .collect::<Vec<_>>()
         .join("\n")
         + "\n";
-    let temp = path
-        .parent()
-        .unwrap()
-        .join(format!(".STATE-{}.tmp", std::process::id()));
-    let mut file = fs::OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .open(&temp)
-        .map_err(|e| e.to_string())?;
-    file.write_all(body.as_bytes()).map_err(|e| e.to_string())?;
-    file.flush().map_err(|e| e.to_string())?;
-    drop(file);
-    fs::rename(&temp, &path).map_err(|e| e.to_string())?;
+    commit(&path, Some(&text), &body)?;
     read_state_json(root)
 }
 
@@ -305,5 +358,24 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
             Ok(true)
         }
         _ => Err(usage.into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stale_write_and_reinitialization_leave_current_state_intact() {
+        let root = std::env::temp_dir().join(format!("gda-write-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let path = root.join("STATE.md");
+        commit(&path, None, "current").unwrap();
+        assert!(commit(&path, Some("stale"), "replacement").is_err());
+        assert!(commit(&path, None, "reset").is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), "current");
+        assert!(!root.join(".STATE.md.pending").exists());
+        fs::remove_file(path).unwrap();
+        fs::remove_dir(root).unwrap();
     }
 }

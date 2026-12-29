@@ -5,6 +5,7 @@ mod install;
 mod mcp;
 mod project;
 mod report;
+mod rust_scan;
 mod slop;
 mod state;
 
@@ -16,46 +17,87 @@ use std::{
     process::ExitCode,
 };
 
+// Keep the trace streaming, including quoted fields that span physical lines.
 fn samples(input: impl BufRead, column: Option<&str>) -> Result<Vec<f64>, String> {
     let mut times = Vec::new();
-    let mut col_idx: Option<usize> = None;
+    let mut layout = None;
+    let mut row = Vec::new();
+    let mut field = String::new();
+    let (mut quoted, mut closed) = (false, false);
+    let mut start = 1;
     for (i, line) in input.lines().enumerate() {
         let line = line.map_err(|e| e.to_string())?;
-        let text = line.trim_start_matches('\u{feff}').trim();
-        if i == 0 {
-            let parts: Vec<&str> = text.split(',').map(str::trim).collect();
-            if parts.len() == 1 && parts[0] == "frame_ms" {
-                col_idx = Some(0);
-                continue;
+        let slice = if i == 0 {
+            line.trim_start_matches('\u{feff}')
+        } else {
+            line.as_str()
+        };
+        let mut chars = slice.chars().peekable();
+        while let Some(c) = chars.next() {
+            if quoted {
+                if c != '"' {
+                    field.push(c);
+                } else if chars.next_if_eq(&'"').is_some() {
+                    field.push('"');
+                } else {
+                    quoted = false;
+                    closed = true;
+                }
+            } else if c == ',' {
+                row.push(std::mem::take(&mut field));
+                closed = false;
+            } else if !closed && c == '"' && field.trim().is_empty() {
+                field.clear();
+                quoted = true;
+            } else if c == '"' || (closed && !c.is_whitespace()) {
+                return Err(format!("Invalid CSV quoting on line {}", i + 1));
+            } else {
+                field.push(c);
             }
-            if parts.len() > 1 && parts.iter().any(|p| p.parse::<f64>().is_err()) {
-                let target = column.unwrap_or("frame_ms");
-                col_idx = Some(
-                    parts
-                        .iter()
-                        .position(|p| *p == target)
-                        .ok_or_else(|| format!("Column '{target}' not found in CSV header"))?,
-                );
+        }
+        if quoted {
+            field.push('\n');
+            continue;
+        }
+        row.push(std::mem::take(&mut field));
+        closed = false;
+        if layout.is_none() {
+            let target = column.unwrap_or("frame_ms");
+            if row.iter().any(|s| s.trim().parse::<f64>().is_err()) {
+                let mut found = row.iter().enumerate().filter(|(_, s)| s.trim() == target);
+                let idx = found
+                    .next()
+                    .ok_or_else(|| format!("Column '{target}' not found in CSV header"))?
+                    .0;
+                if target.is_empty() || found.next().is_some() {
+                    return Err(format!("Ambiguous column '{target}'"));
+                }
+                layout = Some((row.len(), idx));
+                row.clear();
+                start = i + 2;
                 continue;
             }
             if column.is_some() {
                 return Err("CSV header required when using --column".into());
             }
+            layout = Some((1, 0));
         }
-        let cell = if let Some(idx) = col_idx {
-            let parts: Vec<&str> = text.split(',').map(str::trim).collect();
-            *parts
-                .get(idx)
-                .ok_or_else(|| format!("Missing column {} on line {}", idx + 1, i + 1))?
-        } else {
-            text
-        };
-        let ms = cell
+        let (width, idx) = layout.unwrap();
+        if row.len() != width {
+            return Err(format!("Expected {width} columns on line {start}"));
+        }
+        let ms = row[idx]
+            .trim()
             .parse::<f64>()
             .ok()
             .filter(|x| x.is_finite() && *x > 0.0)
-            .ok_or_else(|| format!("Expected one positive duration in ms on line {}", i + 1))?;
+            .ok_or_else(|| format!("Expected one positive duration in ms on line {start}"))?;
         times.push(ms);
+        row.clear();
+        start = i + 2;
+    }
+    if quoted {
+        return Err(format!("Unclosed CSV field on line {start}"));
     }
     if times.is_empty() {
         return Err("No frames".into());
@@ -86,7 +128,7 @@ fn completions(shell: &str) -> Result<bool, String> {
 
 fn run() -> Result<bool, String> {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    let usage = "gda report FILE.json [MORE.json ...] [--json|--sarif]\ngda next [ROOT] [/phase]\ngda state init|get|set ...\ngda hosts [--root DIR]\ngda install|update|uninstall --host NAME [--root DIR] [--dry-run]\ngda analyze [ROOT] [--index] [--json|--markdown] [--strict]\ngda slop [ROOT] [--json] [--strict]\ngda graph [ROOT] [--mermaid|--dot|--json]\ngda watch [ROOT] [--interval MS] [--once]\ngda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS [--json] [--column NAME]\ngda mcp [config --host NAME]\ngda completions <bash|zsh|powershell>";
+    let usage = "gda report FILE.json [MORE.json ...] [--json|--sarif]\ngda next [ROOT] [/phase]\ngda state init|get|set ...\ngda hosts [--root DIR]\ngda install|update|uninstall --host NAME [--root DIR] [--dry-run]\ngda analyze [ROOT] [--index] [--json|--markdown] [--strict]\ngda slop [ROOT] [--json] [--strict | --fail-on error|warning]\ngda graph [ROOT] [--mermaid|--dot|--json]\ngda watch [ROOT] [--interval MS] [--once]\ngda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS [--json] [--column NAME]\ngda mcp [config --host NAME]\ngda completions <bash|zsh|powershell>";
     match args.first().and_then(|v| v.to_str()) {
         Some("--version") if args.len() == 1 => {
             println!("gda {}", env!("CARGO_PKG_VERSION"));
@@ -168,7 +210,7 @@ fn run() -> Result<bool, String> {
                 return Ok(true);
             }
             Some("--json") => machine = true,
-            Some("--column") => {
+            Some("--column") if column.is_none() => {
                 i += 1;
                 let name = args
                     .get(i)

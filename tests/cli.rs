@@ -511,17 +511,17 @@ fn mcp_resources_prompts_and_config() {
     assert_eq!(lines.len(), 8);
     assert!(lines[0]["result"]["capabilities"]["resources"].is_object());
     assert!(lines[0]["result"]["capabilities"]["prompts"].is_object());
-    // 3 core + 29 modules + 5 engines + 12 genres + 12 agents = 61 resources
+    // 3 core + 29 modules + 5 engines + 12 genres + 12 agents + 8 templates = 69 resources
     assert_eq!(
         lines[1]["result"]["resources"].as_array().unwrap().len(),
-        61
+        69
     );
     assert_eq!(
         lines[2]["result"]["resourceTemplates"]
             .as_array()
             .unwrap()
             .len(),
-        4
+        5
     );
     assert!(lines[3]["result"]["contents"][0]["text"]
         .as_str()
@@ -739,6 +739,7 @@ fn slop_detector_catches_ai_gamedev_antipatterns() {
             .as_nanos()
     ));
     fs::create_dir_all(root.join("docs")).unwrap();
+    fs::write(root.join(".gdarc.json"), r#"{"pixel_art":true}"#).unwrap();
     fs::write(root.join("project.godot"), "config_version=5\n").unwrap();
     fs::write(
         root.join("docs/STATE.md"),

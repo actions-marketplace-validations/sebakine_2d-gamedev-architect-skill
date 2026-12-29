@@ -10,7 +10,7 @@ use std::{
 };
 
 const INDEX_FILE: &str = ".gda-index.json";
-const INDEX_SCHEMA: &str = "gda-v1";
+const INDEX_SCHEMA: &str = "gda-v2";
 const MAX_DEPTH: usize = 32;
 const MAX_FILES: usize = 20_000;
 
@@ -138,12 +138,15 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                 .to_string_lossy()
                 .replace('\\', "/");
             paths.insert(rel.clone());
-            if rel == "project.godot" && entry.metadata()?.len() <= 256_000 {
+            if name == "project.godot" && entry.metadata()?.len() <= 256_000 {
                 if let Ok(proj_text) = fs::read_to_string(&path) {
                     for line in proj_text.lines() {
                         if let Some((_, tail)) = line.split_once("res://") {
                             if let Some((resource, _)) = tail.split_once('"') {
-                                referenced_scripts.insert(resource.to_owned());
+                                referenced_scripts.insert(format!(
+                                    "{}{resource}",
+                                    architecture::godot_prefix(root, &rel)
+                                ));
                             }
                         }
                     }
@@ -185,16 +188,6 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                 }
                 continue;
             }
-            if ext.eq_ignore_ascii_case("wav") {
-                let bytes = entry.metadata()?.len();
-                if bytes >= max_audio_bytes {
-                    findings.push(format!(
-                        "{rel}: {} MiB uncompressed WAV audio",
-                        bytes / 1048576
-                    ));
-                }
-                continue;
-            }
             if ext.eq_ignore_ascii_case("png") {
                 if let Some(bytes) = architecture::png(&path)? {
                     total = total
@@ -210,7 +203,7 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                 continue;
             }
             let scene = matches!(ext, "tscn" | "unity" | "scn" | "prefab");
-            let script = matches!(ext, "gd" | "cs" | "js" | "ts" | "mjs" | "tsx");
+            let script = matches!(ext, "gd" | "cs" | "js" | "ts" | "mjs" | "tsx" | "rs");
             let manifest = matches!(rel.as_str(), "package.json" | "Packages/manifest.json");
             if !scene && !script && !manifest {
                 continue;
@@ -270,6 +263,7 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
             }
 
             if ext == "tscn" {
+                let prefix = architecture::godot_prefix(root, &rel);
                 let mut ext_scripts: BTreeMap<String, String> = BTreeMap::new();
                 let mut node_scripts: BTreeMap<String, String> = BTreeMap::new();
                 let mut current_node: Option<String> = None;
@@ -278,14 +272,15 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                     if trimmed.starts_with("[ext_resource ") {
                         if let Some((_, tail)) = trimmed.split_once("path=\"res://") {
                             if let Some((resource, _)) = tail.split_once('"') {
-                                referenced_scripts.insert(resource.to_owned());
+                                let resolved = format!("{prefix}{resource}");
+                                referenced_scripts.insert(resolved.clone());
                                 if let Some(ext_id) = extract_attr(trimmed, "id") {
-                                    ext_scripts.insert(ext_id.to_owned(), resource.to_owned());
+                                    ext_scripts.insert(ext_id.to_owned(), resolved.clone());
                                 }
                                 if resource
                                     .split('/')
                                     .all(|s| !s.is_empty() && s != ".." && !s.contains(['\\', ':']))
-                                    && !root.join(resource).is_file()
+                                    && !root.join(&resolved).is_file()
                                 {
                                     findings.push(format!(
                                         "{rel}:{}: check missing resource res://{resource}",
@@ -387,7 +382,7 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
             }
         }
     }
-    let edges = architecture::review(&files, &cfg, &referenced_scripts, &mut findings);
+    let edges = architecture::review(root, &files, &cfg, &referenced_scripts, &mut findings);
     if index && (previous_count != Some(files.len()) || reused != files.len()) {
         let mut serialized = Map::with_capacity(files.len());
         for (rel, facts) in &files {
@@ -406,8 +401,9 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
         fs::rename(temp, cache)?;
     }
     findings.sort();
+    let coverage = coverage(&files, scripts - files.len());
     Ok(
-        json!({"script_edges":edges,"reused_scripts":reused,"png_rgba8_bytes":total,"png_files":textures.len(),"scripts":scripts,"scene_assets":scenes,"dependencies":dependencies,"findings":findings}),
+        json!({"coverage":coverage,"script_edges":edges,"reused_scripts":reused,"png_rgba8_bytes":total,"png_files":textures.len(),"scripts":scripts,"scene_assets":scenes,"dependencies":dependencies,"findings":findings}),
     )
 }
 
@@ -443,6 +439,9 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
     if machine {
         println!("{result}")
     } else {
+        if result["coverage"]["status"] != "scanned" {
+            println!("Coverage: {}", result["coverage"]);
+        }
         if markdown {
             println!("# GDA project review\n\n## Inventory\n")
         }
@@ -472,11 +471,40 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
     Ok(!strict || finding_count == 0)
 }
 
-fn collect_scripts(root: &Path) -> io::Result<BTreeMap<String, ScriptFacts>> {
+fn coverage(files: &BTreeMap<String, ScriptFacts>, oversized: usize) -> Value {
+    let mut by_extension = BTreeMap::new();
+    let mut unparsed = Vec::new();
+    for (file, facts) in files {
+        if file.ends_with(".rs") && facts.imports.iter().any(|s| s.starts_with("parse:")) {
+            unparsed.push(file);
+            continue;
+        }
+        *by_extension
+            .entry(file.rsplit('.').next().unwrap())
+            .or_insert(0usize) += 1;
+    }
+    let status = if oversized > 0 || !unparsed.is_empty() {
+        "partial"
+    } else if by_extension.is_empty() {
+        "no_scripts_analyzed"
+    } else {
+        "scanned"
+    };
+    json!({"status":status,"by_extension":by_extension,"oversized":oversized,"unparsed":unparsed})
+}
+
+fn collect_scripts(
+    root: &Path,
+    oversized: &mut usize,
+) -> io::Result<BTreeMap<String, ScriptFacts>> {
     let cfg = AnalyzeConfig::load(root)?;
     let mut files = BTreeMap::new();
-    let mut pending = vec![root.to_owned()];
-    while let Some(dir) = pending.pop() {
+    let mut pending = vec![(root.to_owned(), 0usize)];
+    let mut total_files = 0usize;
+    while let Some((dir, depth)) = pending.pop() {
+        if depth > MAX_DEPTH {
+            continue;
+        }
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             let path = entry.path();
@@ -501,19 +529,24 @@ fn collect_scripts(root: &Path) -> io::Result<BTreeMap<String, ScriptFacts>> {
                         | "2d-gamedev-architect-skill"
                 ) && !cfg.ignore_dirs.contains(name.as_ref())
                 {
-                    pending.push(path);
+                    pending.push((path, depth + 1));
                 }
                 continue;
             }
             if !kind.is_file() {
                 continue;
             }
+            total_files += 1;
+            if total_files > MAX_FILES {
+                return Err(io::Error::other("Project exceeds 20,000 file safety limit"));
+            }
             let ext = path.extension().and_then(|x| x.to_str()).unwrap_or("");
-            if !matches!(ext, "gd" | "cs" | "js" | "ts" | "mjs" | "tsx") {
+            if !matches!(ext, "gd" | "cs" | "js" | "ts" | "mjs" | "tsx" | "rs") {
                 continue;
             }
             let meta = entry.metadata()?;
             if meta.len() > 4_000_000 {
+                *oversized += 1;
                 continue;
             }
             let rel = path
@@ -574,8 +607,22 @@ pub fn run_graph(args: &[OsString]) -> Result<bool, String> {
         return Err("Expected a game directory".into());
     }
     let cfg = AnalyzeConfig::load(&root).map_err(|e| e.to_string())?;
-    let files = collect_scripts(&root).map_err(|e| e.to_string())?;
-    let graph = architecture::build_graph(&files, &cfg.ts_aliases);
+    let mut oversized = 0;
+    let files = collect_scripts(&root, &mut oversized).map_err(|e| e.to_string())?;
+    let mut graph = architecture::build_graph(&root, &files, &cfg.ts_aliases);
+    let coverage = coverage(&files, oversized);
+    if fmt != "json" && coverage["status"] != "scanned" {
+        eprintln!("Coverage: {coverage}");
+    }
+    let modules = architecture::module_edges(&files);
+    let imports: Vec<_> = graph
+        .iter()
+        .filter(|(src, _)| src.ends_with(".rs"))
+        .flat_map(|(src, targets)| targets.iter().map(move |dst| (src.clone(), dst.clone())))
+        .collect();
+    for (src, dst) in &modules {
+        graph.get_mut(src).unwrap().insert(dst.clone());
+    }
     let nodes: Vec<&String> = graph.keys().collect();
     let ids: BTreeMap<&str, String> = nodes
         .iter()
@@ -590,7 +637,10 @@ pub fn run_graph(args: &[OsString]) -> Result<bool, String> {
                     edges.push(json!([src, dst]));
                 }
             }
-            println!("{}", json!({ "nodes": nodes, "edges": edges }));
+            println!(
+                "{}",
+                json!({ "nodes": nodes, "edges": edges,"rust_mod":modules,"rust_use":imports,"coverage":coverage })
+            );
         }
         "dot" => {
             println!("digraph GDA {{");
@@ -599,7 +649,12 @@ pub fn run_graph(args: &[OsString]) -> Result<bool, String> {
             }
             for (src, targets) in &graph {
                 for dst in targets {
-                    println!("  {} -> {};", ids[src.as_str()], ids[dst.as_str()]);
+                    let label = if modules.contains(&(src.clone(), dst.clone())) {
+                        " [style=dashed,label=mod]"
+                    } else {
+                        ""
+                    };
+                    println!("  {} -> {}{label};", ids[src.as_str()], ids[dst.as_str()]);
                 }
             }
             println!("}}");
@@ -611,7 +666,12 @@ pub fn run_graph(args: &[OsString]) -> Result<bool, String> {
             }
             for (src, targets) in &graph {
                 for dst in targets {
-                    println!("  {} --> {}", ids[src.as_str()], ids[dst.as_str()]);
+                    let arrow = if modules.contains(&(src.clone(), dst.clone())) {
+                        "-. mod .->"
+                    } else {
+                        "-->"
+                    };
+                    println!("  {} {arrow} {}", ids[src.as_str()], ids[dst.as_str()]);
                 }
             }
         }

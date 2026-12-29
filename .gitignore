@@ -1,8 +1,35 @@
+# Dependencies & build outputs
 __pycache__/
 *.pyc
 node_modules/
 .godot/
-.env
 test-results/
 dist/
 /target/
+
+# Secrets & local environment
+.env
+.env.*
+*.local.json
+*.pem
+*.key
+
+# Private plans, internal conversation roadmaps, scratch & GDA local caches
+.gda-internal/
+.gda-backups/
+.gda-index.json
+plans/
+scratch/
+drafts/
+docs/stabilization.md
+docs/internal/
+*.private.md
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.bak
+*.tmp
+*.log

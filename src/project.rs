@@ -19,46 +19,6 @@ fn read(root: &Path, name: &str) -> Result<Option<String>, String> {
         .map_err(|e| format!("{name}: {e}"))
 }
 
-fn state(text: &str) -> Result<BTreeMap<&str, &str>, String> {
-    let mut fields = BTreeMap::new();
-    for (i, line) in text.lines().enumerate() {
-        if i >= 30 {
-            return Err("State exceeds 30 lines".into());
-        }
-        let (key, value) = line
-            .split_once('=')
-            .ok_or_else(|| format!("Missing = on line {}", i + 1))?;
-        if !key.starts_with(|c: char| c.is_alphabetic() || c == '_')
-            || !key.chars().all(|c| c.is_alphanumeric() || c == '_')
-            || value.trim().is_empty()
-            || fields.insert(key, value).is_some()
-        {
-            return Err(format!("Invalid or repeated key on line {}", i + 1));
-        }
-    }
-    for line in include_str!("../templates/STATE_TEMPLATE.md").lines() {
-        let key = line.split_once('=').unwrap().0;
-        if !fields.contains_key(key) {
-            return Err(format!("Missing {key}"));
-        }
-    }
-    if !routes().contains_key(fields["Phase"]) {
-        return Err("Unknown Phase".into());
-    }
-    if !matches!(
-        fields["Engine"],
-        "godot" | "unity" | "web" | "bevy" | "undecided"
-    ) {
-        return Err("Unknown Engine".into());
-    }
-    for key in fields["Locked"].split(',').map(str::trim) {
-        if key != "none" && !fields.contains_key(key) {
-            return Err(format!("Unknown lock: {key}"));
-        }
-    }
-    Ok(fields)
-}
-
 fn detect(root: &Path) -> Result<Vec<(&'static str, String)>, String> {
     let mut found = Vec::new();
     if read(root, "project.godot")?.is_some() {
@@ -118,10 +78,9 @@ pub fn inspect_data(root: &Path, validate: bool) -> Result<(bool, Value), String
         return Err("Expected a directory".into());
     }
     let found = detect(&root)?;
-    let text = read(&root, "docs/STATE.md")?;
     let mut problems = Vec::new();
     let mut warnings = Vec::new();
-    let parsed = match text.as_deref().map(state).transpose() {
+    let parsed = match crate::state::read_optional(&root) {
         Ok(Some(fields)) => Some(fields),
         Ok(None) => {
             if validate {
@@ -143,12 +102,12 @@ pub fn inspect_data(root: &Path, validate: bool) -> Result<(bool, Value), String
         problems.push("Multiple engine markers: select a single game root".into())
     }
     if let Some(fields) = &parsed {
-        let engine = fields["Engine"];
+        let engine = fields["Engine"].as_str();
         if engine != "undecided" && found.iter().any(|(kind, _)| *kind != engine) {
             problems.push(format!("Engine={engine} conflicts with project files"))
         }
     }
-    let phase = parsed.as_ref().map(|s| s["Phase"]);
+    let phase = parsed.as_ref().map(|s| s["Phase"].as_str());
     let ok = problems.is_empty();
     Ok((
         ok,
@@ -185,6 +144,14 @@ pub fn inspect(root: &Path, validate: bool, machine: bool) -> Result<bool, Strin
 }
 
 pub fn next_data(root: &Path, request: Option<&str>) -> Result<Value, String> {
+    route_snapshot(root, request).map(|(decision, _)| decision)
+}
+
+/// A prompt must describe exactly the state that determined its route.
+pub fn route_snapshot(
+    root: &Path,
+    request: Option<&str>,
+) -> Result<(Value, Option<Value>), String> {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     if !root.is_dir() {
         return Err("Expected a project directory".into());
@@ -195,8 +162,7 @@ pub fn next_data(root: &Path, request: Option<&str>) -> Result<Value, String> {
             return Err("Unknown phase. Run gda routes".into());
         }
     }
-    let text = read(&root, "docs/STATE.md")?;
-    let fields = text.as_deref().map(state).transpose()?;
+    let fields = crate::state::read_optional(&root)?;
     let markers = detect(&root)?;
     let conflict = markers.len() > 1
         || fields.as_ref().is_some_and(|f| {
@@ -210,7 +176,7 @@ pub fn next_data(root: &Path, request: Option<&str>) -> Result<Value, String> {
         if f["Phase"] == "/resume" {
             ("/doctor", "Resolve recursive resume in state")
         } else {
-            (f["Phase"], "Saved phase")
+            (f["Phase"].as_str(), "Saved phase")
         }
     } else if !markers.is_empty() || root.join("docs/GDD.md").is_file() {
         ("/doctor", "Existing project without GDA state")
@@ -225,7 +191,7 @@ pub fn next_data(root: &Path, request: Option<&str>) -> Result<Value, String> {
             (route, reason) = ("/pitch", "Confirm loop before implementation")
         } else if fields
             .as_ref()
-            .is_some_and(|f| matches!(f["Slice"], "unplanned" | "undecided"))
+            .is_some_and(|f| matches!(f["Slice"].as_str(), "unplanned" | "undecided"))
         {
             (route, reason) = ("/plan", "Confirm slice before implementation")
         } else if fields
@@ -235,9 +201,8 @@ pub fn next_data(root: &Path, request: Option<&str>) -> Result<Value, String> {
             (route, reason) = ("/arch", "Confirm contracts before implementation")
         }
     }
-    Ok(
-        json!({"route":route,"module":routes[route],"reason":reason,"requested":request,"blocker":fields.as_ref().map(|f|f["Blocker"])}),
-    )
+    let decision = json!({"route":route,"module":routes[route],"reason":reason,"requested":request,"blocker":fields.as_ref().map(|f|&f["Blocker"])});
+    Ok((decision, fields.map(|f| json!(f))))
 }
 
 pub fn next(root: &Path, request: Option<&str>) -> Result<bool, String> {

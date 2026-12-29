@@ -86,6 +86,7 @@ fn to_sarif(report: &Value) -> Value {
         .as_array()
         .unwrap()
         .iter()
+        .filter(|item| item["status"] != "verified")
         .map(|item| {
             let level = match item["severity"].as_str().unwrap_or("low") {
                 "critical" | "high" => "error",

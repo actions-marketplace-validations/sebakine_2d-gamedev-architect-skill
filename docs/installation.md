@@ -1,6 +1,6 @@
 # Install GDA in an existing game
 
-Use the compact release ZIP or clone the repository. From the source checkout run one command matching your host. Replace ../game with your game root.
+For manual setup see [plugin ZIPs](plugins.md). The Python installer requires a source checkout. From the source checkout run one command matching your host. Replace ../game with your game root.
 
 ```sh
 python scripts/install.py --host claude --root ../game

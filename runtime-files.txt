@@ -70,6 +70,7 @@ scripts/init_project.py
 scripts/validate_state.py
 templates/ARCHITECTURE_TEMPLATE.md
 templates/GDD_TEMPLATE.md
+templates/LESSONS_TEMPLATE.md
 templates/PLAYTEST_TEMPLATE.md
 templates/RELEASE_TEMPLATE.md
 templates/REVIEW_PROTOCOL.md

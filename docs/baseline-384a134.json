@@ -1,0 +1,392 @@
+{
+  "version": "gda 1.2.0",
+  "system": "Windows",
+  "arch": "AMD64",
+  "tokenizer": "0.12.0",
+  "context": {
+    "common": 1310,
+    "modules": {
+      "/pitch": 483,
+      "/plan": 390,
+      "/art": 597,
+      "/arch": 905,
+      "/juice": 393,
+      "/narrative": 415,
+      "/ui": 390,
+      "/qa": 1133,
+      "/security": 649,
+      "/start": 81,
+      "/resume": 81,
+      "/doctor": 285,
+      "/review": 279,
+      "/prototype": 86,
+      "/level": 86,
+      "/balance": 93,
+      "/optimize": 205,
+      "/debug": 88,
+      "/playtest": 88,
+      "/refactor": 87,
+      "/save": 90,
+      "/export": 84,
+      "/release": 79,
+      "/review-loop": 258,
+      "/drift": 196,
+      "/resolve": 181,
+      "/audit": 189,
+      "/bootstrap": 217,
+      "/lite": 146
+    },
+    "median_one": 1506,
+    "max_one": 2443,
+    "all": 9564
+  },
+  "routing": {
+    "empty": true,
+    "project.godot": true,
+    "ProjectSettings/ProjectVersion.txt": true,
+    "package.json": true,
+    "resume": true,
+    "override": true,
+    "gate /prototype": true,
+    "gate /refactor": true,
+    "gate /lite": true,
+    "gate /ui": true,
+    "gate /save": true,
+    "gate /level": true,
+    "gate /juice": true,
+    "missing scope": true,
+    "missing contracts": true,
+    "explicit /pitch": true,
+    "explicit /plan": true,
+    "explicit /art": true,
+    "explicit /arch": true,
+    "explicit /juice": true,
+    "explicit /narrative": true,
+    "explicit /ui": true,
+    "explicit /qa": true,
+    "explicit /security": true,
+    "explicit /start": true,
+    "explicit /doctor": true,
+    "explicit /review": true,
+    "explicit /prototype": true,
+    "explicit /level": true,
+    "explicit /balance": true,
+    "explicit /optimize": true,
+    "explicit /debug": true,
+    "explicit /playtest": true,
+    "explicit /refactor": true,
+    "explicit /save": true,
+    "explicit /export": true,
+    "explicit /release": true,
+    "explicit /review-loop": true,
+    "explicit /drift": true,
+    "explicit /resolve": true,
+    "explicit /audit": true,
+    "explicit /bootstrap": true,
+    "explicit /lite": true,
+    "engine conflict": true
+  },
+  "safety": {
+    "unknown_route_rejected": true,
+    "empty_report_rejected": true,
+    "install_preserves_foreign_folder": true,
+    "update_preserves_foreign_folder": true,
+    "uninstall_preserves_foreign_folder": true
+  },
+  "performance": {
+    "full": {
+      "median_ms": 65.8805,
+      "p95_ms": 84.512,
+      "samples_ms": [
+        62.125,
+        48.874,
+        63.792,
+        68.255,
+        65.612,
+        64.377,
+        76.218,
+        76.9,
+        77.023,
+        72.617,
+        62.191,
+        64.133,
+        59.03,
+        66.149,
+        64.219,
+        65.352,
+        84.512,
+        104.336,
+        80.075,
+        80.736
+      ]
+    },
+    "indexed": {
+      "median_ms": 18.804000000000002,
+      "p95_ms": 26.165,
+      "samples_ms": [
+        16.712,
+        15.115,
+        19.271,
+        19.773,
+        19.459,
+        17.393,
+        19.38,
+        20.218,
+        16.778,
+        17.75,
+        18.337,
+        16.239,
+        15.953,
+        16.882,
+        16.442,
+        19.323,
+        20.858,
+        43.386,
+        26.165,
+        22.8
+      ]
+    }
+  },
+  "revision": "384a1346d9f45b81b3c1a1fa0630bd9cc3efb2ca",
+  "plugin_bytes": {
+    "gda-plugin-antigravity.zip": 63017,
+    "gda-plugin-claude.zip": 62954,
+    "gda-plugin-codex.zip": 62856,
+    "gda-plugin-cursor.zip": 62954
+  },
+  "probes": {
+    "slop src": [
+      1,
+      {
+        "errors": 1,
+        "files_scanned": 9,
+        "findings": [
+          {
+            "file": "slop.rs",
+            "line": 249,
+            "message": "Query::single().unwrap() panics if entity count != 1; use `let Ok(...) = ... else { return; };`",
+            "rule": "bevy-hot-unwrap",
+            "severity": "error"
+          },
+          {
+            "file": "slop.rs",
+            "line": 259,
+            "message": "println!() in Bevy gameplay modules degrades frame pacing; prefer bevy::log or debug guards",
+            "rule": "hot-loop-log",
+            "severity": "warning"
+          },
+          {
+            "file": "slop.rs",
+            "line": 266,
+            "message": "println!() in Bevy gameplay modules degrades frame pacing; prefer bevy::log or debug guards",
+            "rule": "hot-loop-log",
+            "severity": "warning"
+          },
+          {
+            "file": "slop.rs",
+            "line": 384,
+            "message": "println!() in Bevy gameplay modules degrades frame pacing; prefer bevy::log or debug guards",
+            "rule": "hot-loop-log",
+            "severity": "warning"
+          },
+          {
+            "file": "slop.rs",
+            "line": 398,
+            "message": "println!() in Bevy gameplay modules degrades frame pacing; prefer bevy::log or debug guards",
+            "rule": "hot-loop-log",
+            "severity": "warning"
+          },
+          {
+            "file": "slop.rs",
+            "line": 400,
+            "message": "println!() in Bevy gameplay modules degrades frame pacing; prefer bevy::log or debug guards",
+            "rule": "hot-loop-log",
+            "severity": "warning"
+          },
+          {
+            "file": "slop.rs",
+            "line": 405,
+            "message": "println!() in Bevy gameplay modules degrades frame pacing; prefer bevy::log or debug guards",
+            "rule": "hot-loop-log",
+            "severity": "warning"
+          }
+        ],
+        "ok": false,
+        "warnings": 6
+      }
+    ],
+    "analyze src": [
+      0,
+      {
+        "dependencies": [],
+        "findings": [],
+        "png_files": 0,
+        "png_rgba8_bytes": 0,
+        "reused_scripts": 0,
+        "scene_assets": 0,
+        "script_edges": 0,
+        "scripts": 0
+      }
+    ],
+    "graph src": [
+      0,
+      {
+        "edges": [],
+        "nodes": []
+      }
+    ],
+    "validate examples\\godot-battery-room": [
+      0,
+      {
+        "errors": [],
+        "markers": [
+          [
+            "godot",
+            "project.godot"
+          ]
+        ],
+        "ok": true,
+        "phase": "/qa",
+        "warnings": []
+      }
+    ],
+    "analyze examples\\godot-battery-room": [
+      0,
+      {
+        "dependencies": [],
+        "findings": [],
+        "png_files": 0,
+        "png_rgba8_bytes": 0,
+        "reused_scripts": 0,
+        "scene_assets": 1,
+        "script_edges": 0,
+        "scripts": 2
+      }
+    ],
+    "slop examples\\godot-battery-room": [
+      1,
+      {
+        "errors": 0,
+        "files_scanned": 8,
+        "findings": [
+          {
+            "file": "project.godot",
+            "line": 1,
+            "message": "Pixel-art PPU set in docs/STATE.md without default_texture_filter=0 (Nearest) in project.godot",
+            "rule": "godot-pixel-filter",
+            "severity": "warning"
+          }
+        ],
+        "ok": true,
+        "warnings": 1
+      }
+    ],
+    "validate examples\\phaser-dash-arena": [
+      0,
+      {
+        "errors": [],
+        "markers": [
+          [
+            "web",
+            "package.json (phaser ^3.88.2)"
+          ]
+        ],
+        "ok": true,
+        "phase": "/qa",
+        "warnings": []
+      }
+    ],
+    "analyze examples\\phaser-dash-arena": [
+      0,
+      {
+        "dependencies": [
+          "phaser"
+        ],
+        "findings": [],
+        "png_files": 0,
+        "png_rgba8_bytes": 0,
+        "reused_scripts": 0,
+        "scene_assets": 0,
+        "script_edges": 2,
+        "scripts": 3
+      }
+    ],
+    "slop examples\\phaser-dash-arena": [
+      0,
+      {
+        "errors": 0,
+        "files_scanned": 8,
+        "findings": [],
+        "ok": true,
+        "warnings": 0
+      }
+    ],
+    "validate examples\\unity-tile-puzzle": [
+      0,
+      {
+        "errors": [],
+        "markers": [
+          [
+            "unity",
+            "ProjectSettings/ProjectVersion.txt (6000.0.23f1)"
+          ]
+        ],
+        "ok": true,
+        "phase": "/qa",
+        "warnings": []
+      }
+    ],
+    "analyze examples\\unity-tile-puzzle": [
+      0,
+      {
+        "dependencies": [],
+        "findings": [],
+        "png_files": 0,
+        "png_rgba8_bytes": 0,
+        "reused_scripts": 0,
+        "scene_assets": 1,
+        "script_edges": 0,
+        "scripts": 1
+      }
+    ],
+    "slop examples\\unity-tile-puzzle": [
+      0,
+      {
+        "errors": 0,
+        "files_scanned": 8,
+        "findings": [],
+        "ok": true,
+        "warnings": 0
+      }
+    ]
+  },
+  "cli_prototype": [
+    0,
+    {
+      "blocker": null,
+      "module": "modules/01-discovery-gdd.md",
+      "reason": "Confirm loop before implementation",
+      "requested": "/prototype",
+      "route": "/pitch"
+    }
+  ],
+  "mcp_prototype": [
+    0,
+    {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "description": "Single-phase GDA prompt for /prototype",
+        "messages": [
+          {
+            "content": {
+              "text": "Execute ONLY GDA phase `/prototype` (modules/14-prototype.md). Do not load any second phase module in this context.\n\nCurrent docs/STATE.md: unavailable (Missing docs/STATE.md)\n\n## Phase Module\n\n# /prototype\n\nRole: gameplay-engineer. Use agents/gameplay-engineer.md for the review criteria.\n\nBuild the smallest graybox with input, obstacle, goal and reset. Use the engine reference. Record controls and build command in docs/PROTOTYPE.md. Demonstrate win, loss and two consecutive restarts.\n\nReport evidence and remaining risk. Keep unresolved work in Blocker and set Next to a testable action.\n\n\n## User Goal\n\nFollow the active phase protocol and report the next step.",
+              "type": "text"
+            },
+            "role": "user"
+          }
+        ]
+      }
+    }
+  ]
+}

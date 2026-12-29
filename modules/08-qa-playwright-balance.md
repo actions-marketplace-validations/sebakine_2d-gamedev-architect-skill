@@ -95,4 +95,13 @@ public sealed class LocomotionTests
 }
 ```
 
-Block release on crashes, lost progress or broken slice paths. Record failing task in Blocker or route verified builds to /security.
+## Studio Visual & Presentation Gate (Tests ≠ Done)
+
+Passing unit tests and static analysis is **necessary, never sufficient**. Before signing off any playable vertical slice or release candidate:
+1. Run `gda validate`, `gda analyze --strict` and `gda slop --strict` (using `.gda-index.json` when available) and record exact exit codes.
+2. Capture **real rendered screenshots** from the live engine (Vulkan/DirectX/Metal/Playwright canvas) across opening, combat/core interaction, traversal and win/loss states.
+3. Inspect each capture with `technical-artist` + `shader-vfx-artist` + `level-designer` criteria: confirm zero coder-art placeholders (`ColorRect`/unlit boxes unless explicitly locked as graybox), clean alpha/chroma edges, readable silhouettes and lighting contrast, non-clipped HUD, and reachable platform/wall geometry.
+4. Verify `sound-designer` audio buses, seamless ambience loop, SFX variation and mute readability (`M`), plus reduced-motion mode (`V`) if applicable.
+5. Append every defect found and its verified prevention rule to `docs/LESSONS.md`.
+
+Block release on crashes, lost progress, broken slice paths or unaddressed visual/presentation defects. Record failing task in Blocker or route verified builds to /security.
