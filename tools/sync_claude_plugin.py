@@ -25,7 +25,7 @@ Start in your game folder with:
 ## Included
 
 - **Main skill (`gda`)**: 29 structured routes covering discovery, planning, architecture, game feel, UI, QA, optimization, and release.
-- **4 engine guides**: Godot 4, Unity, Phaser, and KAPLAY.
+- **5 engine guides**: Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust), plus 2.5D / HD-2D depth guidance.
 - **12 genre guides**: Platformer, Metroidvania, Roguelike, Top-Down RPG, Tower Defense, Bullet-Hell, Card Game, Farming Sim, Puzzle, Survival, Endless Runner, and Visual Novel.
 - **12 specialist agents**: `game-designer`, `producer`, `gameplay-engineer`, `level-designer`, `technical-artist`, `narrative-designer`, `qa-engineer`, `performance-engineer`, `sound-designer`, `shader-vfx-artist`, `systems-designer`, and `ui-ux-designer`.
 
@@ -42,7 +42,7 @@ def main() -> None:
 
     manifest = {
         "name": "gda",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "author": {"name": "sebakine"},
         "description": "Plan, architect, review, and test 2D games in Godot 4, Unity, Phaser, and KAPLAY.",
         "license": "MIT",

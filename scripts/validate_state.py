@@ -20,8 +20,8 @@ def validate(root: Path) -> dict[str, str]:
     missing = {line.split('=')[0] for line in keys} - state.keys()
     if missing or state.get('Phase') not in json.loads((BASE / 'routes.json').read_text()):
         raise ValueError(f'Check Phase and missing fields: {sorted(missing)}')
-    if state['Engine'] not in {'godot', 'unity', 'web', 'undecided'}:
-        raise ValueError('Use web for Phaser or KAPLAY and set Framework')
+    if state['Engine'] not in {'godot', 'unity', 'web', 'bevy', 'undecided'}:
+        raise ValueError('Use godot, unity, web, bevy or undecided and set Framework')
     for key in state['Locked'].split(','):
         if key.strip() != 'none' and key.strip() not in state:
             raise ValueError(f'Unknown lock: {key}')

@@ -61,7 +61,10 @@ fn validate_entries(entries: &[(String, String)]) -> Result<(), String> {
     if !project::routes().contains_key(map["Phase"]) {
         return Err(format!("Unknown Phase: {}", map["Phase"]));
     }
-    if !matches!(map["Engine"], "godot" | "unity" | "web" | "undecided") {
+    if !matches!(
+        map["Engine"],
+        "godot" | "unity" | "web" | "bevy" | "undecided"
+    ) {
         return Err(format!("Unknown Engine: {}", map["Engine"]));
     }
     for key in map["Locked"].split(',').map(str::trim) {

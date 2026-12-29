@@ -1,5 +1,14 @@
 # Changes
 
+## 1.2.0
+
+- **Deterministic GameDev AI-slop detector (`gda slop` & MCP tool `gda_slop`)**: Flags Godot 3 legacy APIs (`KinematicBody2D`, `yield()`, `move_and_slide(velocity)`, string `.connect()`), Unity mixed Input Systems and hot-loop `Find`/`FindObjectOfType`, hot-loop debug logging (`print`/`Debug.Log`/`console.log`/`println!`), frame-rate dependent motion without `delta`, Godot pixel-art blur traps, and Bevy `Query::single().unwrap()` panics.
+- **Scene & dead-code precision (`gda analyze`)**: Detects broken Godot `.tscn` `[connection]` signal handlers missing from target `.gd` scripts and flags unreferenced orphan scripts.
+- **Full 12-specialist AAA studio**: Added `sound-designer`, `shader-vfx-artist`, `systems-designer`, and `ui-ux-designer` (still loaded 1 per turn to preserve token budgets; `gda mcp` now serves 7 tools, 61 resources, and 29 prompts).
+- **Bevy (Rust) engine + 2.5D / HD-2D depth**: Added `engines/bevy/GUIDE.md`, automatic `Cargo.toml` Bevy detection, `Engine=bevy` state parity, and `references/25d-depth.md`.
+- **Security hardening**: Added prompt-injection data-only boundaries in `SKILL.md`, anti-hallucination rules in all 5 engine guides, symlink rejection in `gda state`, directory/file caps (`MAX_DEPTH=32`, `MAX_FILES=20,000`), and 1 MiB JSON-RPC line limits in `gda mcp`.
+- **Ecosystem & visual onboarding**: Added clean `plugins/gda` subfolder for Claude Code Directory (7/7 checks passing), `gemini-extension.json`, Antigravity `plugin.json`, `.agents/plugins/marketplace.json` for Codex, redesigned bilingual READMEs, and an Impeccable/Hallmark-verified landing page.
+
 ## 1.1.0
 
 - **Complete MCP server (`gda mcp`)**: Added 56 MCP Resources (`gda://skill`, `gda://routes`, `gda://state`, 29 phase modules, 4 engine guides, 12 genre guides, 8 specialist profiles), 4 URI templates, 29 native MCP Prompts (`prompts/list`, `prompts/get`) and `gda mcp config --host <claude|cursor|antigravity|codex|generic>`.

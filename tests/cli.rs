@@ -511,10 +511,10 @@ fn mcp_resources_prompts_and_config() {
     assert_eq!(lines.len(), 8);
     assert!(lines[0]["result"]["capabilities"]["resources"].is_object());
     assert!(lines[0]["result"]["capabilities"]["prompts"].is_object());
-    // 3 core + 29 modules + 4 engines + 12 genres + 12 agents = 60 resources
+    // 3 core + 29 modules + 5 engines + 12 genres + 12 agents = 61 resources
     assert_eq!(
         lines[1]["result"]["resources"].as_array().unwrap().len(),
-        60
+        61
     );
     assert_eq!(
         lines[2]["result"]["resourceTemplates"]
@@ -781,5 +781,52 @@ fn slop_detector_catches_ai_gamedev_antipatterns() {
     ] {
         assert!(text.contains(expected), "missing {expected} in {text}");
     }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn bevy_engine_detection_state_and_slop_checks() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-bevy-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir_all(root.join("src")).unwrap();
+    fs::write(
+        root.join("Cargo.toml"),
+        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n\n[dependencies]\nbevy = \"0.15\"\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("src/player.rs"),
+        "use bevy::prelude::*;\nfn move_player(q: Query<&Transform>) {\n  let t = q.single().unwrap();\n  println!(\"{t:?}\");\n}\n",
+    )
+    .unwrap();
+
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_gda"))
+            .current_dir(&root)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    assert!(run(&["state", "init", "--json"]).status.success());
+    assert!(run(&["state", "set", "Engine=bevy", "--json"])
+        .status
+        .success());
+    let val = run(&["validate", "--json"]);
+    assert!(val.status.success(), "{val:?}");
+    let v_json: serde_json::Value = serde_json::from_slice(&val.stdout).unwrap();
+    assert_eq!(v_json["markers"][0][0], "bevy");
+
+    let slop = run(&["slop", "--json", "--strict"]);
+    assert_eq!(slop.status.code(), Some(1), "{slop:?}");
+    let s_str = String::from_utf8_lossy(&slop.stdout);
+    assert!(s_str.contains("bevy-hot-unwrap"), "{s_str}");
+    assert!(s_str.contains("hot-loop-log"), "{s_str}");
+
     fs::remove_dir_all(root).unwrap();
 }

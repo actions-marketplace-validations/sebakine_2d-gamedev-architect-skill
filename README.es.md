@@ -105,7 +105,7 @@ gda frames frames.csv 60 --json            # Verifica si el percentil 95 cumple 
 | Bloquear mala arquitectura en CI | `gda analyze --strict`, [action.yml](action.yml) | Falla PRs ante ciclos, *God Objects*, escenas rotas y assets pesados |
 | Evitar que la IA corrompa el estado | `gda state set`, `gda mcp` | Ediciones atómicas en `docs/STATE.md` respetando claves `Locked` |
 
-**Motores soportados:** Godot 4 · Unity · Phaser · KAPLAY (escritorio y móvil)
+**Motores soportados (5):** Godot 4 · Unity · Phaser · KAPLAY · Bevy (Rust) — escritorio, web, móvil y 2.5D/HD-2D
 **Guías de género incluidas (12):** Platformer · Metroidvania · Roguelike · Top-Down RPG · Tower Defense · Bullet-Hell · Card Game · Farming Sim · Puzzle · Survival · Endless Runner · Visual Novel
 **Roles especialistas incluidos (12):** Game Designer · Producer · Gameplay Engineer · Level Designer · Technical Artist · Narrative Designer · QA Engineer · Performance Engineer · Sound Designer · Shader & VFX Artist · Systems Designer · UI/UX Designer
 
@@ -124,7 +124,7 @@ Mira cómo luce un proyecto real estructurado con GDA (`GDD.md`, `ARCHITECTURE.m
 ## Agrega GDA a tu CI en GitHub en 5 líneas
 
 ```yaml
-- uses: sebakine/2d-gamedev-architect-skill@v1.1.0
+- uses: sebakine/2d-gamedev-architect-skill@v1.2.0
   with:
     root: .
     strict: true

@@ -25,7 +25,7 @@
   "maxProperties": 30,
   "properties": {
     "Phase": { "type": "string", "pattern": "^/[a-z-]+$" },
-    "Engine": { "type": "string", "enum": ["godot", "unity", "web", "undecided"] },
+    "Engine": { "type": "string", "enum": ["godot", "unity", "web", "bevy", "undecided"] },
     "Framework": { "type": "string", "minLength": 1 },
     "Target": { "type": "string", "minLength": 1 },
     "Resolution": { "type": "string", "minLength": 1 },

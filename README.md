@@ -105,7 +105,7 @@ gda frames frames.csv 60 --json           # Verify p95 frame time fits 60 FPS
 | Catch architecture rot in CI | `gda analyze --strict`, [action.yml](action.yml) | Fails PRs on cycles, God Objects, broken scenes & heavy assets |
 | Keep AI state corruption-free | `gda state set`, `gda mcp` | Atomic edits to `docs/STATE.md` enforcing `Locked` keys |
 
-**Supported engines:** Godot 4 · Unity · Phaser · KAPLAY (desktop & mobile)
+**Supported engines (5):** Godot 4 · Unity · Phaser · KAPLAY · Bevy (Rust) — desktop, web, mobile & 2.5D/HD-2D
 **Built-in genre guides (12):** Platformer · Metroidvania · Roguelike · Top-Down RPG · Tower Defense · Bullet-Hell · Card Game · Farming Sim · Puzzle · Survival · Endless Runner · Visual Novel
 **Built-in specialist roles (12):** Game Designer · Producer · Gameplay Engineer · Level Designer · Technical Artist · Narrative Designer · QA Engineer · Performance Engineer · Sound Designer · Shader & VFX Artist · Systems Designer · UI/UX Designer
 
@@ -124,7 +124,7 @@ Explore complete end-to-end examples with `GDD.md`, `ARCHITECTURE.md`, `STATE.md
 ## Add GDA to your GitHub CI in 5 lines
 
 ```yaml
-- uses: sebakine/2d-gamedev-architect-skill@v1.1.0
+- uses: sebakine/2d-gamedev-architect-skill@v1.2.0
   with:
     root: .
     strict: true

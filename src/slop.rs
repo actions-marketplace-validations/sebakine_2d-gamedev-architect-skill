@@ -236,6 +236,39 @@ fn check_web_script(rel: &str, text: &str, findings: &mut Vec<Value>) {
     }
 }
 
+fn check_rust_bevy(rel: &str, text: &str, findings: &mut Vec<Value>) {
+    if !text.contains("bevy::") {
+        return;
+    }
+    for (idx, raw) in text.lines().enumerate() {
+        let line_no = idx + 1;
+        let trimmed = raw.trim();
+        if trimmed.is_empty() || trimmed.starts_with("//") {
+            continue;
+        }
+        if trimmed.contains(".single().unwrap()") || trimmed.contains(".single_mut().unwrap()") {
+            push_finding(
+                findings,
+                "bevy-hot-unwrap",
+                "error",
+                rel,
+                line_no,
+                "Query::single().unwrap() panics if entity count != 1; use `let Ok(...) = ... else { return; };`",
+            );
+        }
+        if trimmed.contains("println!(") {
+            push_finding(
+                findings,
+                "hot-loop-log",
+                "warning",
+                rel,
+                line_no,
+                "println!() in Bevy gameplay modules degrades frame pacing; prefer bevy::log or debug guards",
+            );
+        }
+    }
+}
+
 pub fn scan_slop(root: &Path) -> io::Result<Value> {
     let root = root.canonicalize()?;
     if !root.is_dir() {
@@ -299,7 +332,7 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
                 continue;
             }
             let ext = path.extension().and_then(|x| x.to_str()).unwrap_or("");
-            if !matches!(ext, "gd" | "cs" | "ts" | "js" | "tsx" | "mjs") {
+            if !matches!(ext, "gd" | "cs" | "ts" | "js" | "tsx" | "mjs" | "rs") {
                 continue;
             }
             if entry.metadata()?.len() > 4_000_000 {
@@ -309,6 +342,7 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
             match ext {
                 "gd" => check_gdscript(&rel, &text, &mut findings),
                 "cs" => check_csharp(&rel, &text, &mut findings),
+                "rs" => check_rust_bevy(&rel, &text, &mut findings),
                 _ => check_web_script(&rel, &text, &mut findings),
             }
         }

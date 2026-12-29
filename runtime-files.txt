@@ -12,6 +12,7 @@ agents/sound-designer.md
 agents/systems-designer.md
 agents/technical-artist.md
 agents/ui-ux-designer.md
+engines/bevy/GUIDE.md
 engines/godot/GUIDE.md
 engines/kaplay/GUIDE.md
 engines/phaser/GUIDE.md
@@ -57,6 +58,7 @@ modules/26-resolve.md
 modules/27-audit.md
 modules/28-bootstrap.md
 modules/29-lite.md
+references/25d-depth.md
 references/accessibility.md
 references/game-design.md
 references/game-patterns.md

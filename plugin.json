@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "gda",
   "displayName": "GDA — GameDev Architect",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": {
     "name": "sebakine"
   },

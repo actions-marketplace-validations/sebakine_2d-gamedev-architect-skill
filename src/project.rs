@@ -45,7 +45,10 @@ fn state(text: &str) -> Result<BTreeMap<&str, &str>, String> {
     if !routes().contains_key(fields["Phase"]) {
         return Err("Unknown Phase".into());
     }
-    if !matches!(fields["Engine"], "godot" | "unity" | "web" | "undecided") {
+    if !matches!(
+        fields["Engine"],
+        "godot" | "unity" | "web" | "bevy" | "undecided"
+    ) {
         return Err("Unknown Engine".into());
     }
     for key in fields["Locked"].split(',').map(str::trim) {
@@ -87,6 +90,22 @@ fn detect(root: &Path) -> Result<Vec<(&'static str, String)>, String> {
                     "custom"
                 };
                 found.push(("web", format!("package.json ({name} {range})")))
+            }
+        }
+    }
+    if let Some(text) = read(root, "Cargo.toml")? {
+        let mut in_deps = false;
+        for line in text.lines() {
+            let t = line.trim();
+            if t.starts_with('[') {
+                in_deps = t == "[dependencies]" || t == "[workspace.dependencies]";
+                continue;
+            }
+            if in_deps
+                && (t.starts_with("bevy ") || t.starts_with("bevy=") || t.starts_with("bevy."))
+            {
+                found.push(("bevy", "Cargo.toml (bevy)".into()));
+                break;
             }
         }
     }
