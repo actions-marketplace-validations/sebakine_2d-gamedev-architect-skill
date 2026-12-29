@@ -26,13 +26,7 @@ Building a 2D game with AI coding agents usually breaks around **day 3**: the AI
 | Burns huge token windows loading everything | Loads **1 phase + 1 engine + 1 genre** at a time (~84% smaller context) |
 | "Trust me, it works" AI answers | Evidence-based reviews (`/review-loop`, `gda report --sarif`) & frame-pacing checks |
 
-```mermaid
-flowchart LR
-  A["1. Idea (/pitch)"] --> B["2. 2-Week Slice (/plan)"]
-  B --> C["3. Clean Contracts (/arch)"]
-  C --> D["4. Build & Game Feel (/prototype, /juice)"]
-  D --> E["5. Verify & Ship (/qa, gda analyze, /release)"]
-```
+![GDA Studio Pipeline](assets/branding/workflow-en.svg)
 
 ---
 

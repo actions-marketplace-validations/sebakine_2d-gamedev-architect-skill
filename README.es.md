@@ -26,13 +26,7 @@ Desarrollar un juego 2D con agentes de IA suele romperse al **día 3**: la IA ol
 | Quema tokens cargando instrucciones gigantes | Carga **1 fase + 1 motor + 1 género** por turno (~84% menos contexto) |
 | Respuestas de "confía en mí, funciona" | Revisiones basadas en evidencia (`/review-loop`, `gda report --sarif`) y control de FPS |
 
-```mermaid
-flowchart LR
-  A["1. Idea (/pitch)"] --> B["2. Slice de 2 semanas (/plan)"]
-  B --> C["3. Arquitectura limpia (/arch)"]
-  C --> D["4. Construir y Game Feel (/prototype, /juice)"]
-  D --> E["5. Probar y lanzar (/qa, gda analyze, /release)"]
-```
+![Flujo de estudio GDA](assets/branding/workflow-es.svg)
 
 ---
 
