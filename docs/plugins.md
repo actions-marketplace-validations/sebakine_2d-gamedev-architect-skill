@@ -21,6 +21,10 @@ Use an empty destination for manual copies. Reload the project after installatio
 | gda-narrative-designer | /narrative |
 | gda-qa-engineer | /qa |
 | gda-performance-engineer | /optimize |
+| gda-sound-designer | /art |
+| gda-shader-vfx-artist | /juice |
+| gda-systems-designer | /balance |
+| gda-ui-ux-designer | /ui |
 
 Try “Use gda to review my checkpoint reset logic.” Specialists are prompts, not independent processes. A fresh review context depends on your host.
 

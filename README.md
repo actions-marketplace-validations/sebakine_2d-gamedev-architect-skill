@@ -107,7 +107,7 @@ gda frames frames.csv 60 --json           # Verify p95 frame time fits 60 FPS
 
 **Supported engines:** Godot 4 · Unity · Phaser · KAPLAY (desktop & mobile)
 **Built-in genre guides (12):** Platformer · Metroidvania · Roguelike · Top-Down RPG · Tower Defense · Bullet-Hell · Card Game · Farming Sim · Puzzle · Survival · Endless Runner · Visual Novel
-**Built-in specialist roles (8):** Game Designer · Producer · Gameplay Engineer · Level Designer · Technical Artist · Narrative Designer · QA Engineer · Performance Engineer
+**Built-in specialist roles (12):** Game Designer · Producer · Gameplay Engineer · Level Designer · Technical Artist · Narrative Designer · QA Engineer · Performance Engineer · Sound Designer · Shader & VFX Artist · Systems Designer · UI/UX Designer
 
 ---
 

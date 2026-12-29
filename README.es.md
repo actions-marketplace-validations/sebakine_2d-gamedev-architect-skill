@@ -107,7 +107,7 @@ gda frames frames.csv 60 --json            # Verifica si el percentil 95 cumple 
 
 **Motores soportados:** Godot 4 · Unity · Phaser · KAPLAY (escritorio y móvil)
 **Guías de género incluidas (12):** Platformer · Metroidvania · Roguelike · Top-Down RPG · Tower Defense · Bullet-Hell · Card Game · Farming Sim · Puzzle · Survival · Endless Runner · Visual Novel
-**Roles especialistas incluidos (8):** Game Designer · Producer · Gameplay Engineer · Level Designer · Technical Artist · Narrative Designer · QA Engineer · Performance Engineer
+**Roles especialistas incluidos (12):** Game Designer · Producer · Gameplay Engineer · Level Designer · Technical Artist · Narrative Designer · QA Engineer · Performance Engineer · Sound Designer · Shader & VFX Artist · Systems Designer · UI/UX Designer
 
 ---
 

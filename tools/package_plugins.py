@@ -21,6 +21,10 @@ ROLES = {
     "narrative-designer": ("/narrative", "design dialogue and quest data"),
     "qa-engineer": ("/qa", "plan regression checks and record evidence"),
     "performance-engineer": ("/optimize", "investigate frame pacing on target hardware"),
+    "sound-designer": ("/art", "design adaptive audio buses, SFX variation, and loudness budgets"),
+    "shader-vfx-artist": ("/juice", "craft 2D/2.5D shaders, hit-flash, particles, and lighting budgets"),
+    "systems-designer": ("/balance", "model progression curves, economies, and combat math"),
+    "ui-ux-designer": ("/ui", "design HUD hierarchy, gamepad focus, accessibility, and safe areas"),
 }
 
 

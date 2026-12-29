@@ -511,10 +511,10 @@ fn mcp_resources_prompts_and_config() {
     assert_eq!(lines.len(), 8);
     assert!(lines[0]["result"]["capabilities"]["resources"].is_object());
     assert!(lines[0]["result"]["capabilities"]["prompts"].is_object());
-    // 3 core + 29 modules + 4 engines + 12 genres + 8 agents = 56 resources
+    // 3 core + 29 modules + 4 engines + 12 genres + 12 agents = 60 resources
     assert_eq!(
         lines[1]["result"]["resources"].as_array().unwrap().len(),
-        56
+        60
     );
     assert_eq!(
         lines[2]["result"]["resourceTemplates"]

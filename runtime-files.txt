@@ -7,7 +7,11 @@ agents/narrative-designer.md
 agents/performance-engineer.md
 agents/producer.md
 agents/qa-engineer.md
+agents/shader-vfx-artist.md
+agents/sound-designer.md
+agents/systems-designer.md
 agents/technical-artist.md
+agents/ui-ux-designer.md
 engines/godot/GUIDE.md
 engines/kaplay/GUIDE.md
 engines/phaser/GUIDE.md
