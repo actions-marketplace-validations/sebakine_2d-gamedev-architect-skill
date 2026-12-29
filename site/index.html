@@ -4,19 +4,25 @@
 <meta name="description" content="Plan and test a 2D game with an open-source agent skill for Godot 4, Unity, Phaser and KAPLAY. Explore 29 commands and measure frame pacing with Rust.">
 <link rel="icon" href="assets/branding/gda.svg">
 <style>
+/* Hallmark v2.0.0 | theme: custom-obsidian-mint | genre: modern-minimal | signature: live-cli-blueprint */
+/* critique: aligned 4px scale, 32px column rhythm, crisp solid surfaces, <=12-word hero lead */
 :root{
-  --bg:#090a10;
-  --surface:#10121c;
-  --surface-2:#161927;
-  --border:rgba(255,255,255,.09);
-  --border-strong:rgba(95,245,200,.35);
-  --text:#f3f4f8;
-  --muted:#9aa0b8;
-  --mint:#5ff5c8;
-  --mint-dim:rgba(95,245,200,.12);
-  --amber:#f5a962;
-  --violet:#9b8cff;
-  --radius:14px;
+  --bg:#0b0c10;
+  --surface:#12141b;
+  --surface-raised:#181b24;
+  --code-bg:#08090d;
+  --border:rgba(244,245,248,.11);
+  --border-accent:rgba(82,229,184,.45);
+  --text:#f4f5f8;
+  --muted:#9ba1b4;
+  --accent:#52e5b8;
+  --accent-hover:#72edca;
+  --accent-ink:#071510;
+  --accent-soft:rgba(82,229,184,.12);
+  --radius-sm:8px;
+  --radius-md:12px;
+  --radius-lg:16px;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
   --font-display:"Segoe UI Variable Display","SF Pro Display","Avenir Next",system-ui,sans-serif;
   --font-body:"Segoe UI Variable Text","SF Pro Text",system-ui,sans-serif;
   --font-mono:"JetBrains Mono","Cascadia Code","Fira Code",ui-monospace,monospace;
@@ -25,226 +31,273 @@
 html{scroll-behavior:smooth;overflow-x:clip}
 body{
   margin:0;
-  background-color:var(--bg);
-  background-image:
-    radial-gradient(900px 460px at 78% -40px,rgba(95,245,200,.11),transparent 62%),
-    radial-gradient(640px 420px at 12% 260px,rgba(155,140,255,.09),transparent 65%),
-    linear-gradient(rgba(255,255,255,.024) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(255,255,255,.024) 1px,transparent 1px);
-  background-size:100% 100%,100% 100%,32px 32px,32px 32px;
+  background:var(--bg);
   color:var(--text);
-  font:16px/1.62 var(--font-body);
+  font:16px/1.65 var(--font-body);
   -webkit-font-smoothing:antialiased;
   overflow-x:clip;
 }
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+button:disabled,input:disabled{opacity:.48;cursor:not-allowed}
 .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
 
-/* Top Nav */
+/* Navigation */
 .topbar{
   position:sticky;top:0;z-index:20;
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  background:rgba(9,10,16,.78);
+  background:var(--bg);
   border-bottom:1px solid var(--border);
 }
 nav{
-  max-width:1120px;margin:0 auto;padding:14px 24px;
+  max-width:1120px;margin:0 auto;padding:16px 24px;
   display:flex;align-items:center;justify-content:space-between;gap:16px;
 }
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font-weight:700;letter-spacing:-.02em}
-.ver{
-  font:600 12px/1 var(--font-mono);color:var(--mint);
-  background:var(--mint-dim);border:1px solid rgba(95,245,200,.25);
-  padding:4px 8px;border-radius:999px;
+.brand{
+  display:inline-flex;align-items:center;gap:12px;
+  text-decoration:none;color:var(--text);
+  font-family:var(--font-display);font-weight:700;font-size:17px;letter-spacing:-.02em;
 }
-.nav-links{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.nav-links a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;transition:color .16s}
+.ver{
+  font:500 12px/1 var(--font-mono);
+  color:var(--accent);background:var(--accent-soft);
+  padding:4px 8px;border-radius:var(--radius-sm);
+}
+.nav-links{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.nav-links a{
+  color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;
+  transition:color 150ms ease;
+}
 .nav-links a:hover{color:var(--text)}
 #lang{
-  color:var(--mint);border:1px solid var(--border);padding:5px 11px;border-radius:8px;
-  background:var(--surface);font-size:13px;
+  color:var(--accent);border:1px solid var(--border);
+  padding:4px 12px;border-radius:var(--radius-sm);
+  background:transparent;font-size:13px;
+  transition:border-color 150ms ease,color 150ms ease;
 }
-#lang:hover{border-color:var(--border-strong);color:var(--mint)}
+#lang:hover{border-color:var(--border-accent);color:var(--accent-hover)}
 
 /* Hero */
 header{
-  padding:64px 0 44px;
-  display:grid;grid-template-columns:1.18fr .82fr;gap:40px;align-items:center;
+  padding:56px 0 48px;
+  display:grid;
+  grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);
+  gap:32px;align-items:center;
 }
-.eyebrow{
-  display:inline-flex;align-items:center;gap:8px;
-  font:600 12px/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;
-  color:var(--violet);background:rgba(155,140,255,.1);
-  border:1px solid rgba(155,140,255,.25);padding:7px 12px;border-radius:999px;
-}
+header > div{min-width:0}
 h1{
   font-family:var(--font-display);
-  font-size:clamp(40px,6.2vw,72px);
-  font-weight:800;letter-spacing:-.045em;line-height:1.02;
-  margin:18px 0 14px;
+  font-size:clamp(38px,5.4vw,64px);
+  font-weight:700;letter-spacing:-.04em;line-height:1.04;
+  margin:0 0 16px;
+  overflow-wrap:break-word;text-wrap:balance;min-width:0;
 }
-.tagline{display:block;color:var(--mint);font-size:19px;font-weight:600;margin-bottom:12px}
-.lead{color:var(--muted);font-size:17px;max-width:54ch;margin:0 0 26px}
+.lead{
+  color:var(--muted);font-size:18px;line-height:1.58;
+  max-width:44ch;margin:0 0 24px;
+}
+.engines{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+.engine-tag{
+  font-size:13px;color:var(--muted);
+  background:var(--surface);border:1px solid var(--border);
+  padding:4px 12px;border-radius:var(--radius-sm);
+}
 .cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:28px}
 .btn{
-  display:inline-flex;align-items:center;gap:8px;text-decoration:none;
-  font-weight:600;font-size:15px;padding:12px 20px;border-radius:10px;
-  transition:transform .16s,border-color .16s,background .16s;
+  display:inline-flex;align-items:center;justify-content:center;
+  text-decoration:none;font-weight:600;font-size:15px;
+  padding:12px 20px;border-radius:var(--radius-sm);
+  transition:transform 140ms var(--ease-out),background-color 150ms ease,border-color 150ms ease;
 }
-.btn-primary{background:var(--mint);color:#07130f}
-.btn-primary:hover{transform:translateY(-1px);background:#7ffad4}
-.btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--border)}
-.btn-ghost:hover{border-color:var(--border-strong);transform:translateY(-1px)}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--accent);color:var(--accent-ink)}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+@media(hover:hover) and (pointer:fine){
+  .btn-primary:hover{background:var(--accent-hover);transform:translateY(-1px)}
+  .btn-ghost:hover{border-color:var(--border-accent);transform:translateY(-1px)}
+}
 
 .metrics{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
-  padding-top:18px;border-top:1px solid var(--border);
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;
+  padding-top:20px;border-top:1px solid var(--border);
 }
-.metric{background:rgba(16,18,28,.65);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
-.metric strong{display:block;font:700 17px/1.2 var(--font-mono);color:var(--text)}
-.metric span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.metric strong{
+  display:block;font:600 18px/1.2 var(--font-mono);color:var(--text);
+  font-variant-numeric:tabular-nums;
+}
+.metric span{display:block;font-size:13px;color:var(--muted);margin-top:4px}
 
-/* Blueprint Visual Panel */
+/* Hero CLI Specimen */
 .hero-panel{
-  background:linear-gradient(160deg,var(--surface-2),var(--surface));
-  border:1px solid var(--border);border-radius:18px;padding:22px;
-  box-shadow:0 24px 60px rgba(0,0,0,.45);
-  position:relative;overflow:hidden;
+  background:var(--surface);
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:20px;
+  min-width:0;
 }
-.hero-panel::before{
-  content:"";position:absolute;inset:0 0 auto 0;height:2px;
-  background:linear-gradient(90deg,var(--mint),var(--violet),transparent);
+.emblem-row{
+  display:grid;grid-template-columns:56px minmax(0,1fr);
+  gap:16px;align-items:center;margin-bottom:16px;
 }
-.emblem-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
-.emblem-row img{width:84px;height:84px;flex-shrink:0;filter:drop-shadow(0 12px 24px rgba(95,245,200,.2));animation:float 5s ease-in-out infinite}
-.emblem-meta{font:13px/1.5 var(--font-mono);color:var(--muted)}
-.emblem-meta strong{display:block;color:var(--text);font-size:14px;margin-bottom:2px}
+.emblem-row img{width:56px;height:56px;display:block}
+.emblem-meta strong{display:block;font-size:15px;font-weight:600;color:var(--text)}
+.emblem-meta span{display:block;font-size:13.5px;color:var(--muted)}
 .term{
-  background:#07080d;border:1px solid var(--border);border-radius:12px;
-  padding:14px 16px;font:13px/1.65 var(--font-mono);color:#d7dcef;overflow-x:auto;
+  margin:0;padding:16px;
+  background:var(--code-bg);border:1px solid var(--border);
+  border-radius:var(--radius-md);
+  font:13px/1.65 var(--font-mono);color:var(--text);
+  white-space:pre;overflow-x:auto;
 }
-.term .p{color:var(--mint)}.term .ok{color:#6df5a9}.term .dim{color:#78809c}.term .hi{color:var(--amber)}
+.term .p{color:var(--accent)}
+.term .dim{color:var(--muted)}
 
 /* Sections */
-.block{padding:44px 0;border-top:1px solid var(--border)}
-.block-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
-h2{font-family:var(--font-display);font-size:clamp(24px,3.2vw,34px);font-weight:700;letter-spacing:-.03em;margin:0}
-.sub{color:var(--muted);margin:6px 0 0;max-width:62ch;font-size:15px}
+.block{padding:48px 0;border-top:1px solid var(--border)}
+.block-head{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  gap:16px;flex-wrap:wrap;margin-bottom:24px;
+}
+h2{
+  font-family:var(--font-display);
+  font-size:clamp(24px,3vw,32px);
+  font-weight:700;letter-spacing:-.03em;line-height:1.15;
+  margin:0;overflow-wrap:break-word;text-wrap:balance;min-width:0;
+}
+.sub{color:var(--muted);margin:8px 0 0;max-width:56ch;font-size:15px}
 
-/* Value Bento */
-.bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.card{
-  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
-  padding:22px;transition:border-color .18s,transform .18s;
-}
-.card:hover{border-color:rgba(95,245,200,.3);transform:translateY(-2px)}
-.card-tag{
-  display:inline-block;font:600 11px/1 var(--font-mono);text-transform:uppercase;letter-spacing:.1em;
-  color:var(--mint);background:var(--mint-dim);padding:5px 9px;border-radius:6px;margin-bottom:12px;
-}
-.card h3{margin:0 0 8px;font-size:18px;font-weight:700;letter-spacing:-.02em}
-.card p{margin:0;color:var(--muted);font-size:14.5px}
+/* Asymmetric 2-col Editorial Ledger */
+.ledger{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:32px;align-items:start}
+.ledger-rows{display:grid;gap:0}
+.ledger-row{padding:20px 0;border-top:1px solid var(--border)}
+.ledger-row:first-child{border-top:none;padding-top:0}
+.ledger-row h3{margin:0 0 8px;font-size:17px;font-weight:600;letter-spacing:-.015em;color:var(--text)}
+.ledger-row p{margin:0;color:var(--muted);font-size:15px;max-width:54ch}
 
-/* Pipeline */
-.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
-.step{
-  background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;
-}
-.step-num{font:700 12px/1 var(--font-mono);color:var(--amber);margin-bottom:8px;display:block}
-.step strong{display:block;font-size:15px;margin-bottom:4px}
-.step span{display:block;font-size:13px;color:var(--muted)}
+/* 5-Step Pipeline */
+.pipeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.step{padding:20px 16px;border-left:1px solid var(--border)}
+.step:first-child{border-left:none;padding-left:0}
+.step-num{font:500 13px/1 var(--font-mono);color:var(--accent);display:block;margin-bottom:8px}
+.step strong{display:block;font-size:15px;font-weight:600;margin-bottom:4px;color:var(--text)}
+.step span{display:block;font-size:13.5px;color:var(--muted)}
 
 /* Quickstart Tabs */
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .tab{
-  font:600 13px/1 var(--font-mono);color:var(--muted);
-  background:var(--surface);border:1px solid var(--border);border-radius:8px;
-  padding:9px 14px;cursor:pointer;transition:all .15s;
+  font:500 13.5px/1 var(--font-body);color:var(--muted);
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:8px 16px;cursor:pointer;
+  transition:background-color 150ms ease,color 150ms ease,border-color 150ms ease,transform 120ms var(--ease-out);
 }
-.tab[aria-selected="true"]{color:#07130f;background:var(--mint);border-color:var(--mint)}
+.tab:active{transform:scale(.98)}
+.tab[aria-selected="true"]{color:var(--accent-ink);background:var(--accent);border-color:var(--accent);font-weight:600}
 .pane{display:none}
 .pane.active{display:block}
 .code-box{position:relative}
-pre{
-  margin:0;padding:18px 84px 18px 18px;
-  background:#07080d;border:1px solid var(--border);border-radius:12px;
-  font:14px/1.65 var(--font-mono);color:#e6eaf8;overflow-x:auto;
+pre.code{
+  margin:0;padding:16px 88px 16px 16px;
+  background:var(--code-bg);border:1px solid var(--border);
+  border-radius:var(--radius-md);
+  font:13.5px/1.65 var(--font-mono);color:var(--text);
+  overflow-x:auto;
 }
 .copy-btn{
   position:absolute;top:12px;right:12px;
-  font:600 12px/1 var(--font-mono);color:var(--muted);
-  background:var(--surface-2);border:1px solid var(--border);border-radius:7px;
-  padding:7px 10px;cursor:pointer;transition:color .15s,border-color .15s;
+  font:500 12.5px/1 var(--font-body);color:var(--muted);
+  background:var(--surface-raised);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:8px 12px;cursor:pointer;
+  transition:color 150ms ease,border-color 150ms ease,transform 120ms var(--ease-out);
 }
-.copy-btn:hover{color:var(--mint);border-color:var(--border-strong)}
-.note-link{display:inline-block;margin-top:12px;color:var(--mint);text-decoration:none;font-size:14px;font-weight:500}
-.note-link:hover{text-decoration:underline}
+.copy-btn:active{transform:scale(.96)}
+.copy-btn:hover{color:var(--accent);border-color:var(--border-accent)}
+.note-link{
+  display:inline-block;margin-top:12px;color:var(--accent);
+  text-decoration:none;font-size:14px;font-weight:500;
+  transition:color 150ms ease;
+}
+.note-link:hover{color:var(--accent-hover);text-decoration:underline}
 
-/* Two-col CLI showcase */
-.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+/* Two-col CLI & CI split */
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.panel{min-width:0}
+.panel h3{margin:0 0 12px;font-size:16px;font-weight:600;color:var(--text)}
 
 /* 29 Commands Explorer */
 .filter-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 #filter{
   flex:1;min-width:220px;max-width:420px;
-  font:15px/1.4 var(--font-mono);color:var(--text);
-  background:var(--surface);border:1px solid var(--border);border-radius:10px;
-  padding:11px 14px;outline:none;transition:border-color .15s;
+  font:14.5px/1.4 var(--font-mono);color:var(--text);
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:12px 16px;
+  transition:border-color 150ms ease;
 }
-#filter:focus{border-color:var(--mint)}
+#filter:focus{border-color:var(--accent)}
 .count-pill{
-  font:600 12px/1 var(--font-mono);color:var(--muted);
-  background:var(--surface);border:1px solid var(--border);padding:8px 12px;border-radius:999px;
+  font:500 13px/1 var(--font-mono);color:var(--muted);
+  font-variant-numeric:tabular-nums;
 }
-section#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+section#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 section#cards a{
-  display:block;padding:14px 16px;background:var(--surface);
-  border:1px solid var(--border);border-radius:11px;text-decoration:none;
-  color:var(--mint);font:600 15px/1.3 var(--font-mono);
-  transition:border-color .16s,background .16s,transform .16s;
+  display:block;padding:12px 16px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-sm);text-decoration:none;
+  color:var(--accent);font:500 14.5px/1.3 var(--font-mono);
+  transition:border-color 150ms ease,background-color 150ms ease,transform 140ms var(--ease-out);
 }
-section#cards a:hover{border-color:var(--border-strong);background:var(--surface-2);transform:translateY(-1px)}
 section#cards a[hidden]{display:none}
-section#cards a span{display:block;color:var(--muted);font:400 13.5px/1.4 var(--font-body);margin-top:4px;text-transform:capitalize}
+@media(hover:hover) and (pointer:fine){
+  section#cards a:hover{border-color:var(--border-accent);background:var(--surface-raised);transform:translateY(-1px)}
+}
+section#cards a span{
+  display:block;color:var(--muted);
+  font:400 13.5px/1.4 var(--font-body);margin-top:4px;
+}
 
 /* FAQ */
-.faq{display:grid;gap:10px}
-details{
-  background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;
-}
+.faq{display:grid;gap:0;border-top:1px solid var(--border)}
+details{border-bottom:1px solid var(--border);padding:16px 0}
 summary{
-  cursor:pointer;font-weight:600;font-size:15.5px;list-style:none;
+  cursor:pointer;font-weight:600;font-size:16px;list-style:none;
   display:flex;align-items:center;justify-content:space-between;gap:12px;
+  color:var(--text);
 }
 summary::-webkit-details-marker{display:none}
-summary::after{content:"+";font:700 18px/1 var(--font-mono);color:var(--mint)}
-details[open] summary::after{content:"−"}
-details p{margin:10px 0 0;color:var(--muted);font-size:14.5px}
+summary::after{content:"+";font:500 18px/1 var(--font-mono);color:var(--accent)}
+details[open] summary::after{content:"-"}
+details p{margin:12px 0 0;color:var(--muted);font-size:15px;max-width:65ch}
 
 /* Footer */
 footer{
-  margin-top:48px;padding:28px 0 44px;border-top:1px solid var(--border);
+  margin-top:40px;padding:28px 0 44px;border-top:1px solid var(--border);
   display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
   color:var(--muted);font-size:14px;
 }
-footer a{color:var(--mint);text-decoration:none;margin-left:14px}
-footer a:hover{text-decoration:underline}
+.foot-links{display:flex;gap:16px;flex-wrap:wrap}
+footer a{color:var(--accent);text-decoration:none;transition:color 150ms ease}
+footer a:hover{color:var(--accent-hover);text-decoration:underline}
 
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-header,.block{animation:rise .45s ease both}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+header{animation:rise 260ms var(--ease-out) both}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{animation:none!important;transition-duration:1ms!important}
+}
 @media(max-width:900px){
-  header{grid-template-columns:1fr;padding:36px 0 28px}
-  .bento,.split{grid-template-columns:1fr}
-  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  header,.ledger,.split{grid-template-columns:1fr;gap:32px}
+  header{padding:36px 0 32px}
+  .pipeline{grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:none}
+  .step{border-left:none;border-bottom:1px solid var(--border);padding:16px 0}
   .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:560px){
   .wrap,nav{padding-left:16px;padding-right:16px}
   .nav-hide{display:none}
-  .steps{grid-template-columns:1fr}
-  pre{padding:14px;font-size:13px}
-  .copy-btn{position:static;margin-top:10px;display:inline-block}
+  .pipeline{grid-template-columns:1fr}
+  pre.code{padding:16px;font-size:12.5px}
+  .copy-btn{position:static;margin-top:12px;display:inline-block}
 }
 </style></head><body>
 
@@ -262,88 +315,89 @@ header,.block{animation:rise .45s ease both}
 <div class="wrap">
 <header>
   <div>
-    <div class="eyebrow">GODOT 4 · UNITY · PHASER · KAPLAY</div>
-    <h1>GameDev<br>Architect</h1>
-    <b class="tagline" data-es="De una idea 2D a un nivel jugable — sin código espagueti de IA.">From a 2D game idea to a playable level — without AI spaghetti code.</b>
-    <p class="lead" data-es="Skill open-source + CLI nativo en Rust + servidor MCP local para diseñar, construir y verificar videojuegos 2D con Claude Code, Antigravity, Cursor y Codex.">An open-source AI skill + native Rust CLI + local MCP server to scope, architect, and verify 2D games with Claude Code, Antigravity, Cursor, and Codex.</p>
+    <h1>GameDev Architect</h1>
+    <p class="lead" data-es="Diseña, estructura y verifica videojuegos 2D con agentes de IA.">Scope, architect, and verify 2D games with AI agents.</p>
+    <div class="engines">
+      <span class="engine-tag">Godot 4</span>
+      <span class="engine-tag">Unity</span>
+      <span class="engine-tag">Phaser</span>
+      <span class="engine-tag">Kaplay</span>
+    </div>
     <div class="cta-row">
       <a class="btn btn-primary" href="https://github.com/sebakine/2d-gamedev-architect-skill/releases" data-es="Descargar v1.1.0">Download v1.1.0</a>
       <a class="btn btn-ghost" id="guide" data-es="Guía completa" href="https://github.com/sebakine/2d-gamedev-architect-skill#readme">Full guide</a>
     </div>
     <div class="metrics">
       <div class="metric"><strong>29</strong><span data-es="Rutas guiadas">Guided routes</span></div>
-      <div class="metric"><strong>~84%</strong><span data-es="Menos contexto">Smaller context</span></div>
+      <div class="metric"><strong>1,487</strong><span data-es="Tokens por fase">Median tokens</span></div>
       <div class="metric"><strong>15 ms</strong><span data-es="Escaneo indexado">Indexed scan</span></div>
-      <div class="metric"><strong>MCP</strong><span data-es="Servidor local">Local server</span></div>
+      <div class="metric"><strong>6</strong><span data-es="Herramientas MCP">MCP tools</span></div>
     </div>
   </div>
   <aside class="hero-panel" aria-label="GDA CLI Preview">
     <div class="emblem-row">
       <img src="assets/branding/gda.svg" alt="GDA">
       <div class="emblem-meta">
-        <strong data-es="Flujo estructurado de estudio">Structured studio workflow</strong>
-        <span data-es="1 fase · 1 motor · 1 género por turno">1 phase · 1 engine · 1 genre per turn</span>
+        <strong data-es="Flujo de estudio para agentes IA">Studio workflow for AI agents</strong>
+        <span data-es="Una fase, un motor y un género por turno">One phase, one engine, and one genre per turn</span>
       </div>
     </div>
-    <div class="term"><span class="p">$</span> gda next . /prototype
+    <pre class="term"><span class="p">$</span> gda next . /prototype
 <span class="dim">{"route":"/arch","reason":"Confirm contracts first"}</span>
 
 <span class="p">$</span> gda analyze . --index --strict
-<span class="ok">✓ 0 cycles · 0 God Objects · 0 broken signals</span>
-<span class="dim">  reused=42 scripts · 14.9 ms</span>
+<span class="p">OK</span> 0 cycles, 0 God Objects, 0 broken signals
+<span class="dim">   reused=42 scripts in 14.9 ms</span>
 
 <span class="p">$</span> gda frames frames.csv 60 --json
-<span class="hi">p95=14.8 ms ≤ 16.67 ms (60 FPS PASS)</span></div>
+<span class="p">PASS</span> p95=14.8 ms (budget 16.67 ms)</pre>
   </aside>
 </header>
 
 <div class="block">
-  <div class="block-head">
+  <div class="ledger">
     <div>
       <h2 data-es="¿Por qué usar GDA?">Why use GDA?</h2>
-      <p class="sub" data-es="Soluciona los 3 problemas que rompen los videojuegos hechos con IA al tercer día.">Fixes the three problems that kill AI-assisted 2D games by day three.</p>
+      <p class="sub" data-es="Resuelve los tres fallos que rompen un juego hecho con IA al tercer día.">Fixes the three failures that break AI-assisted 2D games by day three.</p>
     </div>
-  </div>
-  <div class="bento">
-    <article class="card">
-      <span class="card-tag" data-es="Memoria compacta">Compact Memory</span>
-      <h3 data-es="Sin amnesia entre sesiones">No cross-chat amnesia</h3>
-      <p data-es="Un archivo docs/STATE.md de máximo 30 líneas guarda motor, fase y decisiones bloqueadas. Retoma al instante con /resume.">A ≤30-line docs/STATE.md tracks engine, phase, and locked decisions. Resume any session cleanly with /resume.</p>
-    </article>
-    <article class="card">
-      <span class="card-tag" data-es="Analizador Rust">Rust Analyzer</span>
-      <h3 data-es="Detecta fallos antes de jugar">Catch rot before playtesting</h3>
-      <p data-es="Encuentra ciclos de imports, God Objects, señales rotas en .tscn, GUIDs faltantes en Unity, scripts huérfanos y PNG/WAV pesados.">Flags dependency cycles, God Objects, broken .tscn signal handlers, missing Unity GUIDs, orphan scripts, and heavy PNG/WAV assets.</p>
-    </article>
-    <article class="card">
-      <span class="card-tag" data-es="MCP + CI/CD">MCP + CI/CD</span>
-      <h3 data-es="Herramientas tipadas y GitHub Action">Typed tools &amp; GitHub Action</h3>
-      <p data-es="Ejecuta gda mcp para exponer 6 herramientas, 56 recursos y 29 prompts nativos, o añade GDA a tu CI con SARIF en 5 líneas.">Run gda mcp to expose 6 tools, 56 resources, and 29 native prompts, or add GDA + SARIF scanning to GitHub Actions in 5 lines.</p>
-    </article>
+    <div class="ledger-rows">
+      <div class="ledger-row">
+        <h3 data-es="Sin amnesia entre sesiones">No cross-chat amnesia</h3>
+        <p data-es="Un docs/STATE.md de 30 líneas guarda motor, fase y decisiones bloqueadas para retomar con /resume.">A 30-line docs/STATE.md tracks engine, phase, and locked decisions so you resume cleanly with /resume.</p>
+      </div>
+      <div class="ledger-row">
+        <h3 data-es="Analizador estático en Rust">Static Rust analyzer</h3>
+        <p data-es="Detecta ciclos, God Objects, señales rotas en .tscn, GUIDs faltantes en Unity, scripts huérfanos y PNG o WAV pesados.">Flags cycles, God Objects, broken .tscn signals, missing Unity GUIDs, orphan scripts, and heavy PNG or WAV files.</p>
+      </div>
+      <div class="ledger-row">
+        <h3 data-es="Servidor MCP local y GitHub Action">Local MCP server and GitHub Action</h3>
+        <p data-es="Expone 6 herramientas, 56 recursos y 29 prompts con gda mcp, o añade gates y SARIF a tu CI en 5 líneas.">Expose 6 tools, 56 resources, and 29 prompts via gda mcp, or add strict CI gates and SARIF reports in 5 lines.</p>
+      </div>
+    </div>
   </div>
 </div>
 
 <div class="block">
   <div class="block-head">
     <div>
-      <h2 data-es="De la idea al lanzamiento en 5 pasos">From idea to release in 5 steps</h2>
-      <p class="sub" data-es="Cada sesión entrega una decisión de diseño, una prueba o una tarea verificable.">Every session leaves a concrete design decision, a test result, or a resumable task.</p>
+      <h2 data-es="De la idea al lanzamiento">From idea to release</h2>
+      <p class="sub" data-es="Cinco fases cortas con entregables verificables.">Five short phases with concrete deliverables.</p>
     </div>
   </div>
-  <div class="steps">
-    <div class="step"><span class="step-num">01 · /pitch</span><strong data-es="Acotar la idea">Scope the loop</strong><span data-es="GDD de 1 página y prueba negativa.">One-page GDD &amp; fail criteria.</span></div>
-    <div class="step"><span class="step-num">02 · /plan</span><strong data-es="Slice de 2 semanas">2-week slice</strong><span data-es="1 nivel completo, extras al roadmap.">1 playable level, park extras.</span></div>
-    <div class="step"><span class="step-num">03 · /arch</span><strong data-es="Contratos limpios">Clean contracts</strong><span data-es="Separa input, físicas, UI y audio.">Decouple input, physics &amp; UI.</span></div>
-    <div class="step"><span class="step-num">04 · /juice</span><strong data-es="Construir y pulir">Build &amp; feel</strong><span data-es="Coyote time, hitstop y feedback.">Coyote time, hitstop &amp; tuning.</span></div>
-    <div class="step"><span class="step-num">05 · /release</span><strong data-es="Verificar y lanzar">Verify &amp; ship</strong><span data-es="Evidencia QA, FPS y revisión.">QA evidence, FPS &amp; gate checks.</span></div>
+  <div class="pipeline">
+    <div class="step"><span class="step-num">01 /pitch</span><strong data-es="Acotar la idea">Scope the loop</strong><span data-es="GDD de una página.">One-page GDD.</span></div>
+    <div class="step"><span class="step-num">02 /plan</span><strong data-es="Slice de 2 semanas">2-week slice</strong><span data-es="Un nivel completo.">One playable level.</span></div>
+    <div class="step"><span class="step-num">03 /arch</span><strong data-es="Contratos limpios">Clean contracts</strong><span data-es="Separa sistemas.">Decouple systems.</span></div>
+    <div class="step"><span class="step-num">04 /juice</span><strong data-es="Construir y pulir">Build and feel</strong><span data-es="Ajuste y feedback.">Tuning and feel.</span></div>
+    <div class="step"><span class="step-num">05 /release</span><strong data-es="Verificar y lanzar">Verify and ship</strong><span data-es="QA, FPS y revisión.">QA, FPS, and gates.</span></div>
   </div>
 </div>
 
 <div class="block" id="quickstart">
   <div class="block-head">
     <div>
-      <h2 data-es="Inicio rápido en 60 segundos">60-Second Quickstart</h2>
-      <p class="sub" data-es="Elige un método de instalación para tu editor y envía tu primer prompt.">Pick one install method for your AI editor and send your first prompt.</p>
+      <h2 data-es="Inicio rápido">Quickstart</h2>
+      <p class="sub" data-es="Elige un método de instalación para tu editor.">Pick one install method for your editor.</p>
     </div>
   </div>
   <div class="tabs" role="tablist">
@@ -353,50 +407,49 @@ header,.block{animation:rise .45s ease both}
     <button class="tab" role="tab" aria-selected="false" data-tab="t-py">Python</button>
   </div>
   <div id="t-claude" class="pane active">
-    <div class="code-box"><pre>/plugin install gda --marketplace sebakine/2d-gamedev-architect-skill</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
-    <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/plugins.md" data-es="Ver guía de plugins para Claude, Codex, Antigravity y Cursor →">Plugin guide for Claude, Codex, Antigravity &amp; Cursor →</a>
+    <div class="code-box"><pre class="code">/plugin install gda --marketplace sebakine/2d-gamedev-architect-skill</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
+    <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/plugins.md" data-es="Ver guía de plugins locales">Plugin guide for local hosts</a>
   </div>
   <div id="t-rust" class="pane">
-    <div class="code-box"><pre>gda install --host cursor --root ../my-game
+    <div class="code-box"><pre class="code">gda install --host cursor --root ../my-game
 gda next ../my-game
 gda analyze ../my-game --index --strict</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
-    <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/cli.md" data-es="Ver referencia completa del CLI Rust →">Full Rust CLI reference →</a>
+    <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/cli.md" data-es="Referencia completa del CLI Rust">Full Rust CLI reference</a>
   </div>
   <div id="t-mcp" class="pane">
-    <div class="code-box"><pre>gda mcp config --host claude
-# Exposes 6 tools, 56 resources &amp; 29 phase prompts over stdio</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
-    <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/cli.md" data-es="Configurar servidor MCP en tu editor →">Configure MCP server in your editor →</a>
+    <div class="code-box"><pre class="code">gda mcp config --host claude</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
+    <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/cli.md" data-es="Configurar servidor MCP">Configure MCP server</a>
   </div>
   <div id="t-py" class="pane">
-    <div class="code-box"><pre>git clone https://github.com/sebakine/2d-gamedev-architect-skill.git
+    <div class="code-box"><pre class="code">git clone https://github.com/sebakine/2d-gamedev-architect-skill.git
 cd 2d-gamedev-architect-skill
 python scripts/install.py --host antigravity --root ../my-game</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
-    <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/installation.md" data-es="Guía de instalación por asistente →">Installation guide per host →</a>
+    <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/installation.md" data-es="Guía por asistente">Installation guide per host</a>
   </div>
 </div>
 
 <div class="block">
   <div class="block-head">
     <div>
-      <h2 data-es="Verificación local y CI/CD">Local diagnostics &amp; CI/CD</h2>
-      <p class="sub" data-es="Inspecciona juegos existentes sin tocar código, exporta grafos Mermaid o consolida revisiones SARIF.">Inspect existing games read-only, export Mermaid dependency graphs, or consolidate SARIF review reports.</p>
+      <h2 data-es="Diagnóstico local y CI">Local diagnostics and CI</h2>
+      <p class="sub" data-es="Exporta grafos Mermaid, vigila cambios en vivo o bloquea PRs con SARIF.">Export Mermaid graphs, watch live edits, or gate pull requests with SARIF.</p>
     </div>
   </div>
   <div class="split">
-    <div class="card">
-      <span class="card-tag" data-es="Arquitectura y grafos">Architecture &amp; Graphs</span>
-      <div class="code-box"><pre>gda graph ../game --mermaid
+    <div class="panel">
+      <h3 data-es="Grafos y reportes">Graphs and reports</h3>
+      <div class="code-box"><pre class="code">gda graph ../game --mermaid
 gda watch ../game --interval 1500
 gda report gameplay.json qa.json --sarif</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
-      <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/templates/REVIEW_PROTOCOL.md" data-es="Protocolo de revisión con evidencia →">Evidence-based review protocol →</a>
+      <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/templates/REVIEW_PROTOCOL.md" data-es="Protocolo de revisión">Evidence review protocol</a>
     </div>
-    <div class="card">
-      <span class="card-tag">GitHub Action</span>
-      <div class="code-box"><pre>- uses: sebakine/2d-gamedev-architect-skill@v1.1.0
+    <div class="panel">
+      <h3>GitHub Action</h3>
+      <div class="code-box"><pre class="code">- uses: sebakine/2d-gamedev-architect-skill@v1.1.0
   with:
     root: .
     strict: true</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
-      <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/performance.md" data-es="Métricas de rendimiento y FPS →">Performance &amp; frame pacing guide →</a>
+      <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/performance.md" data-es="Métricas de rendimiento y FPS">Frame pacing guide</a>
     </div>
   </div>
 </div>
@@ -405,7 +458,7 @@ gda report gameplay.json qa.json --sarif</pre><button class="copy-btn" data-es="
   <div class="block-head">
     <div>
       <h2 data-es="Explora las 29 rutas">Explore 29 commands</h2>
-      <p class="sub" data-es="Filtra por nombre o fase. Cada ruta carga solo un módulo para mantener tu contexto limpio.">Filter by route or topic. Each route loads a single module to keep your context fast and focused.</p>
+      <p class="sub" data-es="Cada ruta carga un solo módulo para mantener el contexto limpio.">Each route loads a single module to keep context focused.</p>
     </div>
     <span class="count-pill" id="count">29 / 29</span>
   </div>
@@ -419,29 +472,29 @@ gda report gameplay.json qa.json --sarif</pre><button class="copy-btn" data-es="
   <div class="block-head">
     <div>
       <h2 data-es="Preguntas frecuentes">Quick FAQ</h2>
-      <p class="sub" data-es="Lo esencial en menos de un minuto.">Everything you need to know in under a minute.</p>
+      <p class="sub" data-es="Respuestas directas sobre tokens, motores y juegos existentes.">Direct answers on tokens, engines, and existing games.</p>
     </div>
   </div>
   <div class="faq">
     <details open>
       <summary data-es="¿Cuánto contexto consume?">How much context does GDA use?</summary>
-      <p data-es="841 tokens para el enrutador y 85 para la plantilla de estado (o200k_base). La mediana por fase es de 1.487 tokens frente a 9.545 si cargaras todos los módulos (~84% menos).">841 router tokens and 85 state template tokens (o200k_base). Across 29 routes, the median single phase uses 1,487 tokens versus 9,545 for all modules (~84% smaller).</p>
+      <p data-es="841 tokens para el enrutador y 85 para el estado. Mediana de 1.487 tokens por fase frente a 9.545 cargando todo.">841 router tokens and 85 state tokens. Median 1,487 tokens per phase versus 9,545 loading every module.</p>
     </details>
     <details>
-      <summary data-es="¿Puedo usarlo en un juego que ya empecé?">Can I use GDA on an existing game?</summary>
-      <p data-es="Sí. Ejecuta gda doctor . o pide /doctor y /review docs/GDD.md. GDA inspecciona tu proyecto en modo solo lectura y separa bugs reproducidos de documentación desactualizada.">Yes. Run gda doctor . or ask for /doctor and /review docs/GDD.md. GDA inspects your existing game read-only and separates reproduced defects from stale requirements.</p>
+      <summary data-es="¿Sirve para un juego ya empezado?">Can I use GDA on an existing game?</summary>
+      <p data-es="Sí. Ejecuta gda doctor . o pide /doctor y /review docs/GDD.md en modo solo lectura.">Yes. Run gda doctor . or ask for /doctor and /review docs/GDD.md in read-only mode.</p>
     </details>
     <details>
-      <summary data-es="¿Incluye un motor o necesito instalar Rust/Python?">Is an engine included? Do I need Rust or Python?</summary>
-      <p data-es="GDA trabaja con tu motor (Godot 4, Unity, Phaser o KAPLAY). Puedes descargar el binario precompilado o los ZIPs de plugins desde Releases sin instalar Rust ni Python.">GDA works with your engine (Godot 4, Unity, Phaser, or KAPLAY). You can download a precompiled CLI binary or plugin ZIP from Releases without installing Rust or Python.</p>
+      <summary data-es="¿Necesito instalar Rust o Python?">Do I need Rust or Python installed?</summary>
+      <p data-es="No. Descarga el binario precompilado o el ZIP del plugin desde Releases, o usa el Marketplace de Claude Code.">No. Download a precompiled binary or plugin ZIP from Releases, or install from the Claude Code Marketplace.</p>
     </details>
   </div>
-  <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/quality.md" data-es="Ver benchmarks completos y límites del ensayo →">Read full benchmarks and limitations →</a>
+  <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/quality.md" data-es="Ver benchmarks y límites">Benchmarks and limitations</a>
 </div>
 
 <footer>
-  <span>MIT · sebakine · GDA v1.1.0</span>
-  <div>
+  <span>MIT, sebakine, GDA v1.1.0</span>
+  <div class="foot-links">
     <a href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/compatibility.md" data-es="Compatibilidad">Compatibility</a>
     <a href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/commands.md" data-es="Comandos">Commands</a>
     <a href="https://github.com/sebakine/2d-gamedev-architect-skill/issues">Issues</a>
@@ -480,7 +533,7 @@ for(const btn of document.querySelectorAll('.copy-btn')){
     if(pre&&navigator.clipboard){
       navigator.clipboard.writeText(pre.textContent.trim()).then(()=>{
         const prev=btn.textContent;
-        btn.textContent='✓';
+        btn.textContent='Copied';
         setTimeout(()=>btn.textContent=prev,1200);
       }).catch(()=>{});
     }
