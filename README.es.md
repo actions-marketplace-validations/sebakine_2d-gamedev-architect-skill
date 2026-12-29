@@ -81,7 +81,7 @@ Abre [project.godot](showcase/godot-aether-sanctum/project.godot) en Godot 4.7.2
 
 ## Diagnóstico local y MCP
 
-El [CLI opcional en Rust](docs/cli.md) revisa dependencias y errores frecuentes. El servidor MCP local ofrece 7 herramientas, 69 recursos y 29 prompts.
+El [CLI opcional en Rust](docs/cli.md) revisa dependencias y errores frecuentes. El servidor MCP local ofrece 8 herramientas, 69 recursos y 29 prompts (`gda_assets` requiere compilación de desarrollo).
 
 ```sh
 gda doctor .

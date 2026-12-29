@@ -1,4 +1,4 @@
-use crate::{analyze, install, project, report, slop, state};
+use crate::{analyze, assets, install, project, report, slop, state};
 use serde_json::{json, Value};
 use std::{
     ffi::OsString,
@@ -94,6 +94,17 @@ fn tool_definitions() -> Value {
                 "type": "object",
                 "properties": {
                     "root": { "type": "string", "description": "Game project root directory (default '.')" }
+                }
+            }
+        },
+        {
+            "name": "gda_assets",
+            "description": "Read-only PNG asset audit checking valid decode, RGBA8 budgets, alpha coverage/tRNS, dimension profiles, and opt-in fake transparency, alpha halo, and pixel-art palette heuristics.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "root": { "type": "string", "description": "Game project root directory (default '.')" },
+                    "strict": { "type": "boolean", "description": "Treat profile warnings as failure (default false)" }
                 }
             }
         }
@@ -423,6 +434,10 @@ fn call_tool(name: &str, args: &Value) -> Result<Value, String> {
             report::merge_files(&files)
         }
         "gda_slop" => slop::scan_slop(root).map_err(|e| e.to_string()),
+        "gda_assets" => {
+            let strict = bool_arg(args, "strict")?;
+            assets::scan_assets(root, strict)
+        }
         _ => Err(format!("Unknown tool: {name}")),
     }
 }

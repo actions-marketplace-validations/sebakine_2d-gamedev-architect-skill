@@ -145,9 +145,139 @@ class Assets(unittest.TestCase):
         self.scan("--write", code=2)
         for config in [{"max_decode_bytes": 0}, {"max_decode_bytes": 268435457}, {"unknown": True},
                        {"profiles": {"../outside": {}}}, {"profiles": {".": {"multiple_of": 0}}},
-                       {"profiles": {"dir": {"power_of_two": 1}}}]:
+                       {"profiles": {"dir": {"power_of_two": 1}}},
+                       {"profiles": {"dir": {"max_colors": 0}}},
+                       {"profiles": {"dir": {"detect_fake_transparency": 1}}},
+                       {"profiles": {"dir": {"detect_alpha_halo": "yes"}}}]:
             self.config(assets=config)
             self.scan("--json", code=2)
+
+    def test_opt_in_heuristics_positive_and_negative_corpus(self):
+        def make_rgba(w, h, fn):
+            rows = bytearray()
+            for y in range(h):
+                rows.append(0)
+                for x in range(w):
+                    rows.extend(fn(x, y))
+            return png(w, h, mode=6, raw=bytes(rows))
+
+        # --- GDA-ASSET-005: fake transparency (checkerboard & uncut backdrops) ---
+        # Positive 1: painted 8x8 neutral grey/white checkerboard with colored subject in center
+        self.put("fake/checker.png", make_rgba(48, 48, lambda x, y: (
+            (180, 40, 40, 255) if 16 <= x < 32 and 16 <= y < 32
+            else ((255, 255, 255, 255) if ((x // 8) + (y // 8)) % 2 == 0 else (204, 204, 204, 255))
+        )))
+        # Positive 2: uncut solid pure-white backdrop around dark sprite
+        self.put("fake/white_bg.png", make_rgba(32, 32, lambda x, y: (
+            (30, 50, 90, 255) if 8 <= x < 24 and 8 <= y < 24 else (255, 255, 255, 255)
+        )))
+        # Positive 3: uncut chroma-key magenta backdrop around sprite
+        self.put("fake/magenta_bg.png", make_rgba(32, 32, lambda x, y: (
+            (40, 120, 60, 255) if 8 <= x < 24 and 8 <= y < 24 else (255, 0, 255, 255)
+        )))
+        # Negative 1: natural shaded opaque stone tile (no checkerboard, no solid white/chroma border)
+        self.put("fake/stone.png", make_rgba(32, 32, lambda x, y: (
+            (70 + (x * 3 + y * 5) % 40, 65 + (x * 2 + y * 3) % 35, 60 + (x + y * 4) % 30, 255)
+        )))
+        # Negative 2: flat pure-white UI quad (no distinct interior subject)
+        self.put("fake/flat_white.png", make_rgba(32, 32, lambda x, y: (255, 255, 255, 255)))
+        # Negative 3: real alpha transparency already present (even with interior checkerboard)
+        self.put("fake/real_alpha.png", make_rgba(32, 32, lambda x, y: (
+            (0, 0, 0, 0) if x == 0 or y == 0
+            else ((255, 255, 255, 255) if ((x // 4) + (y // 4)) % 2 == 0 else (200, 200, 200, 255))
+        )))
+
+        # --- GDA-ASSET-006: alpha edge halo / chroma spill ---
+        # Positive 1: dark sprite with white matte semi-transparent fringe
+        self.put("halo/white_fringe.png", make_rgba(32, 32, lambda x, y: (
+            (35, 40, 50, 255) if 8 <= x < 24 and 8 <= y < 24
+            else ((248, 248, 248, 128) if 7 <= x < 25 and 7 <= y < 25 else (0, 0, 0, 0))
+        )))
+        # Positive 2: dark sprite with bright magenta chroma spill along semi-transparent edge
+        self.put("halo/magenta_spill.png", make_rgba(32, 32, lambda x, y: (
+            (35, 70, 50, 255) if 8 <= x < 24 and 8 <= y < 24
+            else ((240, 15, 240, 120) if 7 <= x < 25 and 7 <= y < 25 else (0, 0, 0, 0))
+        )))
+        # Negative 1: clean color-bled dark sprite (edge RGB matches interior)
+        self.put("halo/clean_bleed.png", make_rgba(32, 32, lambda x, y: (
+            (35, 40, 50, 255) if 8 <= x < 24 and 8 <= y < 24
+            else ((35, 40, 50, 128) if 7 <= x < 25 and 7 <= y < 25 else (0, 0, 0, 0))
+        )))
+        # Negative 2: legitimately white sprite with white anti-aliased edge
+        self.put("halo/white_sprite.png", make_rgba(32, 32, lambda x, y: (
+            (235, 240, 245, 255) if 8 <= x < 24 and 8 <= y < 24
+            else ((245, 248, 250, 128) if 7 <= x < 25 and 7 <= y < 25 else (0, 0, 0, 0))
+        )))
+        # Negative 3: intentionally magenta glowing sprite (interior is also magenta)
+        self.put("halo/neon_magenta.png", make_rgba(32, 32, lambda x, y: (
+            (230, 30, 230, 255) if 8 <= x < 24 and 8 <= y < 24
+            else ((240, 20, 240, 128) if 7 <= x < 25 and 7 <= y < 25 else (0, 0, 0, 0))
+        )))
+        # Negative 4: soft radial glow with no opaque interior core
+        self.put("halo/soft_glow.png", make_rgba(32, 32, lambda x, y: (
+            (255, 255, 255, max(0, 180 - (abs(x - 16) + abs(y - 16)) * 12))
+        )))
+
+        # --- GDA-ASSET-008: pixel-art palette cap ---
+        # Positive: 20 distinct visible colors exceeding max_colors=8
+        self.put("pixel/noisy.png", make_rgba(20, 4, lambda x, y: ((x * 12) % 256, (x * 7) % 256, 40, 255)))
+        # Negative 1: clean 4-color sprite under max_colors=8
+        self.put("pixel/clean.png", make_rgba(16, 16, lambda x, y: (
+            [(20, 20, 30, 255), (80, 120, 160, 255), (200, 180, 120, 255), (240, 240, 245, 255)][(x // 4) % 4]
+        )))
+        # Negative 2: 2 visible colors plus 60 invisible transparent pixels with unique hidden RGB
+        self.put("pixel/hidden_rgb.png", make_rgba(16, 8, lambda x, y: (
+            (10, 20, 30, 255) if y < 2 else ((200, 100, 50, 255) if y < 4 else ((x * 15) % 256, (y * 31) % 256, 99, 0))
+        )))
+
+        # Default (no profiles): heuristics MUST stay silent (zero warnings, exit 0 even with --strict)
+        default_report = self.scan("--strict", "--json")
+        self.assertEqual(default_report["warnings"], 0)
+        self.assertTrue(default_report["ok"])
+
+        # Enable heuristics per profile directory
+        self.config(assets={"profiles": {
+            "fake": {"detect_fake_transparency": True},
+            "halo": {"detect_alpha_halo": True},
+            "pixel": {"max_colors": 8},
+        }})
+        non_strict = self.scan("--json")
+        self.assertTrue(non_strict["ok"])  # warnings never fail without --strict
+        strict = self.scan("--strict", "--json", code=1)
+        self.assertFalse(strict["ok"])
+        warn_pairs = sorted((f["file"], f["rule"]) for f in strict["findings"] if f["severity"] == "warning")
+        self.assertEqual(warn_pairs, [
+            ("fake/checker.png", "GDA-ASSET-005"),
+            ("fake/magenta_bg.png", "GDA-ASSET-005"),
+            ("fake/white_bg.png", "GDA-ASSET-005"),
+            ("halo/magenta_spill.png", "GDA-ASSET-006"),
+            ("halo/white_fringe.png", "GDA-ASSET-006"),
+            ("pixel/noisy.png", "GDA-ASSET-008"),
+        ])
+
+    def test_mcp_gda_assets_tool(self):
+        self.put("sprites/a.png", solid(4, 4))
+        self.config(assets={"profiles": {"sprites": {"power_of_two": True}}})
+        reqs = [
+            {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+             "params": {"name": "gda_assets", "arguments": {"root": ".", "strict": True}}},
+        ]
+        raw = subprocess.check_output(
+            [CLI, "mcp"],
+            cwd=self.root,
+            input="".join(json.dumps(r) + "\n" for r in reqs).encode(),
+            timeout=15,
+        )
+        resps = [json.loads(line) for line in raw.splitlines()]
+        tool_names = [t["name"] for t in resps[0]["result"]["tools"]]
+        self.assertEqual(len(tool_names), 8)
+        self.assertIn("gda_assets", tool_names)
+        self.assertFalse(resps[1]["result"]["isError"])
+        payload = json.loads(resps[1]["result"]["content"][0]["text"])
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["decoded"], 1)
+        self.assertEqual(payload["png_rgba8_bytes"], 64)
 
     def test_package_license_entries(self):
         manifest = BASE / "dist/candidate/candidate-manifest.json"

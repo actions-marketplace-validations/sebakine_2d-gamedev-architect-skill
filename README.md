@@ -81,7 +81,7 @@ Open [project.godot](showcase/godot-aether-sanctum/project.godot) in Godot 4.7.2
 
 ## Local diagnostics and MCP
 
-The optional [Rust CLI](docs/cli.md) checks dependencies and common engine mistakes. The local MCP server exposes 7 tools, 69 resources and 29 prompts.
+The optional [Rust CLI](docs/cli.md) checks dependencies and common engine mistakes. The local MCP server exposes 8 tools, 69 resources and 29 prompts (`gda_assets` requires a development build).
 
 ```sh
 gda doctor .

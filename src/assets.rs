@@ -2,7 +2,7 @@
 use crate::{analyze, architecture};
 use serde_json::{json, Value};
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashSet},
     ffi::OsString,
     fs::{self, File},
     io::{self, BufReader, Seek},
@@ -17,6 +17,9 @@ struct Profile {
     require_transparency: bool,
     power_of_two: bool,
     multiple_of: u32,
+    detect_fake_transparency: bool,
+    detect_alpha_halo: bool,
+    max_colors: Option<u32>,
 }
 
 struct Policy {
@@ -85,7 +88,14 @@ impl Policy {
             }
             validate_keys(
                 rule,
-                &["require_transparency", "power_of_two", "multiple_of"],
+                &[
+                    "require_transparency",
+                    "power_of_two",
+                    "multiple_of",
+                    "detect_fake_transparency",
+                    "detect_alpha_halo",
+                    "max_colors",
+                ],
             )?;
             let flag = |key: &str| {
                 rule.get(key).map_or(Ok(false), |v| {
@@ -98,6 +108,9 @@ impl Policy {
                     require_transparency: flag("require_transparency")?,
                     power_of_two: flag("power_of_two")?,
                     multiple_of: number(rule, "multiple_of", 65536)?.unwrap_or(1) as u32,
+                    detect_fake_transparency: flag("detect_fake_transparency")?,
+                    detect_alpha_halo: flag("detect_alpha_halo")?,
+                    max_colors: number(rule, "max_colors", 65536)?.map(|n| n as u32),
                 },
             );
         }
@@ -128,6 +141,8 @@ struct Image {
     trns: bool,
     transparent: u64,
     partial: u64,
+    palette_exceeded: Option<u32>,
+    rgba: Option<Vec<u8>>,
 }
 
 enum Failure {
@@ -153,7 +168,17 @@ impl From<png::DecodingError> for Failure {
     }
 }
 
-fn decode(path: &Path, limit: u64) -> Result<Image, Failure> {
+fn pixel_rgba8(pixel: &[u8], color: png::ColorType, unit: usize) -> [u8; 4] {
+    match color {
+        png::ColorType::Rgba => [pixel[0], pixel[unit], pixel[2 * unit], pixel[3 * unit]],
+        png::ColorType::Rgb => [pixel[0], pixel[unit], pixel[2 * unit], 255],
+        png::ColorType::GrayscaleAlpha => [pixel[0], pixel[0], pixel[0], pixel[unit]],
+        png::ColorType::Grayscale => [pixel[0], pixel[0], pixel[0], 255],
+        png::ColorType::Indexed => [pixel[0], pixel[0], pixel[0], 255],
+    }
+}
+
+fn decode(path: &Path, limit: u64, profile: Option<&Profile>) -> Result<Image, Failure> {
     let mut file = File::open(path)?;
     if file.metadata()?.len() > MAX_BYTES {
         return Err(Failure::Limit("PNG input exceeds 256 MiB"));
@@ -190,6 +215,8 @@ fn decode(path: &Path, limit: u64) -> Result<Image, Failure> {
         return Err(Failure::Limit("Expanded pixels exceed decode limit"));
     }
     let alpha = |color| matches!(color, png::ColorType::Rgba | png::ColorType::GrayscaleAlpha);
+    let need_raster = profile.is_some_and(|p| p.detect_fake_transparency || p.detect_alpha_halo);
+    let max_colors = profile.and_then(|p| p.max_colors);
     let mut image = Image {
         width,
         height,
@@ -197,6 +224,8 @@ fn decode(path: &Path, limit: u64) -> Result<Image, Failure> {
         trns: info.trns.is_some(),
         transparent: 0,
         partial: 0,
+        palette_exceeded: None,
+        rgba: None,
     };
     let (color, depth) = reader.output_color_type();
     let unit = if depth == png::BitDepth::Sixteen {
@@ -205,26 +234,357 @@ fn decode(path: &Path, limit: u64) -> Result<Image, Failure> {
         1
     };
     let stride = color.samples() * unit;
-    let mut pixels = 0u64;
-    // Adam7 yields pass rows. Count each sample once, independent of raster order.
-    while let Some(row) = reader.next_row()? {
-        pixels += (row.data().len() / stride) as u64;
-        if alpha(color) {
-            for pixel in row.data().chunks_exact(stride) {
+    let mut colors: Option<HashSet<[u8; 3]>> =
+        max_colors.map(|cap| HashSet::with_capacity(cap.min(1024) as usize + 1));
+
+    if need_raster {
+        let out_size = reader
+            .output_buffer_size()
+            .ok_or(Failure::Limit("Expanded pixels exceed decode limit"))?;
+        let mut raw = vec![0u8; out_size];
+        let frame = reader.next_frame(&mut raw)?;
+        let expected_bytes = (base / 4) as usize * stride;
+        if frame.buffer_size() != expected_bytes {
+            return Err(Failure::Invalid("Incomplete PNG pixel data".into()));
+        }
+        let mut rgba = Vec::with_capacity(base as usize);
+        for pixel in raw[..expected_bytes].chunks_exact(stride) {
+            if alpha(color) {
                 let a = &pixel[stride - unit..];
                 if a.iter().all(|&v| v == 0) {
-                    image.transparent += 1
+                    image.transparent += 1;
                 } else if a.iter().any(|&v| v != 255) {
-                    image.partial += 1
+                    image.partial += 1;
+                }
+            }
+            let p = pixel_rgba8(pixel, color, unit);
+            if let (Some(cap), Some(set)) = (max_colors, colors.as_mut()) {
+                let visible = if alpha(color) {
+                    !pixel[stride - unit..].iter().all(|&v| v == 0)
+                } else {
+                    true
+                };
+                if visible && set.len() <= cap as usize {
+                    set.insert([p[0], p[1], p[2]]);
+                }
+            }
+            rgba.extend_from_slice(&p);
+        }
+        image.rgba = Some(rgba);
+    } else {
+        let mut pixels = 0u64;
+        // Adam7 yields pass rows. Count each sample once, independent of raster order.
+        while let Some(row) = reader.next_row()? {
+            pixels += (row.data().len() / stride) as u64;
+            if alpha(color) || max_colors.is_some() {
+                for pixel in row.data().chunks_exact(stride) {
+                    let is_transparent = if alpha(color) {
+                        let a = &pixel[stride - unit..];
+                        if a.iter().all(|&v| v == 0) {
+                            image.transparent += 1;
+                            true
+                        } else {
+                            if a.iter().any(|&v| v != 255) {
+                                image.partial += 1;
+                            }
+                            false
+                        }
+                    } else {
+                        false
+                    };
+                    if let (Some(cap), Some(set)) = (max_colors, colors.as_mut()) {
+                        if !is_transparent && set.len() <= cap as usize {
+                            let p = pixel_rgba8(pixel, color, unit);
+                            set.insert([p[0], p[1], p[2]]);
+                        }
+                    }
                 }
             }
         }
+        reader.finish()?;
+        if pixels != base / 4 {
+            return Err(Failure::Invalid("Incomplete PNG pixel data".into()));
+        }
     }
-    reader.finish()?;
-    if pixels != base / 4 {
-        return Err(Failure::Invalid("Incomplete PNG pixel data".into()));
+
+    if let (Some(cap), Some(set)) = (max_colors, colors) {
+        if set.len() > cap as usize {
+            image.palette_exceeded = Some(cap);
+        }
     }
     Ok(image)
+}
+
+fn rgb_at(rgba: &[u8], w: usize, x: usize, y: usize) -> [u8; 4] {
+    let i = (y * w + x) * 4;
+    [rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]]
+}
+
+fn max_rgb_diff(a: [u8; 3], b: [u8; 3]) -> u8 {
+    a[0].abs_diff(b[0])
+        .max(a[1].abs_diff(b[1]))
+        .max(a[2].abs_diff(b[2]))
+}
+
+fn is_neutral_light(rgb: [u8; 3]) -> bool {
+    let lo = rgb[0].min(rgb[1]).min(rgb[2]);
+    let hi = rgb[0].max(rgb[1]).max(rgb[2]);
+    lo >= 120 && hi - lo <= 18
+}
+
+fn luma(rgb: [u8; 3]) -> i32 {
+    (i32::from(rgb[0]) * 299 + i32::from(rgb[1]) * 587 + i32::from(rgb[2]) * 114) / 1000
+}
+
+fn is_chroma_key(rgb: [u8; 3]) -> bool {
+    let magenta = rgb[0] >= 220 && rgb[2] >= 220 && rgb[1] <= 40;
+    let green = rgb[1] >= 220 && rgb[0] <= 40 && rgb[2] <= 40;
+    magenta || green
+}
+
+fn is_solid_backdrop_color(rgb: [u8; 3]) -> bool {
+    let pure_white = rgb[0] >= 245 && rgb[1] >= 245 && rgb[2] >= 245;
+    pure_white || is_chroma_key(rgb)
+}
+
+/// Heuristic GDA-ASSET-005: detect painted neutral checkerboard or uncut white/chroma backdrop
+/// on a fully opaque sprite image (opt-in via `detect_fake_transparency`).
+fn detect_fake_transparency(rgba: &[u8], width: u32, height: u32) -> Option<&'static str> {
+    let (w, h) = (width as usize, height as usize);
+    if w < 16 || h < 16 {
+        return None;
+    }
+    // Pattern 5A: painted neutral grey/white checkerboard along outer border cells.
+    for &cell in &[4usize, 8, 12, 16, 24, 32] {
+        if w < cell * 2 || h < cell * 2 {
+            continue;
+        }
+        let cols = w / cell;
+        let rows = h / cell;
+        let mut border_cells = Vec::new();
+        for cy in 0..rows {
+            for cx in 0..cols {
+                if cy == 0 || cy + 1 == rows || cx == 0 || cx + 1 == cols {
+                    border_cells.push((cx, cy));
+                }
+            }
+        }
+        if border_cells.len() < 6 {
+            continue;
+        }
+        // Check each border cell for internal uniformity and collect parity samples.
+        let mut even_samples: Vec<[u8; 3]> = Vec::new();
+        let mut odd_samples: Vec<[u8; 3]> = Vec::new();
+        for &(cx, cy) in &border_cells {
+            let x0 = cx * cell;
+            let y0 = cy * cell;
+            let center = rgb_at(rgba, w, x0 + cell / 2, y0 + cell / 2);
+            let c_rgb = [center[0], center[1], center[2]];
+            if !is_neutral_light(c_rgb) {
+                continue;
+            }
+            let mut same = 0usize;
+            let mut total = 0usize;
+            let step = (cell / 4).max(1);
+            let mut y = y0;
+            while y < y0 + cell {
+                let mut x = x0;
+                while x < x0 + cell {
+                    let px = rgb_at(rgba, w, x, y);
+                    if max_rgb_diff([px[0], px[1], px[2]], c_rgb) <= 12 {
+                        same += 1;
+                    }
+                    total += 1;
+                    x += step;
+                }
+                y += step;
+            }
+            if total > 0 && same * 100 >= total * 85 {
+                if (cx + cy) % 2 == 0 {
+                    even_samples.push(c_rgb);
+                } else {
+                    odd_samples.push(c_rgb);
+                }
+            }
+        }
+        if even_samples.len() < 3 || odd_samples.len() < 3 {
+            continue;
+        }
+        let median_rgb = |samples: &[[u8; 3]]| -> [u8; 3] {
+            let mut ch = [
+                Vec::with_capacity(samples.len()),
+                Vec::with_capacity(samples.len()),
+                Vec::with_capacity(samples.len()),
+            ];
+            for s in samples {
+                ch[0].push(s[0]);
+                ch[1].push(s[1]);
+                ch[2].push(s[2]);
+            }
+            for c in &mut ch {
+                c.sort_unstable();
+            }
+            let mid = samples.len() / 2;
+            [ch[0][mid], ch[1][mid], ch[2][mid]]
+        };
+        let even_ref = median_rgb(&even_samples);
+        let odd_ref = median_rgb(&odd_samples);
+        if (luma(even_ref) - luma(odd_ref)).abs() < 18 {
+            continue;
+        }
+        let even_ok = even_samples
+            .iter()
+            .filter(|&&c| max_rgb_diff(c, even_ref) <= 12)
+            .count();
+        let odd_ok = odd_samples
+            .iter()
+            .filter(|&&c| max_rgb_diff(c, odd_ref) <= 12)
+            .count();
+        if even_ok >= 3 && odd_ok >= 3 && (even_ok + odd_ok) * 100 >= border_cells.len() * 75 {
+            return Some("Opaque image appears to contain a painted checkerboard background");
+        }
+    }
+
+    // Pattern 5B: uncut solid white or chroma-key backdrop surrounding a distinct interior subject.
+    let corners = [
+        rgb_at(rgba, w, 0, 0),
+        rgb_at(rgba, w, w - 1, 0),
+        rgb_at(rgba, w, 0, h - 1),
+        rgb_at(rgba, w, w - 1, h - 1),
+    ];
+    let bg = [corners[0][0], corners[0][1], corners[0][2]];
+    if !is_solid_backdrop_color(bg) {
+        return None;
+    }
+    if !corners
+        .iter()
+        .all(|c| max_rgb_diff([c[0], c[1], c[2]], bg) <= 8)
+    {
+        return None;
+    }
+    let mut perim_match = 0usize;
+    let mut perim_total = 0usize;
+    for x in 0..w {
+        for y in [0, h - 1] {
+            let px = rgb_at(rgba, w, x, y);
+            if max_rgb_diff([px[0], px[1], px[2]], bg) <= 10 {
+                perim_match += 1;
+            }
+            perim_total += 1;
+        }
+    }
+    for y in 1..h - 1 {
+        for x in [0, w - 1] {
+            let px = rgb_at(rgba, w, x, y);
+            if max_rgb_diff([px[0], px[1], px[2]], bg) <= 10 {
+                perim_match += 1;
+            }
+            perim_total += 1;
+        }
+    }
+    if perim_match * 100 < perim_total * 92 {
+        return None;
+    }
+    let mut interior_diff = 0usize;
+    let mut interior_total = 0usize;
+    let step_x = (w / 64).max(1);
+    let step_y = (h / 64).max(1);
+    let mut y = 1;
+    while y + 1 < h {
+        let mut x = 1;
+        while x + 1 < w {
+            let px = rgb_at(rgba, w, x, y);
+            if max_rgb_diff([px[0], px[1], px[2]], bg) >= 40 {
+                interior_diff += 1;
+            }
+            interior_total += 1;
+            x += step_x;
+        }
+        y += step_y;
+    }
+    if interior_total > 0 && interior_diff * 100 >= interior_total * 10 {
+        return Some("Opaque image appears to have an uncut solid white or chroma-key backdrop");
+    }
+    None
+}
+
+/// Heuristic GDA-ASSET-006: detect white matte fringe or chroma-key spill along semi-transparent
+/// 1-px silhouette edges (opt-in via `detect_alpha_halo`).
+fn detect_alpha_halo(rgba: &[u8], width: u32, height: u32) -> Option<String> {
+    let (w, h) = (width as usize, height as usize);
+    if w < 4 || h < 4 {
+        return None;
+    }
+    let mut boundary_total = 0usize;
+    let mut fringe_hits = 0usize;
+    for y in 0..h {
+        for x in 0..w {
+            let px = rgb_at(rgba, w, x, y);
+            if px[3] < 16 || px[3] > 220 {
+                continue;
+            }
+            let mut has_transparent_nb = false;
+            let mut opaque_r = 0u32;
+            let mut opaque_g = 0u32;
+            let mut opaque_b = 0u32;
+            let mut opaque_count = 0u32;
+            let neighbors = [
+                (x.wrapping_sub(1), y, x > 0),
+                (x + 1, y, x + 1 < w),
+                (x, y.wrapping_sub(1), y > 0),
+                (x, y + 1, y + 1 < h),
+            ];
+            for (nx, ny, ok) in neighbors {
+                if !ok {
+                    continue;
+                }
+                let nb = rgb_at(rgba, w, nx, ny);
+                if nb[3] <= 15 {
+                    has_transparent_nb = true;
+                } else if nb[3] >= 245 {
+                    opaque_r += u32::from(nb[0]);
+                    opaque_g += u32::from(nb[1]);
+                    opaque_b += u32::from(nb[2]);
+                    opaque_count += 1;
+                }
+            }
+            if !has_transparent_nb || opaque_count == 0 {
+                continue;
+            }
+            boundary_total += 1;
+            let interior = [
+                (opaque_r / opaque_count) as u8,
+                (opaque_g / opaque_count) as u8,
+                (opaque_b / opaque_count) as u8,
+            ];
+            let edge = [px[0], px[1], px[2]];
+            let edge_lo = edge[0].min(edge[1]).min(edge[2]);
+            let edge_hi = edge[0].max(edge[1]).max(edge[2]);
+            let int_hi = interior[0].max(interior[1]).max(interior[2]);
+            let white_fringe = edge_lo >= 215
+                && (edge_hi - edge_lo) <= 30
+                && int_hi <= 150
+                && (luma(edge) - luma(interior)) >= 85;
+            let magenta_spill = edge[0] >= 180
+                && edge[2] >= 180
+                && i32::from(edge[1]) + 80 <= i32::from(edge[0].min(edge[2]))
+                && max_rgb_diff(edge, interior) >= 90;
+            let green_spill = edge[1] >= 180
+                && i32::from(edge[0]) + 80 <= i32::from(edge[1])
+                && i32::from(edge[2]) + 80 <= i32::from(edge[1])
+                && max_rgb_diff(edge, interior) >= 90;
+            if white_fringe || magenta_spill || green_spill {
+                fringe_hits += 1;
+            }
+        }
+    }
+    if boundary_total >= 12 && fringe_hits * 100 >= boundary_total * 25 {
+        let pct = fringe_hits * 100 / boundary_total;
+        return Some(format!(
+            "Alpha silhouette edge shows matte fringe or chroma spill on {fringe_hits}/{boundary_total} boundary pixels ({pct}%)"
+        ));
+    }
+    None
 }
 
 // Keep output deterministic and do not follow directory redirects.
@@ -290,7 +650,7 @@ fn files(
     Ok(paths)
 }
 
-fn scan(root: &Path, strict: bool) -> Result<Value, String> {
+pub fn scan_assets(root: &Path, strict: bool) -> Result<Value, String> {
     let policy = Policy::load(root)?;
     let mut skipped_links = 0;
     let paths = files(root, &policy, &mut skipped_links).map_err(|e| e.to_string())?;
@@ -301,7 +661,8 @@ fn scan(root: &Path, strict: bool) -> Result<Value, String> {
         findings.push(json!({"rule":format!("GDA-ASSET-{id:03}"),"severity":severity,"file":file,"message":message}));
     };
     for (file, path) in &paths {
-        let img = match decode(path, policy.decode) {
+        let profile = policy.profile(file);
+        let img = match decode(path, policy.decode, profile) {
             Ok(image) => image,
             Err(error) => {
                 match error {
@@ -329,7 +690,7 @@ fn scan(root: &Path, strict: bool) -> Result<Value, String> {
                 &format!("{bytes} RGBA8 bytes exceed {limit}"),
             );
         }
-        if let Some(p) = policy.profile(file) {
+        if let Some(p) = profile {
             if p.require_transparency && !visible_alpha {
                 add(
                     3,
@@ -337,6 +698,20 @@ fn scan(root: &Path, strict: bool) -> Result<Value, String> {
                     file,
                     "Profile requires at least one non-opaque pixel",
                 )
+            }
+            if p.detect_fake_transparency && !visible_alpha {
+                if let Some(rgba) = img.rgba.as_deref() {
+                    if let Some(reason) = detect_fake_transparency(rgba, w, h) {
+                        add(5, "warning", file, reason);
+                    }
+                }
+            }
+            if p.detect_alpha_halo && visible_alpha {
+                if let Some(rgba) = img.rgba.as_deref() {
+                    if let Some(reason) = detect_alpha_halo(rgba, w, h) {
+                        add(6, "warning", file, &reason);
+                    }
+                }
             }
             if (p.power_of_two && (!w.is_power_of_two() || !h.is_power_of_two()))
                 || w % p.multiple_of != 0
@@ -350,6 +725,14 @@ fn scan(root: &Path, strict: bool) -> Result<Value, String> {
                         "{w}x{h} violates profile (multiple_of={}, power_of_two={})",
                         p.multiple_of, p.power_of_two
                     ),
+                )
+            }
+            if let Some(cap) = img.palette_exceeded {
+                add(
+                    8,
+                    "warning",
+                    file,
+                    &format!("Visible RGB palette exceeds profile max_colors={cap}"),
                 )
             }
         }
@@ -426,7 +809,7 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
             _ => return Err(usage.into()),
         }
     }
-    let report = scan(root.unwrap_or(Path::new(".")), strict)?;
+    let report = scan_assets(root.unwrap_or(Path::new(".")), strict)?;
     match output {
         Some("--json") => println!("{report}"),
         Some("--sarif") => println!("{}", sarif(&report)),

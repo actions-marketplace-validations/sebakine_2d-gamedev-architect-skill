@@ -16,7 +16,7 @@ Install from the repository with `cargo install --path . --locked`. Alternativel
 | `gda watch ../game [--interval MS] [--once]` | Continuously watch and re-analyze using `.gda-index.json` when scripts change |
 | `gda report a.json b.json [--json\|--sarif]` | Consolidate review evidence to Markdown, JSON or SARIF 2.1.0 |
 | `gda frames frames.csv 60 [--json] [--column NAME]` | Check the [frame pacing budget](performance.md) (supports multi-column CSV) |
-| `gda mcp` | Start a local JSON-RPC 2.0 MCP server over stdio exposing 7 tools, 69 resources (8 bundled templates) and 29 phase prompts |
+| `gda mcp` | Start a local JSON-RPC 2.0 MCP server over stdio exposing 8 tools (including `gda_assets` in dev builds), 69 resources (8 bundled templates) and 29 phase prompts |
 | `gda mcp config --host NAME` | Print ready-to-paste MCP server config for `claude`, `cursor`, `antigravity`, `codex` or `generic` |
 | `gda completions <bash\|zsh\|powershell>` | Generate shell completion scripts |
 | `gda routes` | Print embedded routes and module paths |
@@ -121,8 +121,9 @@ For example, merge these optional properties into the project's `.gdarc.json` if
     "max_decode_bytes": 67108864,
     "max_total_mib": 128,
     "profiles": {
-      "sprites": {"require_transparency": true},
+      "sprites": {"require_transparency": true, "detect_fake_transparency": true, "detect_alpha_halo": true},
       "sprites/backgrounds": {},
+      "pixel": {"max_colors": 32},
       "atlases": {"multiple_of": 4},
       "legacy": {"power_of_two": true}
     }
@@ -138,11 +139,14 @@ Profiles use exact, case-sensitive directory names relative to the root, separat
 | 002 / 010 | Error | Individual / accumulated base RGBA8 estimate exceeds an explicitly set budget |
 | 003 | Error | All pixels opaque despite required transparency |
 | 004 / 009 | Info | Opaque alpha channel / fully transparent image |
+| 005 | Warning | Opt-in (`detect_fake_transparency`): painted neutral checkerboard or uncut white/chroma backdrop on opaque image |
+| 006 | Warning | Opt-in (`detect_alpha_halo`): white matte fringe or magenta/green chroma spill along semi-transparent silhouette edge |
 | 007 | Warning | Dimensions violate the selected profile |
+| 008 | Warning | Opt-in (`max_colors`): distinct visible RGB colors exceed profile pixel-art palette cap |
 | 011 / 012 | Error | Decoder limit reached / animated PNG unsupported |
 
 Exit 0 passes the selected policy. Exit 1 means errors or, with `--strict`, warnings. Information never blocks. Exit 2 indicates usage, traversal or configuration failure. JSON includes a per-image list and counts. SARIF 2.1.0 maps information to notes. Check decoded versus discovered files and skipped links. Zero PNGs means no coverage.
 
 Only successfully decoded images contribute width × height × 4 bytes each, excluding mipmaps and compression. Equal budgets pass. The existing `analyze` command retains its header-only threshold (16 MiB by default, inclusive). Neither measures actual GPU allocations.
 
-The decoded size check limits both base RGBA8 and expanded output to 64 MiB by default (configurable from 1 byte to 256 MiB). The encoded file cap is 256 MiB and each axis is limited to 65,536 pixels. A separate 16 MiB decoder allocation budget applies. These are per-image safeguards, not a process memory guarantee. Dot entries, build/cache directories shared with analyze, configured ignore_dirs, symlinks and Windows reparse points are skipped. Scan an ordinary local copy if cloud placeholders are skipped. The walk stops with an error beyond depth 32 or 20,000 non-excluded entries. Other image formats and subjective halo or background checks are outside this audit.
+The decoded size check limits both base RGBA8 and expanded output to 64 MiB by default (configurable from 1 byte to 256 MiB). The encoded file cap is 256 MiB and each axis is limited to 65,536 pixels. A separate 16 MiB decoder allocation budget applies. These are per-image safeguards, not a process memory guarantee. Dot entries, build/cache directories shared with analyze, configured ignore_dirs, symlinks and Windows reparse points are skipped. Scan an ordinary local copy if cloud placeholders are skipped. The walk stops with an error beyond depth 32 or 20,000 non-excluded entries. Other image formats are outside this audit; heuristics (`005`, `006`, `008`) are opt-in per profile directory and never block by default.

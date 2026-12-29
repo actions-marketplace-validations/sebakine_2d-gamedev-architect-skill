@@ -90,7 +90,7 @@ def check_runtime(version, roles, routes):
     with tempfile.TemporaryDirectory() as tmp:
         for host, destination in json.loads(text("adapters/hosts.json")).items():
             check_upgrade.verify(binary, Path(tmp) / ("Juego á 東京 " + host), host, destination)
-    for kind, count in (("tools", 7), ("resources", 69), ("prompts", len(routes))):
+    for kind, count in (("tools", 8), ("resources", 69), ("prompts", len(routes))):
         request = {"jsonrpc": "2.0", "id": 1, "method": kind + "/list", "params": {}}
         raw = subprocess.check_output([binary, "mcp"], cwd=ROOT, timeout=15,
                                       input=(json.dumps(request) + "\n").encode())
@@ -100,7 +100,7 @@ def check_runtime(version, roles, routes):
             check({"/" + item["name"] for item in items} == set(routes), "MCP routes differ")
     for doc in ("README.md", "README.es.md", "docs/cli.md"):
         source = text(doc)
-        check(re.search(r"7 (tools|herramientas)", source) and
+        check(re.search(r"8 (tools|herramientas)", source) and
               re.search(r"69 (resources|recursos)", source) and "29" in source, doc)
     expected = {"skills/gda/SKILL.md"} | {f"skills/gda-{role}/SKILL.md" for role in roles}
     for host in ("claude", "codex", "cursor", "antigravity"):

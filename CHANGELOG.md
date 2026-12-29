@@ -1,5 +1,11 @@
 # Changes
 
+## 1.5.0-dev (local branch)
+
+- Add opt-in PNG quality heuristics to `gda assets` configurable per directory profile in `.gdarc.json`: `GDA-ASSET-005` (`detect_fake_transparency`: painted neutral checkerboards and uncut white/chroma-key backdrops), `GDA-ASSET-006` (`detect_alpha_halo`: white matte fringe and magenta/green chroma spill along silhouette edges), and `GDA-ASSET-008` (`max_colors`: visible RGB palette cap for pixel art), backed by a labeled positive/negative regression corpus.
+- Expose `gda_assets` as the 8th read-only local MCP tool (`8` tools, `69` resources, `29` prompts).
+- Add explicit `Not for ...` scope boundary to root `SKILL.md` description.
+
 ## 1.4.0-rc.1 (private candidate)
 
 - Add a read-only Rust PNG audit with alpha coverage, directory-specific rules, byte limits, JSON and SARIF. The existing architecture scan still uses headers only.
