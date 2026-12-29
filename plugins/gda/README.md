@@ -1,6 +1,6 @@
 # GDA — GameDev Architect
 
-Guide a 2D game from pitch to release in **Godot 4, Unity, Phaser, and KAPLAY** with single-phase routing, a compact 30-line state file, and 8 specialist review roles.
+Guide a 2D or 2.5D game from pitch to release in **Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust)** with single-phase routing, a compact 30-line state file, and 12 specialist studio roles.
 
 ## Install
 
@@ -21,4 +21,4 @@ Start in your game folder with:
 - **12 genre guides**: Platformer, Metroidvania, Roguelike, Top-Down RPG, Tower Defense, Bullet-Hell, Card Game, Farming Sim, Puzzle, Survival, Endless Runner, and Visual Novel.
 - **12 specialist agents**: `game-designer`, `producer`, `gameplay-engineer`, `level-designer`, `technical-artist`, `narrative-designer`, `qa-engineer`, `performance-engineer`, `sound-designer`, `shader-vfx-artist`, `systems-designer`, and `ui-ux-designer`.
 
-Documentation and optional local CLI: https://sebakine.github.io/2d-gamedev-architect-skill/
+Documentation: https://sebakine.github.io/2d-gamedev-architect-skill/

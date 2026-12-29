@@ -1,6 +1,6 @@
 # /bootstrap — document an existing game
 
-Start with a read-only inventory. Inspect project markers, tracked design files, entry scene, controls and one representative test. Use gda doctor and gda analyze when available. If multiple games share a workspace, identify the active root before writing. Never infer a framework from the folder name.
+Start with a read-only inventory. Inspect project markers, tracked design files, entry scene, controls and one representative test. If multiple games share a workspace, identify the active root before writing. Never infer a framework from the folder name.
 
 Trace one loop from input to outcome. Distinguish observed facts, assumptions and missing decisions. Reconcile engine, target and rules with locked state. Stop for explicit decisions on conflicts.
 

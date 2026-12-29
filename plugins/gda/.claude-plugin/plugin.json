@@ -1,10 +1,10 @@
 {
   "name": "gda",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": {
     "name": "sebakine"
   },
-  "description": "Plan, architect, review, and test 2D games in Godot 4, Unity, Phaser, and KAPLAY.",
+  "description": "Plan, architect, review, and test 2D and 2.5D games in Godot 4, Unity, Phaser, KAPLAY, and Bevy.",
   "license": "MIT",
   "homepage": "https://sebakine.github.io/2d-gamedev-architect-skill/",
   "repository": "https://github.com/sebakine/2d-gamedev-architect-skill",
@@ -14,6 +14,7 @@
     "godot",
     "unity",
     "phaser",
-    "kaplay"
+    "kaplay",
+    "bevy"
   ]
 }

@@ -10,4 +10,4 @@ For an existing game compare the requested design section with its actual scene,
 
 Example: a checkpoint promises to restore one key, but a retry grants another on each reload. Compare the inventory after two reloads with the saved count. Record this only if observed. After a fix replay the same sequence and append the result without erasing the initial finding.
 
-For GDA-Requires: lines in docs/*.md, use `gda analyze ROOT --json` when available. Check missing or excluded paths before claiming drift. These declarations verify file presence only. Compare the underlying behavior separately and keep untested claims explicitly open.
+For GDA-Requires: lines in docs/*.md, verify each referenced file path directly within the game root. Check missing or excluded paths before claiming drift. These declarations verify file presence only. Compare the underlying behavior separately and keep untested claims explicitly open.

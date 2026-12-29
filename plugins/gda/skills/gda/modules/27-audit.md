@@ -1,6 +1,6 @@
 # /audit — assess a specific build
 
-Agree on the revision, device, performance goal and requested scope. Run read-only gda doctor ROOT --json and gda analyze ROOT --json if available. If not, inspect engine markers, state, changed scenes and tests manually. Do not generate a local index without a request.
+Agree on the revision, device, performance goal and requested scope. Inspect engine markers, state, changed scenes and tests manually in read-only mode.
 
 Check these tracks separately with one role per pass: architecture and reset ownership, input and accessibility, performance under load, persistence and export readiness. Sample one critical path through a win, loss, restart and reload. Check for duplicate listeners after restart. Compare measured p95 with the agreed device budget. Missing physical device results remain unverified.
 

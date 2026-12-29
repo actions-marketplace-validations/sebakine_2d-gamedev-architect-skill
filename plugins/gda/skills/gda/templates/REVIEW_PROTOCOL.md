@@ -26,4 +26,4 @@ Use unique reviewer names and globally unique finding IDs within each round. Kee
 
 Severity: critical for data loss or unsafe release, high for a broken core path, medium for recoverable regressions, low for minor polish. Status: open for reproduced issues, unverified for hypotheses or missing tests, verified for retested fixes. Verified evidence must describe the retest outcome. Never remove a finding to clear a gate.
 
-Run gda report FILE1.json FILE2.json for Markdown or append --json for automation. Use explicit files from one revision. Exit 1 means at least one unresolved critical or high finding. Exit 2 means invalid input. A zero exit does not establish coverage. Without the CLI, list reviewers, coverage gaps and all findings sorted by severity manually.
+Compile explicit review files from one revision into a single Markdown report listing reviewers, coverage gaps and all findings sorted by severity. Any unresolved critical or high finding blocks ship readiness; zero findings alone does not establish full coverage.
