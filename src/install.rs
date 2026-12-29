@@ -9,6 +9,17 @@ use std::{
 include!(concat!(env!("OUT_DIR"), "/bundle.rs"));
 const NAME: &str = "2d-gamedev-architect-skill";
 
+pub fn bundled_text(rel: &str) -> Option<&'static str> {
+    BUNDLE
+        .iter()
+        .find(|(path, _)| *path == rel)
+        .and_then(|(_, bytes)| std::str::from_utf8(bytes).ok())
+}
+
+pub fn bundled_paths() -> impl Iterator<Item = &'static str> {
+    BUNDLE.iter().map(|(path, _)| *path)
+}
+
 fn hosts() -> BTreeMap<String, String> {
     serde_json::from_str(include_str!("../adapters/hosts.json")).unwrap()
 }

@@ -441,3 +441,104 @@ fn state_cli_sarif_frames_and_mcp_server() {
 
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn mcp_resources_prompts_and_config() {
+    use std::io::Write;
+    use std::process::Stdio;
+
+    let root = std::env::temp_dir().join(format!(
+        "gda-mcp2-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+    let init = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["state", "init", "--json"])
+        .output()
+        .unwrap();
+    assert!(init.status.success());
+
+    // gda mcp config for JSON and TOML hosts
+    let cfg_claude = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .args(["mcp", "config", "--host", "claude"])
+        .output()
+        .unwrap();
+    assert!(cfg_claude.status.success());
+    let parsed: serde_json::Value = serde_json::from_slice(&cfg_claude.stdout).unwrap();
+    assert_eq!(parsed["mcpServers"]["gda"]["command"], "gda");
+
+    let cfg_codex = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .args(["mcp", "config", "--host", "codex"])
+        .output()
+        .unwrap();
+    assert!(cfg_codex.status.success());
+    assert!(String::from_utf8_lossy(&cfg_codex.stdout).contains("[mcp_servers.gda]"));
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .arg("mcp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    {
+        let stdin = child.stdin.as_mut().unwrap();
+        let reqs = [
+            serde_json::json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}),
+            serde_json::json!({"jsonrpc":"2.0","id":2,"method":"resources/list"}),
+            serde_json::json!({"jsonrpc":"2.0","id":3,"method":"resources/templates/list"}),
+            serde_json::json!({"jsonrpc":"2.0","id":4,"method":"resources/read","params":{"uri":"gda://engine/godot"}}),
+            serde_json::json!({"jsonrpc":"2.0","id":5,"method":"resources/read","params":{"uri":"gda://module/pitch"}}),
+            serde_json::json!({"jsonrpc":"2.0","id":6,"method":"resources/read","params":{"uri":"gda://unknown/x"}}),
+            serde_json::json!({"jsonrpc":"2.0","id":7,"method":"prompts/list"}),
+            serde_json::json!({"jsonrpc":"2.0","id":8,"method":"prompts/get","params":{"name":"arch","arguments":{"root":root,"goal":"separate input and physics"}}}),
+        ];
+        for r in reqs {
+            writeln!(stdin, "{r}").unwrap();
+        }
+    }
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let lines: Vec<serde_json::Value> = String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(lines.len(), 8);
+    assert!(lines[0]["result"]["capabilities"]["resources"].is_object());
+    assert!(lines[0]["result"]["capabilities"]["prompts"].is_object());
+    // 3 core + 29 modules + 4 engines + 12 genres + 8 agents = 56 resources
+    assert_eq!(
+        lines[1]["result"]["resources"].as_array().unwrap().len(),
+        56
+    );
+    assert_eq!(
+        lines[2]["result"]["resourceTemplates"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+    assert!(lines[3]["result"]["contents"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("CharacterBody2D"));
+    assert!(lines[4]["result"]["contents"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("/pitch"));
+    assert_eq!(lines[5]["error"]["code"], -32602);
+    assert_eq!(lines[6]["result"]["prompts"].as_array().unwrap().len(), 29);
+    let prompt_text = lines[7]["result"]["messages"][0]["content"]["text"]
+        .as_str()
+        .unwrap();
+    assert!(prompt_text.contains("/arch"));
+    assert!(prompt_text.contains("separate input and physics"));
+    assert!(prompt_text.contains("\"Phase\":\"/pitch\""));
+
+    fs::remove_dir_all(root).unwrap();
+}

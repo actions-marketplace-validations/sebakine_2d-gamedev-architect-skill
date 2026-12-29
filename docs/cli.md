@@ -11,7 +11,8 @@ Install from the repository with `cargo install --path . --locked`. Alternativel
 | `gda analyze ../game [--index] [--strict]` | Lexer-based dependency/cycle/God Object/asset scan (configurable via `.gdarc.json`) |
 | `gda report a.json b.json [--json\|--sarif]` | Consolidate review evidence to Markdown, JSON or SARIF 2.1.0 |
 | `gda frames frames.csv 60 [--json] [--column NAME]` | Check the [frame pacing budget](performance.md) (supports multi-column CSV) |
-| `gda mcp` | Start a local JSON-RPC 2.0 MCP server over stdio exposing 6 typed GDA tools |
+| `gda mcp` | Start a local JSON-RPC 2.0 MCP server over stdio exposing 6 tools, 56 resources and 29 phase prompts |
+| `gda mcp config --host NAME` | Print ready-to-paste MCP server config for `claude`, `cursor`, `antigravity`, `codex` or `generic` |
 | `gda completions <bash\|zsh\|powershell>` | Generate shell completion scripts |
 | `gda routes` | Print embedded routes and module paths |
 
