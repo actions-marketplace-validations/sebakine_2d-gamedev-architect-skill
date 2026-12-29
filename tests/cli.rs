@@ -836,3 +836,115 @@ fn bevy_engine_detection_state_and_slop_checks() {
 
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn hardening_intent_mcp_slop_utf8_and_assets_root() {
+    use std::io::Write;
+    use std::process::Stdio;
+
+    let root = std::env::temp_dir().join(format!(
+        "gda-harden-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+
+    // 1) gda next --intent without explicit ROOT + Spanish diacritics folding
+    let accent = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["next", "--intent", "¿Dónde quedamos?"])
+        .output()
+        .unwrap();
+    assert!(accent.status.success(), "{accent:?}");
+    let accent_json: serde_json::Value = serde_json::from_slice(&accent.stdout).unwrap();
+    assert_eq!(accent_json["requested"], "/resume");
+
+    let unaccent = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["next", "--intent", "parece de plastico"])
+        .output()
+        .unwrap();
+    assert!(unaccent.status.success(), "{unaccent:?}");
+    let unaccent_json: serde_json::Value = serde_json::from_slice(&unaccent.stdout).unwrap();
+    assert_eq!(unaccent_json["route"], "/art");
+
+    // 2) MCP gda_next intent support + mutual exclusion with phase
+    let mut child = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .arg("mcp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    {
+        let stdin = child.stdin.as_mut().unwrap();
+        for r in [
+            serde_json::json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"gda_next","arguments":{"root":root,"intent":"parece de plastico"}}}),
+            serde_json::json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"gda_next","arguments":{"root":root,"phase":"/art","intent":"parece de plastico"}}}),
+        ] {
+            writeln!(stdin, "{r}").unwrap();
+        }
+    }
+    let mcp_out = child.wait_with_output().unwrap();
+    assert!(mcp_out.status.success(), "{mcp_out:?}");
+    let mcp_lines: Vec<serde_json::Value> = String::from_utf8(mcp_out.stdout)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(mcp_lines[0]["result"]["isError"], false);
+    assert!(mcp_lines[0]["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("\"route\":\"/art\""));
+    assert_eq!(mcp_lines[1]["result"]["isError"], true);
+
+    // 3) KAPLAY single-line onUpdate arrow does not leak in_loop to trailing console.log
+    fs::write(
+        root.join("clean_kaplay.js"),
+        "onUpdate(() => movePlayer());\nconsole.log('boot complete');\n",
+    )
+    .unwrap();
+    let clean_slop = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["slop", "--json", "--strict"])
+        .output()
+        .unwrap();
+    assert!(clean_slop.status.success(), "{clean_slop:?}");
+
+    fs::write(
+        root.join("noisy_kaplay.js"),
+        "onUpdate(() => console.log('every frame'));\n",
+    )
+    .unwrap();
+    let noisy_slop = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["slop", "--json", "--strict"])
+        .output()
+        .unwrap();
+    assert_eq!(noisy_slop.status.code(), Some(1), "{noisy_slop:?}");
+    assert!(String::from_utf8_lossy(&noisy_slop.stdout).contains("hot-loop-log"));
+
+    // 4) Non-UTF-8 source file does not crash analyze or slop
+    fs::write(root.join("latin1.gd"), b"# canci\xf3n\nextends Node\n").unwrap();
+    let latin_analyze = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["analyze", "--json"])
+        .output()
+        .unwrap();
+    assert!(latin_analyze.status.success(), "{latin_analyze:?}");
+    assert!(String::from_utf8_lossy(&latin_analyze.stdout).contains("non-UTF-8"));
+
+    // 5) gda assets on a regular file fails with friendly directory message
+    let bad_root = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["assets", "latin1.gd"])
+        .output()
+        .unwrap();
+    assert_eq!(bad_root.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&bad_root.stderr).contains("Expected a game directory"));
+
+    fs::remove_dir_all(root).unwrap();
+}

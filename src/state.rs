@@ -123,25 +123,7 @@ fn commit(path: &Path, original: Option<&str>, body: &str) -> Result<(), String>
                     "State changed during update. Read it again.",
                 ));
             }
-            let mut last_err = None;
-            for wait_ms in [0u64, 10, 25, 50, 100, 150, 250] {
-                if wait_ms > 0 {
-                    std::thread::sleep(std::time::Duration::from_millis(wait_ms));
-                }
-                match fs::rename(&temp, path) {
-                    Ok(()) => {
-                        last_err = None;
-                        break;
-                    }
-                    Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-                        last_err = Some(e);
-                    }
-                    Err(e) => return Err(e),
-                }
-            }
-            if let Some(e) = last_err {
-                return Err(e);
-            }
+            crate::architecture::rename_with_retry(&temp, path)?;
             Ok(())
         } else {
             // A competing initializer must never replace existing decisions.

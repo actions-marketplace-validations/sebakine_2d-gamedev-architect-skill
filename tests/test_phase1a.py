@@ -167,6 +167,9 @@ class PhaseOne(unittest.TestCase):
         out = self.action(REVIEWS="a.json b.json")
         self.assertEqual(out, {"findings": "0"})
         self.assertEqual(self.action(1, SLOP="true")["slop-findings"], "1")
+        self.assertEqual(self.action(0, ASSETS="true")["assets-findings"], "0")
+        (self.root / "game folder/bad.png").write_bytes(b"not a png")
+        self.assertEqual(self.action(1, ASSETS="true", ASSETS_STRICT="true")["assets-findings"], "1")
         self.action(2, REVIEWS="a.json", SARIF="../outside.sarif")
 
     def test_report_blocker_produces_valid_sarif(self):
@@ -206,3 +209,15 @@ class PhaseOne(unittest.TestCase):
             message, = response["result"]["messages"]
             self.assertEqual(message["content"]["type"], "text")
             self.assertIn(f"Execute ONLY GDA phase `{expected}`", message["content"]["text"])
+
+    def test_python_init_and_doctor_support_bevy(self):
+        game = self.root / "bevy-game"
+        game.mkdir()
+        (game / "Cargo.toml").write_text('[package]\nname="g"\n[dependencies]\nbevy="0.17"\n', encoding="utf8")
+        subprocess.run([sys.executable, BASE / "scripts/init_project.py", "--engine", "bevy", "--root", str(game)],
+                       check=True, capture_output=True, timeout=15)
+        self.assertTrue((game / "src/features/Movement/Domain").is_dir())
+        self.assertTrue((game / "docs/STATE.md").is_file())
+        out = subprocess.check_output([sys.executable, BASE / "scripts/doctor.py", str(game)],
+                                      text=True, timeout=15)
+        self.assertIn("Cargo.toml present", out)

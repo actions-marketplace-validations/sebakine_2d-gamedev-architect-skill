@@ -1,21 +1,24 @@
-use crate::{analyze, assets, install, project, report, slop, state};
+use crate::{analyze, assets, install, intent, project, report, slop, state};
 use serde_json::{json, Value};
 use std::{
     ffi::OsString,
-    io::{self, BufRead, Write},
+    io::{self, BufRead, Read, Write},
     path::Path,
 };
+
+const MAX_RPC_LINE: usize = 1_048_576;
 
 fn tool_definitions() -> Value {
     json!([
         {
             "name": "gda_next",
-            "description": "Recommend the next GDA phase from project markers, docs/STATE.md, and design prerequisites.",
+            "description": "Recommend the next GDA phase from project markers, docs/STATE.md, design prerequisites, or an optional bilingual intent phrase.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "root": { "type": "string", "description": "Game project root directory (default '.')" },
-                    "phase": { "type": "string", "description": "Optional requested route such as /prototype or /review" }
+                    "phase": { "type": "string", "description": "Optional requested route such as /prototype or /review" },
+                    "intent": { "type": "string", "description": "Optional natural-language EN/ES phrase to map to a route (mutually exclusive with phase)" }
                 }
             }
         },
@@ -387,7 +390,15 @@ fn call_tool(name: &str, args: &Value) -> Result<Value, String> {
     match name {
         "gda_next" => {
             let phase = string_arg(args, "phase")?;
-            project::next_data(root, phase)
+            let intent_text = string_arg(args, "intent")?;
+            if phase.is_some() && intent_text.is_some() {
+                return Err("Provide either phase or intent, not both".into());
+            }
+            let selected = match intent_text {
+                Some(text) => Some(intent::suggest(text)?),
+                None => phase,
+            };
+            project::next_data(root, selected)
         }
         "gda_doctor" => {
             let validate = bool_arg(args, "validate")?;
@@ -605,10 +616,40 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
 
     let stdin = io::stdin();
     let stdout = io::stdout();
+    let mut reader = stdin.lock();
     let mut out = stdout.lock();
-    for line in stdin.lock().lines() {
-        let line = line.map_err(|e| e.to_string())?;
-        if line.len() > 1_048_576 {
+    let mut buf = Vec::new();
+    loop {
+        buf.clear();
+        let read = reader
+            .by_ref()
+            .take((MAX_RPC_LINE + 1) as u64)
+            .read_until(b'\n', &mut buf)
+            .map_err(|e| e.to_string())?;
+        if read == 0 {
+            break;
+        }
+        let oversized = buf.len() > MAX_RPC_LINE && buf.last() != Some(&b'\n');
+        let line_len = if buf.last() == Some(&b'\n') {
+            let trimmed_len = buf.len() - 1;
+            if trimmed_len > 0 && buf[trimmed_len - 1] == b'\r' {
+                trimmed_len - 1
+            } else {
+                trimmed_len
+            }
+        } else {
+            buf.len()
+        };
+        if oversized || line_len > MAX_RPC_LINE {
+            if buf.last() != Some(&b'\n') {
+                let mut discard = [0u8; 4096];
+                loop {
+                    let n = reader.read(&mut discard).map_err(|e| e.to_string())?;
+                    if n == 0 || discard[..n].contains(&b'\n') {
+                        break;
+                    }
+                }
+            }
             writeln!(
                 out,
                 "{}",
@@ -622,6 +663,23 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
             out.flush().map_err(|e| e.to_string())?;
             continue;
         }
+        let line = match std::str::from_utf8(&buf) {
+            Ok(s) => s,
+            Err(e) => {
+                writeln!(
+                    out,
+                    "{}",
+                    json!({
+                        "jsonrpc": "2.0",
+                        "id": null,
+                        "error": { "code": -32700, "message": format!("Invalid UTF-8: {e}") }
+                    })
+                )
+                .map_err(|err| err.to_string())?;
+                out.flush().map_err(|err| err.to_string())?;
+                continue;
+            }
+        };
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;

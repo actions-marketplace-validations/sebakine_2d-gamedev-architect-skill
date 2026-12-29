@@ -1,4 +1,7 @@
-use crate::architecture::{contains_marker, lex_strip, AnalyzeConfig};
+use crate::{
+    analyze,
+    architecture::{contains_marker, lex_strip, read_text_lossy, AnalyzeConfig},
+};
 use serde_json::{json, Value};
 use std::{ffi::OsString, fs, io, path::Path};
 
@@ -230,12 +233,26 @@ fn check_web_script(rel: &str, text: &str, findings: &mut Vec<Value>) {
         if trimmed.is_empty() || trimmed.starts_with("//") {
             continue;
         }
-        if (contains_marker(trimmed, "update(")
+        let is_on_update = contains_marker(trimmed, "onUpdate(")
+            && (trimmed.contains("=>") || trimmed.contains("function"));
+        let is_update_decl = contains_marker(trimmed, "update(")
             && !trimmed.contains(".update(")
-            && !trimmed.ends_with(';'))
-            || (contains_marker(trimmed, "onUpdate(")
-                && (trimmed.contains("=>") || trimmed.contains("function")))
-        {
+            && !trimmed.ends_with(';');
+        let single_line_arrow = is_on_update && trimmed.contains("=>") && !trimmed.contains('{');
+        if single_line_arrow {
+            if trimmed.contains("console.log(") {
+                push_finding(
+                    findings,
+                    "hot-loop-log",
+                    "warning",
+                    rel,
+                    line_no,
+                    "console.log() inside frame update loop degrades browser frame pacing",
+                );
+            }
+            continue;
+        }
+        if is_update_decl || is_on_update {
             in_loop = true;
             loop_depth = Some(brace_depth);
         }
@@ -314,20 +331,7 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
                 continue;
             }
             if kind.is_dir() {
-                if !matches!(
-                    &*name,
-                    "Library"
-                        | "Temp"
-                        | "Logs"
-                        | "node_modules"
-                        | "target"
-                        | "build"
-                        | "dist"
-                        | "obj"
-                        | "bin"
-                        | "2d-gamedev-architect-skill"
-                ) && !cfg.ignore_dirs.contains(name.as_ref())
-                {
+                if !analyze::excluded_dir(&name) && !cfg.ignore_dirs.contains(name.as_ref()) {
                     pending.push((path, depth + 1));
                 }
                 continue;
@@ -356,7 +360,7 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
                 oversized += 1;
                 continue;
             }
-            let text = fs::read_to_string(&path)?;
+            let (text, _) = read_text_lossy(&path)?;
             scripts += 1;
             match ext {
                 "gd" => check_gdscript(&rel, &text, &mut findings),

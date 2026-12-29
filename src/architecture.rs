@@ -34,6 +34,12 @@ impl Default for AnalyzeConfig {
 
 fn load_tsconfig_aliases(root: &Path) -> Vec<(String, String)> {
     let path = root.join("tsconfig.json");
+    let Ok(meta) = std::fs::symlink_metadata(&path) else {
+        return Vec::new();
+    };
+    if meta.file_type().is_symlink() || !meta.is_file() || meta.len() > 4_000_000 {
+        return Vec::new();
+    }
     let Ok(text) = std::fs::read_to_string(&path) else {
         return Vec::new();
     };
@@ -73,13 +79,40 @@ fn load_tsconfig_aliases(root: &Path) -> Vec<(String, String)> {
     aliases
 }
 
+pub fn read_text_lossy(path: &Path) -> io::Result<(String, bool)> {
+    let bytes = std::fs::read(path)?;
+    match String::from_utf8(bytes) {
+        Ok(text) => Ok((text, false)),
+        Err(err) => Ok((String::from_utf8_lossy(err.as_bytes()).into_owned(), true)),
+    }
+}
+
+pub fn rename_with_retry(from: &Path, to: &Path) -> io::Result<()> {
+    let mut last_err = None;
+    for wait_ms in [0u64, 10, 25, 50, 100, 150, 250] {
+        if wait_ms > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(wait_ms));
+        }
+        match std::fs::rename(from, to) {
+            Ok(()) => return Ok(()),
+            Err(e) if e.kind() == io::ErrorKind::PermissionDenied => last_err = Some(e),
+            Err(e) => return Err(e),
+        }
+    }
+    Err(last_err.unwrap())
+}
+
 pub fn project_config(root: &Path) -> io::Result<Value> {
     let path = root.join(".gdarc.json");
     if !path.try_exists()? {
         return Ok(json!({}));
     }
-    if path.symlink_metadata()?.is_symlink() || !path.is_file() {
+    let meta = path.symlink_metadata()?;
+    if meta.is_symlink() || !meta.is_file() {
         return Err(io::Error::other("Invalid .gdarc.json path"));
+    }
+    if meta.len() > 1_048_576 {
+        return Err(io::Error::other(".gdarc.json exceeds 1 MiB limit"));
     }
     let text = std::fs::read_to_string(&path)?;
     let data: Value =

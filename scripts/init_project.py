@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
-ROOTS = {"godot": "features", "unity": "Assets/Game/Features", "web": "src/features"}
+ROOTS = {"godot": "features", "unity": "Assets/Game/Features", "web": "src/features", "bevy": "src/features"}
 DOMAINS = ("Movement", "Combat", "Level", "Feedback", "HUD")
 LAYERS = ("Domain", "Application", "Adapters")
 
@@ -20,6 +20,9 @@ def validate_engine(root: Path, engine: str) -> None:
     for detected, marker in markers.items():
         if detected != engine and (root / marker).is_file():
             raise ValueError(f"Found {marker}, refusing mixed engines")
+    cargo = root / "Cargo.toml"
+    if engine != "bevy" and cargo.is_file() and "bevy" in cargo.read_text(encoding="utf-8-sig"):
+        raise ValueError("Found Cargo.toml with bevy, refusing mixed engines")
     state = root / "docs/STATE.md"
     if state.is_file():
         lines = state.read_text(encoding="utf-8-sig").splitlines()
@@ -56,7 +59,7 @@ def initialize(root: Path, engine: str) -> int:
     directories.update(Path(ROOTS[engine], domain, layer)
                        for domain in DOMAINS for layer in LAYERS)
     directories.add(Path({"godot": "test/unit", "unity": "Assets/Tests/EditMode",
-                          "web": "tests"}[engine]))
+                          "web": "tests", "bevy": "tests"}[engine]))
     for relative in [*directories, *map(Path, files)]:
         target = root / relative
         if target.resolve() != target:

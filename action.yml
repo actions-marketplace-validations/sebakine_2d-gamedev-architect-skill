@@ -25,6 +25,14 @@ inputs:
     description: "Run gda slop in strict mode and fail on any finding"
     required: false
     default: "false"
+  assets:
+    description: "Run gda assets read-only PNG audit"
+    required: false
+    default: "false"
+  assets-strict:
+    description: "Treat gda assets profile warnings as failure when assets is enabled"
+    required: false
+    default: "false"
   review-files:
     description: "Reviewer JSON paths relative to the workspace. Use a JSON array for spaces or legacy space-separated paths."
     required: false
@@ -37,6 +45,9 @@ outputs:
   slop-findings:
     description: "Slop findings when enabled"
     value: ${{ steps.run.outputs.slop-findings }}
+  assets-findings:
+    description: "Asset findings when assets is enabled"
+    value: ${{ steps.run.outputs.assets-findings }}
   findings:
     description: "Number of architecture findings reported by gda analyze"
     value: ${{ steps.run.outputs.findings }}
@@ -46,7 +57,9 @@ runs:
     - name: Identify Rust build inputs
       id: fingerprint
       shell: bash
-      run: python3 -I "$GITHUB_ACTION_PATH/tools/action_checks.py" fingerprint
+      run: |
+        PY=$(command -v python3 || command -v python)
+        "$PY" -I "$GITHUB_ACTION_PATH/tools/action_checks.py" fingerprint
     - name: Cache Rust build
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
@@ -65,6 +78,10 @@ runs:
         GDA_STRICT: ${{ inputs.strict }}
         GDA_INDEX: ${{ inputs.index }}
         GDA_SLOP: ${{ inputs.slop }}
+        GDA_ASSETS: ${{ inputs.assets }}
+        GDA_ASSETS_STRICT: ${{ inputs.assets-strict }}
         GDA_REVIEWS: ${{ inputs.review-files }}
         GDA_SARIF: ${{ inputs.sarif-out }}
-      run: python3 -I "$GITHUB_ACTION_PATH/tools/action_checks.py" check
+      run: |
+        PY=$(command -v python3 || command -v python)
+        "$PY" -I "$GITHUB_ACTION_PATH/tools/action_checks.py" check

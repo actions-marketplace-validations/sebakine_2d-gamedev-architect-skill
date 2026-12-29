@@ -607,8 +607,17 @@ fn files(
             {
                 use std::os::windows::fs::MetadataExt;
                 if entry.metadata()?.file_attributes() & 0x400 != 0 {
-                    *skipped_links += 1;
-                    continue;
+                    // Distinguish NTFS symlinks/junctions from OneDrive Files On-Demand cloud
+                    // placeholders whose canonical path equals their own directory entry path.
+                    let candidate = entry.path();
+                    let redirected = kind.is_symlink()
+                        || candidate
+                            .canonicalize()
+                            .map_or(true, |resolved| resolved != candidate);
+                    if redirected {
+                        *skipped_links += 1;
+                        continue;
+                    }
                 }
             }
             let name = entry.file_name();
@@ -651,9 +660,13 @@ fn files(
 }
 
 pub fn scan_assets(root: &Path, strict: bool) -> Result<Value, String> {
-    let policy = Policy::load(root)?;
+    let root = root.canonicalize().map_err(|e| e.to_string())?;
+    if !root.is_dir() {
+        return Err("Expected a game directory".into());
+    }
+    let policy = Policy::load(&root)?;
     let mut skipped_links = 0;
-    let paths = files(root, &policy, &mut skipped_links).map_err(|e| e.to_string())?;
+    let paths = files(&root, &policy, &mut skipped_links).map_err(|e| e.to_string())?;
     let mut findings = Vec::new();
     let mut images = Vec::new();
     let mut total = 0u64;
@@ -680,7 +693,7 @@ pub fn scan_assets(root: &Path, strict: bool) -> Result<Value, String> {
         };
         let (w, h) = (img.width, img.height);
         let bytes = architecture::rgba8_bytes(w, h);
-        total += bytes;
+        total = total.checked_add(bytes).ok_or("Texture size overflow")?;
         let visible_alpha = img.transparent + img.partial > 0;
         if let Some(limit) = policy.texture.filter(|&n| bytes > n) {
             add(

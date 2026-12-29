@@ -18,8 +18,12 @@ fn load_index(cache: &Path) -> io::Result<Option<BTreeMap<String, ScriptFacts>>>
     if !cache.try_exists()? {
         return Ok(None);
     }
-    if cache.symlink_metadata()?.is_symlink() || !cache.is_file() {
+    let meta = cache.symlink_metadata()?;
+    if meta.is_symlink() || !meta.is_file() {
         return Err(io::Error::other("Invalid index path"));
+    }
+    if meta.len() > 32 * 1024 * 1024 {
+        return Ok(None);
     }
     let Ok(data) = serde_json::from_slice::<Value>(&fs::read(cache)?) else {
         return Ok(None);
@@ -220,7 +224,11 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                     reused += 1;
                     old
                 } else {
-                    architecture::facts(&rel, &fs::read_to_string(&path)?, file_len, mtime)
+                    let (text, lossy) = architecture::read_text_lossy(&path)?;
+                    if lossy {
+                        findings.push(format!("{rel}: non-UTF-8 bytes decoded lossily"));
+                    }
+                    architecture::facts(&rel, &text, file_len, mtime)
                 };
                 files.insert(rel, facts);
                 continue;
@@ -380,12 +388,18 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
             .create_new(true)
             .write(true)
             .open(&temp)?;
-        let mut out = BufWriter::new(file);
-        serde_json::to_writer(&mut out, &json!({"schema":INDEX_SCHEMA,"files":serialized}))
-            .map_err(io::Error::other)?;
-        out.flush()?;
-        drop(out);
-        fs::rename(temp, cache)?;
+        let write_result = (|| -> io::Result<()> {
+            let mut out = BufWriter::new(file);
+            serde_json::to_writer(&mut out, &json!({"schema":INDEX_SCHEMA,"files":serialized}))
+                .map_err(io::Error::other)?;
+            out.flush()?;
+            drop(out);
+            architecture::rename_with_retry(&temp, &cache)
+        })();
+        if let Err(err) = write_result {
+            let _ = fs::remove_file(&temp);
+            return Err(err);
+        }
     }
     findings.sort();
     let coverage = coverage(&files, scripts - files.len());
@@ -502,20 +516,7 @@ fn collect_scripts(
                 continue;
             }
             if kind.is_dir() {
-                if !matches!(
-                    &*name,
-                    "Library"
-                        | "Temp"
-                        | "Logs"
-                        | "node_modules"
-                        | "target"
-                        | "build"
-                        | "dist"
-                        | "obj"
-                        | "bin"
-                        | "2d-gamedev-architect-skill"
-                ) && !cfg.ignore_dirs.contains(name.as_ref())
-                {
+                if !excluded_dir(&name) && !cfg.ignore_dirs.contains(name.as_ref()) {
                     pending.push((path, depth + 1));
                 }
                 continue;
@@ -541,7 +542,8 @@ fn collect_scripts(
                 .unwrap()
                 .to_string_lossy()
                 .replace('\\', "/");
-            let facts = architecture::facts(&rel, &fs::read_to_string(&path)?, meta.len(), None);
+            let (text, _) = architecture::read_text_lossy(&path)?;
+            let facts = architecture::facts(&rel, &text, meta.len(), None);
             files.insert(rel, facts);
         }
     }

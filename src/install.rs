@@ -105,28 +105,41 @@ fn apply(action: &str, root: &Path, folder: &str, dry: bool) -> io::Result<()> {
     }
     let id = SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
-        .unwrap()
+        .unwrap_or_default()
         .as_nanos();
     let stage = root.join(format!(".gda-stage-{id}"));
     if action != "uninstall" {
         safe_dir(&root, folder, true)?;
         fs::create_dir(&stage)?;
-        for (name, data) in BUNDLE {
-            let file = stage.join(name);
-            fs::create_dir_all(file.parent().unwrap())?;
-            fs::write(file, data)?;
+        let staged = (|| -> io::Result<()> {
+            for (name, data) in BUNDLE {
+                let file = stage.join(name);
+                fs::create_dir_all(file.parent().unwrap())?;
+                fs::write(file, data)?;
+            }
+            Ok(())
+        })();
+        if let Err(err) = staged {
+            let _ = fs::remove_dir_all(&stage);
+            return Err(err);
         }
     }
     let backup = root.join(".gda-backups").join(format!("{NAME}-{id}"));
     if exists {
         safe_dir(&root, ".gda-backups", true)?;
-        fs::rename(&dest, &backup)?;
+        if let Err(err) = crate::architecture::rename_with_retry(&dest, &backup) {
+            if action != "uninstall" {
+                let _ = fs::remove_dir_all(&stage);
+            }
+            return Err(err);
+        }
         println!("Backup: {}", backup.display());
     }
     if action != "uninstall" {
-        if let Err(e) = fs::rename(&stage, &dest) {
+        if let Err(e) = crate::architecture::rename_with_retry(&stage, &dest) {
+            let _ = fs::remove_dir_all(&stage);
             if exists {
-                fs::rename(&backup, &dest)?;
+                crate::architecture::rename_with_retry(&backup, &dest)?;
             }
             return Err(e);
         }

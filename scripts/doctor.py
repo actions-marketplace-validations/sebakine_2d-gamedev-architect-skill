@@ -8,7 +8,7 @@ root = Path(sys.argv[1])
 state = validate(root)
 print('Current phase:', state['Phase'], 'Next:', state['Next'])
 checks = {'godot': ('project.godot', 'godot'), 'unity': ('Assets', 'Unity'),
-          'web': ('package.json', 'node')}
+          'web': ('package.json', 'node'), 'bevy': ('Cargo.toml', 'cargo')}
 if state['Engine'] in checks:
     marker, command = checks[state['Engine']]
     print(marker, 'present' if (root / marker).exists() else 'not detected')

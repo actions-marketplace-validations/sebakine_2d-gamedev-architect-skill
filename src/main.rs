@@ -130,7 +130,7 @@ fn completions(shell: &str) -> Result<bool, String> {
 
 fn run() -> Result<bool, String> {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    let usage = "gda report FILE.json [MORE.json ...] [--json|--sarif]\ngda next [ROOT] [/phase]\ngda next ROOT --intent TEXT\ngda state init|get|set ...\ngda hosts [--root DIR]\ngda install|update|uninstall --host NAME [--root DIR] [--dry-run]\ngda analyze [ROOT] [--index] [--json|--markdown] [--strict]\ngda assets [ROOT] [--json|--sarif] [--strict]\ngda slop [ROOT] [--json] [--strict | --fail-on error|warning]\ngda graph [ROOT] [--mermaid|--dot|--json]\ngda watch [ROOT] [--interval MS] [--once]\ngda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS [--json] [--column NAME]\ngda mcp [config --host NAME]\ngda completions <bash|zsh|powershell>";
+    let usage = "gda report FILE.json [MORE.json ...] [--json|--sarif]\ngda next [ROOT] [/phase]\ngda next [ROOT] --intent TEXT\ngda state init|get|set ...\ngda hosts [--root DIR]\ngda install|update|uninstall --host NAME [--root DIR] [--dry-run]\ngda analyze [ROOT] [--index] [--json|--markdown] [--strict]\ngda assets [ROOT] [--json|--sarif] [--strict]\ngda slop [ROOT] [--json] [--strict | --fail-on error|warning]\ngda graph [ROOT] [--mermaid|--dot|--json]\ngda watch [ROOT] [--interval MS] [--once]\ngda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS [--json] [--column NAME]\ngda mcp [config --host NAME]\ngda completions <bash|zsh|powershell>";
     match args.first().and_then(|v| v.to_str()) {
         Some("--version") if args.len() == 1 => {
             println!("gda {}", env!("CARGO_PKG_VERSION"));
@@ -146,15 +146,21 @@ fn run() -> Result<bool, String> {
                 .and_then(|v| v.to_str())
                 .is_some_and(|s| matches!(s, "-h" | "--help"))
             {
-                println!("Usage: gda next [ROOT] [/phase]\ngda next ROOT --intent TEXT");
+                println!("Usage: gda next [ROOT] [/phase]\ngda next [ROOT] --intent TEXT");
                 return Ok(true);
+            }
+            if args.get(1).is_some_and(|s| s == "--intent") && args.len() == 3 {
+                let hint = intent::suggest(args[2].to_str().ok_or("Invalid intent")?)?;
+                return project::next(std::path::Path::new("."), Some(hint));
             }
             if args.get(2).is_some_and(|s| s == "--intent") && args.len() == 4 {
                 let hint = intent::suggest(args[3].to_str().ok_or("Invalid intent")?)?;
                 return project::next(std::path::Path::new(&args[1]), Some(hint));
             }
-            if args.len() > 3 {
-                return Err("Usage: gda next [ROOT] [/phase]\ngda next ROOT --intent TEXT".into());
+            if args.len() > 3 || args.iter().skip(1).any(|a| a == "--intent") {
+                return Err(
+                    "Usage: gda next [ROOT] [/phase]\ngda next [ROOT] --intent TEXT".into(),
+                );
             }
             let root = args
                 .get(1)
@@ -241,6 +247,13 @@ fn run() -> Result<bool, String> {
         .filter(|v| *v > 0)
         .ok_or("FPS must be a positive integer")?;
     let budget = 1000.0 / f64::from(fps);
+    let meta = std::fs::symlink_metadata(positional[0]).map_err(|e| e.to_string())?;
+    if meta.file_type().is_symlink() || !meta.is_file() {
+        return Err("Refusing symlink or non-regular frame trace file".into());
+    }
+    if meta.len() > 64 * 1024 * 1024 {
+        return Err("Frame trace CSV exceeds 64 MiB limit".into());
+    }
     let file = File::open(positional[0]).map_err(|e| e.to_string())?;
     let frames = samples(BufReader::new(file), column.as_deref())?;
     let p50 = percentile(&frames, 50);

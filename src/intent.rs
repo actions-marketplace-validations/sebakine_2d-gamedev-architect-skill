@@ -31,13 +31,28 @@ const HINTS: &[(&str, &str)] = &[
     ("/lite","tiny fix|small patch|arreglo mínimo|parche pequeño"),
 ];
 
+fn fold_diacritics(text: &str) -> String {
+    text.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' | 'ä' | 'â' => 'a',
+            'é' | 'è' | 'ë' | 'ê' => 'e',
+            'í' | 'ì' | 'ï' | 'î' => 'i',
+            'ó' | 'ò' | 'ö' | 'ô' => 'o',
+            'ú' | 'ù' | 'ü' | 'û' => 'u',
+            'ñ' => 'n',
+            other => other,
+        })
+        .collect()
+}
+
 pub fn suggest(text: &str) -> Result<&'static str, String> {
     let error = || "No unambiguous suggestion. Choose an explicit /phase".to_string();
     if text.len() > 4096 {
         return Err(error());
     }
-    let lower = text.to_lowercase();
-    let words: Vec<_> = lower
+    let normalized = fold_diacritics(text);
+    let words: Vec<_> = normalized
         .split(|c: char| !c.is_alphanumeric())
         .filter(|s| !s.is_empty())
         .collect();
@@ -59,9 +74,12 @@ pub fn suggest(text: &str) -> Result<&'static str, String> {
     }
     let mut matches = HINTS.iter().filter(|(_, patterns)| {
         patterns.split('|').any(|pattern| {
-            words
-                .windows(pattern.split_whitespace().count())
-                .any(|window| window.iter().copied().eq(pattern.split_whitespace()))
+            let folded = fold_diacritics(pattern);
+            let tokens: Vec<_> = folded.split_whitespace().collect();
+            !tokens.is_empty()
+                && words
+                    .windows(tokens.len())
+                    .any(|window| window == tokens.as_slice())
         })
     });
     let (route, _) = matches.next().ok_or_else(error)?;
@@ -82,4 +100,10 @@ fn bilingual_corpus() {
             assert_eq!(suggest(prompt).unwrap_or("-"), expected, "{prompt}");
         }
     }
+    assert_eq!(suggest("¿Dónde quedamos?").unwrap(), "/resume");
+    assert_eq!(suggest("donde quedamos").unwrap(), "/resume");
+    assert_eq!(suggest("Mi juego parece de plastico").unwrap(), "/art");
+    assert_eq!(suggest("Mi juego parece de plástico").unwrap(), "/art");
+    assert_eq!(suggest("revisa mi codigo").unwrap(), "/review");
+    assert_eq!(suggest("diseno de niveles").unwrap(), "/level");
 }
