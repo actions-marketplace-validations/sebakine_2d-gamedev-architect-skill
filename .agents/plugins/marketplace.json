@@ -1,0 +1,25 @@
+{
+  "name": "gda-codex-marketplace",
+  "owner": {
+    "name": "sebakine",
+    "url": "https://github.com/sebakine/2d-gamedev-architect-skill"
+  },
+  "metadata": {
+    "description": "Official GameDev Architect (GDA) plugin catalog for Codex and Agent Plugins.",
+    "version": "1.1.0"
+  },
+  "plugins": [
+    {
+      "name": "gda",
+      "source": "./",
+      "description": "Plan, architect, review, and test 2D games in Godot 4, Unity, Phaser, and KAPLAY.",
+      "version": "1.1.0",
+      "author": {
+        "name": "sebakine"
+      },
+      "homepage": "https://sebakine.github.io/2d-gamedev-architect-skill/",
+      "repository": "https://github.com/sebakine/2d-gamedev-architect-skill",
+      "license": "MIT"
+    }
+  ]
+}

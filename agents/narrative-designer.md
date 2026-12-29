@@ -1,3 +1,8 @@
+---
+name: narrative-designer
+description: Design and validate dialogue trees, quest prerequisite graphs, and localized narrative data.
+---
+
 # narrative-designer
 
 Trace prerequisite graphs in every locale. Identify unreachable lines and mandatory side quests. Return stable IDs and validation cases.
