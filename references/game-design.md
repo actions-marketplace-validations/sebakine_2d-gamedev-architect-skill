@@ -1,8 +1,17 @@
-# game-design
+# Game Design Craft & Scope Discipline
 
-Design loops around falsifiable player decisions rather than feature lists.
+Build vertical slices around falsifiable player decisions, readable cause-and-effect, and honest scope.
 
-- **Meaningful choice:** Before adding any weapon, upgrade or route, state the trade-off (risk vs reward, speed vs safety, immediate gain vs long-term setup). If one option dominates across all situations, raise its opportunity cost or cut it.
-- **Teach without walls of text:** Introduce each mechanic in a safe room with immediate feedback, combine it with one prior mechanic in a low-penalty challenge, then add the real twist.
-- **Pacing & frustration budgets:** Keep loss feedback unambiguous (show *why* the player died in one glance) and keep retry latency under 1 second so failure feels fair and encourages another attempt.
-- **Scope discipline:** Fit mechanics to the agreed cadence (jam, vertical slice, milestone or maintenance) and park secondary ideas in `docs/ROADMAP.md` until the core loop proves fun in playtests.
+## Core Loop & Invisible Tutorial
+- **Meaningful trade-offs:** Give every mechanic or route a real tension (risk/reward, mobility/firepower, safety/greed). If one tactic dominates every room, raise its cost, add counter-pressure, or cut it.
+- **3-step onboarding:** Teach via level geometry, not text walls: (1) **Introduce** with zero lethal penalty and clear feedback; (2) **Combine** with one existing skill under moderate stakes; (3) **Twist** or raise pressure before the climax.
+
+## Impact & Combat Fairness
+- **Impact triad:** Pair major actions with **anticipation** (`350–600 ms` enemy telegraph), **contact** (`25–50 ms` hitstop + knockback + flash + layered SFX), and **recovery** (readable opening window).
+- **Fair loss & instant retry:** Players must see *why* they took damage at a glance, and retry (`R`) must reset in `< 1 s` with zero lingering state or duplicate audio.
+- **Negative gates:** Every lock (door, portal, cooldown, keycard) needs visible + audible rejection when tried early and an automated test proving state stays unchanged.
+
+## Balance & Scope Cadence
+- Quantify `TTK`, hits-to-kill, damage, and recovery budgets in `data/balance.csv` rather than scattered magic numbers.
+- Match scope to cadence: `jam` (24–72 h: 1 verb, 1 room, instant retry), `slice` (1–2 weeks: 1 cohesive playable level), `milestone`/`maintenance` (evidence-gated vertical slices).
+- Park secondary ideas in `docs/ROADMAP.md` and reserve `25%` of time for integration, polish, and playtesting.

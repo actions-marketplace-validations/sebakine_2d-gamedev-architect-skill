@@ -32,7 +32,7 @@ flowchart LR
 
 - **Estudio coordinado de 12 especialistas ([roles](agents)):** Game Designer, Producer, Gameplay Engineer, Technical Artist, Level Designer, Narrative Designer, UI/UX Designer, Systems Designer, Sound Designer, Shader/VFX Artist, Performance Engineer y QA Engineer — convocados solo cuando la fase activa los necesita.
 - **Memoria persistente sin quemar tokens ([economía](docs/token-economy.md)):** Carga un único módulo de fase, una guía de motor y una de género por turno. Las decisiones bloqueadas viven en `docs/STATE.md` (`<= 30` líneas) y los errores resueltos en `docs/LESSONS.md` para no repetir fallos.
-- **Verificación local sin gastar tokens ([CLI Rust](docs/cli.md)):** Analizador estático sin conexión, grafo de dependencias, detector de anti-patrones de IA, auditoría PNG de transparencia/halos/presupuestos y servidor MCP local (**8 herramientas, 69 recursos, 29 prompts**).
+- **Verificación local sin gastar tokens ([CLI Rust](docs/cli.md)):** Analizador estático sin conexión, grafo de dependencias, detector de anti-patrones de IA, auditores de PNG/WAV y servidor MCP local (**8 herramientas, 70 recursos, 29 prompts**).
 
 <a id="install"></a>
 ## Instalación
@@ -82,7 +82,7 @@ Por ejemplo, si al reiniciar cada moneda suma dos puntos, suele quedar un evento
 | El juego da tirones en el móvil | [`/optimize`](modules/17-optimize.md) | Prueba en dispositivo, draw calls/memoria y presupuesto de fotograma |
 | ¿Podemos lanzar esta versión en Steam / itch.io? | [`/release`](modules/23-release.md) | Bloqueos, checklists de SteamPipe/butler, evidencia y plan de rollback |
 
-Explora las [29 rutas](docs/commands.md), [5 guías de motores](engines) y [12 guías de géneros](genres).
+Explora las [29 rutas](docs/commands.md), [5 guías de motores](engines) y [13 guías de géneros](genres).
 
 <a id="showcase"></a>
 ## Proyectos de referencia (2D Godot 4 + 2.5D Bevy Rust)
@@ -101,7 +101,7 @@ Ejecuta `cargo run --locked` dentro de [showcase/bevy-solaris-breach](showcase/b
 
 ## CLI local en Rust y servidor MCP
 
-El [CLI opcional en Rust](docs/cli.md) funciona sin conexión y sin dependencias externas en ejecución. Su servidor MCP local expone **8 herramientas, 69 recursos y 29 prompts** (`gda_assets` y el enrutamiento por `intent` en `gda_next` requieren compilación de desarrollo hasta la próxima release).
+El [CLI opcional en Rust](docs/cli.md) funciona sin conexión y sin dependencias externas en ejecución. Su servidor MCP local expone **8 herramientas, 70 recursos y 29 prompts** (`gda_assets`, el enrutamiento por `intent` en `gda_next` y el recurso `boomer-shooter-25d` requieren compilación de desarrollo hasta la próxima release).
 
 ```sh
 gda doctor .                  # Evidencia de motor/versión y validación de STATE.md

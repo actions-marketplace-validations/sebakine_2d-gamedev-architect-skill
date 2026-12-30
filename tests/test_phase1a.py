@@ -112,7 +112,8 @@ class PhaseOne(unittest.TestCase):
     def test_mcp_template_contents(self):
         resources = self.rpc("resources/list")["result"]["resources"]
         uris = {item["uri"] for item in resources}
-        self.assertEqual(len(uris), 69)
+        self.assertEqual(len(uris), 70)
+        self.assertIn("gda://genre/boomer-shooter-25d", uris)
         for path in (BASE / "templates").glob("*.md"):
             uri = "gda://template/" + path.name
             self.assertIn(uri, uris)

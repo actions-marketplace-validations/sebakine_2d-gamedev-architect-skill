@@ -4,7 +4,7 @@
 
 The [1.3.0 release](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.3.0) includes three x86-64 CLI archives (Windows, Linux, Intel macOS), four host plugins, one standalone skills archive and SHA256SUMS.txt. See the [installation guide](installation.md) and [packaging notes](../packaging/README.md) for channels and limitations.
 
-The [CLI](cli.md) supports Rust/Bevy static analysis, state-aware prompt routing and MCP with 7 tools in v1.3.0 (8 tools including `gda_assets` in development builds), 69 resources and 29 prompts. The Directory channel has its own approval process. The protected submission at `96bbd5b` is 1.3.5. Its presence here does not establish approval or availability.
+The [CLI](cli.md) supports Rust/Bevy static analysis, state-aware prompt routing and MCP with 7 tools / 69 resources in v1.3.0 (8 tools including `gda_assets`, 70 resources including `boomer-shooter-25d`, and 29 prompts in development builds). The Directory channel has its own approval process. The protected submission at `96bbd5b` is 1.3.5. Its presence here does not establish approval or availability.
 
 ## Unreleased changes
 

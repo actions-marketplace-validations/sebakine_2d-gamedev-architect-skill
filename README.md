@@ -32,7 +32,7 @@ flowchart LR
 
 - **Coordinated 12-specialist studio ([roles](agents)):** Game Designer, Producer, Gameplay Engineer, Technical Artist, Level Designer, Narrative Designer, UI/UX Designer, Systems Designer, Sound Designer, Shader/VFX Artist, Performance Engineer, and QA Engineer — summoned only when the active phase needs them.
 - **Token-lean persistent memory ([economy](docs/token-economy.md)):** Loads a single phase module, engine guide, and genre guide per turn. Locked decisions stay in a `<= 30`-line `docs/STATE.md`, and solved bugs live in `docs/LESSONS.md` so the agent stops repeating mistakes.
-- **Zero-token local verification ([Rust CLI](docs/cli.md)):** Offline static analyzer, dependency graph, AI-slop detector, PNG alpha/halo/budget auditor, and local MCP server (**8 tools, 69 resources, 29 prompts**).
+- **Zero-token local verification ([Rust CLI](docs/cli.md)):** Offline static analyzer, dependency graph, AI-slop detector, PNG/WAV asset auditors, and local MCP server (**8 tools, 70 resources, 29 prompts**).
 
 <a id="install"></a>
 ## Install
@@ -82,7 +82,7 @@ For example, two points per pickup after a restart often means an event listener
 | The game stutters on phones | [`/optimize`](modules/17-optimize.md) | Device test, draw-call/allocation audit &amp; frame-time budget |
 | Can we ship this build to Steam / itch.io? | [`/release`](modules/23-release.md) | Blockers, SteamPipe/butler checklists, evidence &amp; rollback plan |
 
-Browse all [29 routes](docs/commands.md), [5 engine guides](engines), and [12 genre guides](genres).
+Browse all [29 routes](docs/commands.md), [5 engine guides](engines), and [13 genre guides](genres).
 
 <a id="showcase"></a>
 ## Reference showcases (2D Godot 4 + 2.5D Bevy Rust)
@@ -101,7 +101,7 @@ Run `cargo run --locked` inside [showcase/bevy-solaris-breach](showcase/bevy-sol
 
 ## Local Rust CLI and MCP server
 
-The optional [Rust CLI](docs/cli.md) runs offline with zero external runtime dependencies. Its local MCP server exposes **8 tools, 69 resources, and 29 prompts** (`gda_assets` and `gda_next` intent routing require a development build until the next release).
+The optional [Rust CLI](docs/cli.md) runs offline with zero external runtime dependencies. Its local MCP server exposes **8 tools, 70 resources, and 29 prompts** (`gda_assets`, `gda_next` intent routing, and the `boomer-shooter-25d` resource require a development build until the next release).
 
 ```sh
 gda doctor .                  # Engine & version evidence + STATE.md check
