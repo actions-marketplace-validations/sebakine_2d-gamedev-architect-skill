@@ -103,7 +103,7 @@ build_page('es', 'es.html')
 <url><loc>{url}</loc></url><url><loc>{url}es.html</loc></url></urlset>""", encoding='utf8')
 (out / 'llms.txt').write_text(f"""# GDA — GameDev Architect (AI Coding Agent Skill for Game Development)
 
-> Apache-2.0-licensed AI coding agent skill for 2D and 2.5D game development with Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust). Built for Claude Code, Codex, Antigravity, Cursor and Windsurf.
+> Apache-2.0-licensed AI coding agent skill for 2D and 2.5D game development with Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust). Built for Claude Code, Codex, Antigravity, Cursor, Windsurf and Gemini CLI.
 > Skill open source de inteligencia artificial para diseñar, programar, depurar y probar videojuegos 2D y 2.5D — en desarrollo activo y mejora continua con benchmarks reales A/B.
 
 Choose /pitch for a new game, /doctor for an existing project and /resume for saved decisions. The optional offline Rust CLI (`#![forbid(unsafe_code)]`, 0 shell spawns) and workspace-confined local MCP server expose 9 tools, 70 resources and 29 prompts in v{version}, including unified `gda doctor --full` / `--rescue`, deterministic dependency/cycle analysis, 12 GameDev AI-slop rules, PNG texture/alpha-halo audits, WAV audio clipping/budget checks and p50/p95/p99 frame pacing.

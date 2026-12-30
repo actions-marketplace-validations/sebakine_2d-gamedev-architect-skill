@@ -24,29 +24,60 @@ for (const thumb of document.querySelectorAll('.gallery a')) {
     scene.alt = thumb.getAttribute('aria-label');
   };
 }
-function bindCopy(button, targetEl) {
-  const original = button.textContent;
+const liveStatus = document.querySelector('#copy-status');
+const copyTimers = new WeakMap();
+const originals = new WeakMap();
+let lastAnnouncement = '';
+for (const button of document.querySelectorAll('button[command="--copy"]')) {
+  originals.set(button, button.textContent);
   button.hidden = false;
-  button.setAttribute('aria-live', 'polite');
-  let timer;
-  button.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(targetEl.textContent.trim());
-      button.textContent = es ? 'Copiado' : 'Copied';
-    } catch {
-      const range = document.createRange();
-      range.selectNodeContents(targetEl);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      button.textContent = es ? 'Copia manual' : 'Copy manually';
-    }
-    clearTimeout(timer);
-    timer = setTimeout(() => { button.textContent = original; }, 2200);
-  };
 }
-const heroCopy = document.querySelector('#copy-install');
-if (heroCopy) bindCopy(heroCopy, document.querySelector('#install-cmd'));
-for (const button of document.querySelectorAll('.snippet button')) {
-  bindCopy(button, button.parentElement.nextElementSibling);
+function announce(message) {
+  if (!liveStatus) return;
+  let text = message;
+  if (text === lastAnnouncement) text += '\u00A0';
+  lastAnnouncement = text;
+  liveStatus.textContent = '';
+  requestAnimationFrame(() => { liveStatus.textContent = text; });
+}
+async function runCopy(button, targetEl) {
+  const original = originals.get(button) || button.textContent;
+  clearTimeout(copyTimers.get(button));
+  button.removeAttribute('data-copied');
+  button.removeAttribute('data-failed');
+  let label;
+  try {
+    await navigator.clipboard.writeText(targetEl.textContent.trim());
+    label = es ? 'Copiado' : 'Copied';
+    button.setAttribute('data-copied', '');
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(targetEl);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    label = es ? 'Copia manual' : 'Copy manually';
+    button.setAttribute('data-failed', '');
+  }
+  button.textContent = label;
+  announce(label);
+  copyTimers.set(button, setTimeout(() => {
+    button.textContent = original;
+    button.removeAttribute('data-copied');
+    button.removeAttribute('data-failed');
+  }, 2200));
+}
+if ('CommandEvent' in window) {
+  document.addEventListener('command', event => {
+    if (event.command !== '--copy' || !event.source || !event.target) return;
+    runCopy(event.source, event.target);
+  }, true);
+} else {
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented) return;
+    const button = event.target.closest('button[command="--copy"]');
+    if (!button) return;
+    const target = document.getElementById(button.getAttribute('commandfor'));
+    if (target) runCopy(button, target);
+  });
 }
