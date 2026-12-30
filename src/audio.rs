@@ -51,9 +51,12 @@ fn inspect_wav(path: &Path) -> Result<WavMetrics, WavError> {
     }
     let mut buf = Vec::with_capacity(bytes as usize);
     File::open(path)
-        .and_then(|mut f| f.read_to_end(&mut buf))
+        .and_then(|f| f.take(MAX_WAV_BYTES + 1).read_to_end(&mut buf))
         .map_err(|e| WavError::Invalid(e.to_string()))?;
 
+    if buf.len() as u64 != bytes {
+        return Err(WavError::Invalid("WAV changed during read".into()));
+    }
     if &buf[0..4] != b"RIFF" || &buf[8..12] != b"WAVE" {
         return Err(WavError::Invalid("Invalid RIFF/WAVE signature".into()));
     }
@@ -163,7 +166,7 @@ fn inspect_wav(path: &Path) -> Result<WavMetrics, WavError> {
                     if s.is_finite() {
                         f64::from(s.abs())
                     } else {
-                        1.0
+                        return Err(WavError::Invalid("Non-finite WAV sample".into()));
                     }
                 }
                 (3, 64) => {
@@ -180,7 +183,7 @@ fn inspect_wav(path: &Path) -> Result<WavMetrics, WavError> {
                     if s.is_finite() {
                         s.abs()
                     } else {
-                        1.0
+                        return Err(WavError::Invalid("Non-finite WAV sample".into()));
                     }
                 }
                 _ => 0.0,

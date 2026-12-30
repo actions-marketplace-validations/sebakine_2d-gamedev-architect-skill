@@ -15,6 +15,7 @@ pub const RULES: &[&str] = &[
     "unity-hot-loop-lookup",
     "unity-mixed-input",
     "web-hot-loop-listener",
+    "web-hot-loop-alloc",
     "bevy-hot-unwrap",
     "bevy-hot-loop-load",
 ];
@@ -249,12 +250,52 @@ fn check_csharp(rel: &str, text: &str, findings: &mut Vec<Value>) {
     }
 }
 
+fn raf_callback_names(code: &str) -> std::collections::BTreeSet<String> {
+    let mut names = std::collections::BTreeSet::new();
+    let mut rest = code;
+    while let Some((_, tail)) = rest.split_once("requestAnimationFrame(") {
+        let arg = tail
+            .trim_start()
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '$')
+            .next()
+            .unwrap_or("");
+        if !arg.is_empty() && arg != "function" {
+            names.insert(arg.to_owned());
+        }
+        rest = tail;
+    }
+    names
+}
+
+fn declares_raf_loop(trimmed: &str, raf_names: &std::collections::BTreeSet<String>) -> bool {
+    if contains_marker(trimmed, "requestAnimationFrame(")
+        && (trimmed.contains("=>") || trimmed.contains("function"))
+        && trimmed.contains('{')
+    {
+        return true;
+    }
+    for name in raf_names {
+        let fn_pat = format!("function {name}(");
+        let const_pat = format!("{name} =");
+        let const_pat_tight = format!("{name}=");
+        if trimmed.contains(&fn_pat)
+            || ((trimmed.contains(&const_pat) || trimmed.contains(&const_pat_tight))
+                && (trimmed.contains("=>") || trimmed.contains("function")))
+        {
+            return true;
+        }
+    }
+    false
+}
+
 fn check_web_script(rel: &str, text: &str, findings: &mut Vec<Value>) {
+    let (_, code) = lex_strip(text, false);
+    let raf_names = raf_callback_names(&code);
     let mut in_loop = false;
     let mut brace_depth: i32 = 0;
     let mut loop_depth: Option<i32> = None;
 
-    for (idx, raw) in text.lines().enumerate() {
+    for (idx, raw) in code.lines().enumerate() {
         let line_no = idx + 1;
         let trimmed = raw.trim();
         if trimmed.is_empty() || trimmed.starts_with("//") {
@@ -265,6 +306,7 @@ fn check_web_script(rel: &str, text: &str, findings: &mut Vec<Value>) {
         let is_update_decl = contains_marker(trimmed, "update(")
             && !trimmed.contains(".update(")
             && !trimmed.ends_with(';');
+        let is_raf_loop = declares_raf_loop(trimmed, &raf_names);
         let single_line_arrow = is_on_update && trimmed.contains("=>") && !trimmed.contains('{');
         if single_line_arrow {
             if trimmed.contains("console.log(") {
@@ -287,9 +329,19 @@ fn check_web_script(rel: &str, text: &str, findings: &mut Vec<Value>) {
                     "Registering event listeners inside frame update loop leaks callbacks every frame",
                 );
             }
+            if trimmed.contains("new Image(") || trimmed.contains("new Audio(") {
+                push_finding(
+                    findings,
+                    "web-hot-loop-alloc",
+                    "error",
+                    rel,
+                    line_no,
+                    "Allocating Image/Audio inside frame update loop triggers GC spikes; preload once outside loop",
+                );
+            }
             continue;
         }
-        if is_update_decl || is_on_update {
+        if is_update_decl || is_on_update || is_raf_loop {
             in_loop = true;
             loop_depth = Some(brace_depth);
         }
@@ -311,6 +363,16 @@ fn check_web_script(rel: &str, text: &str, findings: &mut Vec<Value>) {
                 rel,
                 line_no,
                 "Registering event listeners inside frame update loop leaks callbacks every frame",
+            );
+        }
+        if in_loop && (trimmed.contains("new Image(") || trimmed.contains("new Audio(")) {
+            push_finding(
+                findings,
+                "web-hot-loop-alloc",
+                "error",
+                rel,
+                line_no,
+                "Allocating Image/Audio inside frame update loop triggers GC spikes; preload once outside loop",
             );
         }
         for ch in trimmed.chars() {

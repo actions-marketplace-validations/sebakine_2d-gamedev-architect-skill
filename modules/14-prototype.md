@@ -1,10 +1,12 @@
 # /prototype
 
-Role: gameplay-engineer. Use agents/gameplay-engineer.md for the review criteria.
+Use the approved loop and existing controls. Consult gameplay-engineer criteria only for unresolved simulation questions.
 
-Build the smallest graybox with input, obstacle, goal and reset using placeholder geometry and no polish assets. Follow the active engine guide (`engines/<engine>/GUIDE.md`) and confirmed `/arch` contracts so simulation rules stay decoupled from presentation from day one. Read `docs/LESSONS.md` first to avoid repeating known engine pitfalls.
+Build the smallest playable slice with input, obstacle, goal and reset. Separate deterministic simulation from rendering so rules stay testable in `<= 4` clean folders (no empty scaffolding). Read `docs/LESSONS.md` only if it exists.
 
-**Graybox boundary**: `/prototype` proves mechanics, controls and win/loss flow internally — it is **never** a presentable vertical slice. Before showing a finished build to players or entering `/release`, route through `/art` (Production Art, Lighting & Audio Pass) and `/juice`.
+**Quality vs graybox boundary**:
+- For a **multi-week vertical slice**, keep `/prototype` as an internal geometry graybox and upgrade visuals/audio in `/art` and `/juice` before showing players.
+- For a **beginner or express playable web build** (*play today / <10 min*), deliver a **double-click runnable HTML5 build (`file://` ready, zero terminal required)** with cohesive illustrated/styled visuals, clear silhouettes, crisp layered sound (`M` mute) and at least one verified rendered browser screenshot — never flat untextured coder-art boxes.
 
 Verify four observable transitions before leaving graybox:
 1. Clean start with responsive input and zero console/runtime errors.
@@ -12,4 +14,8 @@ Verify four observable transitions before leaving graybox:
 3. Complete win state and complete loss state.
 4. Two consecutive full restarts with identical initial coordinates, timers, counters and active listeners.
 
-Record controls, run/test commands and observed results in `docs/PROTOTYPE.md`. Log any engine quirks discovered in `docs/LESSONS.md`. Report evidence and remaining risk. Keep unresolved work in Blocker and set Next to `/art` or the next testable action.
+Include controls, run/test commands and observed results in the handoff. Save `docs/PROTOTYPE.md` only if requested. Report evidence and remaining risk. Keep unresolved work in Blocker and set Next to `/art` or the next testable action.
+
+## Let the creator try it
+
+End with a short play card in their language. Give the tested launch command and working directory or exact editor steps, first control, expected response, how to lose and retry, and one question about the feel. For example, “Tap once at the edge. The cat should land on the next roof. Miss a jump and tap Retry. Was it clear when to jump?” Use the actual game controls. Never invent a link or claim a run you could not perform. For a blocked launch, give the first missing prerequisite and one check the user can do. For developers, include the repeatable test and observed result.

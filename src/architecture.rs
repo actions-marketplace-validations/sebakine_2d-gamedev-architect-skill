@@ -705,7 +705,9 @@ pub fn build_graph(
 }
 
 fn is_entrypoint(file: &str) -> bool {
-    let base = file.rsplit('/').next().unwrap_or(file).to_ascii_lowercase();
+    let lower = file.to_ascii_lowercase();
+    let base = lower.rsplit('/').next().unwrap_or(&lower);
+    let first_dir = lower.split('/').next().unwrap_or("");
     base.starts_with("main.")
         || base.starts_with("index.")
         || base.starts_with("app.")
@@ -713,6 +715,8 @@ fn is_entrypoint(file: &str) -> bool {
         || base.starts_with("entry.")
         || base.contains(".test.")
         || base.contains(".spec.")
+        || base.contains(".config.")
+        || matches!(first_dir, "tests" | "test" | "__tests__")
 }
 
 pub fn review(

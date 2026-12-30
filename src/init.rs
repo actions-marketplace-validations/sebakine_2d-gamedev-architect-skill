@@ -35,33 +35,11 @@ fn check_conflicting_markers(root: &Path, engine: &str) -> Result<(), String> {
     if root.join("SKILL.md").is_file() && root.join("routes.json").is_file() {
         return Err("Choose a game directory outside the GDA skill repository".into());
     }
-    if engine != "godot" && root.join("project.godot").is_file() {
-        return Err("Found project.godot, refusing mixed engines".into());
-    }
-    if engine != "unity" && root.join("ProjectSettings/ProjectVersion.txt").is_file() {
-        return Err("Found ProjectSettings/ProjectVersion.txt, refusing mixed engines".into());
-    }
-    if engine != "bevy" {
-        let cargo = root.join("Cargo.toml");
-        if cargo.is_file() {
-            if let Ok(text) = fs::read_to_string(&cargo) {
-                let mut in_deps = false;
-                for line in text.lines() {
-                    let t = line.trim();
-                    if t.starts_with('[') {
-                        in_deps = t == "[dependencies]" || t == "[workspace.dependencies]";
-                        continue;
-                    }
-                    if in_deps
-                        && (t.starts_with("bevy ")
-                            || t.starts_with("bevy=")
-                            || t.starts_with("bevy."))
-                    {
-                        return Err("Found Cargo.toml with bevy, refusing mixed engines".into());
-                    }
-                }
-            }
-        }
+    let markers = crate::project::detect(root)?;
+    if markers.len() > 1 || markers.iter().any(|(kind, _)| *kind != engine) {
+        return Err(format!(
+            "Conflicting engine markers {markers:?}. Choose a single {engine} game directory."
+        ));
     }
     if let Some(existing) = crate::state::read_optional(root)? {
         let current = existing
@@ -103,7 +81,11 @@ fn validate_safe_target(root: &Path, rel: &str, expect_dir: bool) -> Result<Path
     Ok(cur)
 }
 
-pub fn init_workspace(root: &Path, engine: &str) -> Result<serde_json::Value, String> {
+pub fn init_workspace(
+    root: &Path,
+    engine: &str,
+    layered: bool,
+) -> Result<serde_json::Value, String> {
     let feat_root = feature_root(engine)?;
     let root = root.canonicalize().map_err(|e| format!("Project: {e}"))?;
     if !root.is_dir() {
@@ -117,7 +99,7 @@ pub fn init_workspace(root: &Path, engine: &str) -> Result<serde_json::Value, St
     let lessons = include_str!("../templates/LESSONS_TEMPLATE.md").to_owned();
     let feat_readme = format!("{feat_root}/README.md");
 
-    let starter_files: Vec<(String, String)> = vec![
+    let mut starter_files: Vec<(String, String)> = vec![
         ("docs/STATE.md".into(), initial_state),
         (
             "docs/GDD.md".into(),
@@ -128,20 +110,27 @@ pub fn init_workspace(root: &Path, engine: &str) -> Result<serde_json::Value, St
             "# Vertical slice\n\n| Week | Status | Acceptance |\n|---|---|---|\n| 1 | Discovery | Play through win and loss |\n| 2 | Backlog | Verify exported level and visual quality on target hardware |\n".into(),
         ),
         ("docs/LESSONS.md".into(), lessons),
-        ("data/dialogues.json".into(), "{\"version\":1,\"nodes\":[]}\n".into()),
-        (
-            "data/quests.csv".into(),
-            "id,kind,requires,dialogue,event,count,reward\n".into(),
-        ),
-        (
-            "data/balance.csv".into(),
-            "enemy,hp,raw,armor,interval_s,hits,ttk_s,reward,cost,price,runs\n".into(),
-        ),
         (
             feat_readme,
-            "# Gameplay boundaries\n\nDomain owns deterministic rules. Application defines commands and ports. Adapters wire engine input, physics and presentation. Publish state changes to HUD and Feedback.\n".into(),
+            "# Gameplay boundaries\n\nKeep deterministic simulation rules separate from engine input, physics, rendering and HUD. Add layered subdirectories only when a feature grows.\n".into(),
         ),
     ];
+    if layered {
+        starter_files.extend([
+            (
+                "data/dialogues.json".into(),
+                "{\"version\":1,\"nodes\":[]}\n".into(),
+            ),
+            (
+                "data/quests.csv".into(),
+                "id,kind,requires,dialogue,event,count,reward\n".into(),
+            ),
+            (
+                "data/balance.csv".into(),
+                "enemy,hp,raw,armor,interval_s,hits,ttk_s,reward,cost,price,runs\n".into(),
+            ),
+        ]);
+    }
 
     let mut dirs = BTreeSet::new();
     for (rel, _) in &starter_files {
@@ -149,9 +138,11 @@ pub fn init_workspace(root: &Path, engine: &str) -> Result<serde_json::Value, St
             dirs.insert(parent.to_owned());
         }
     }
-    for domain in DOMAINS {
-        for layer in LAYERS {
-            dirs.insert(format!("{feat_root}/{domain}/{layer}"));
+    if layered {
+        for domain in DOMAINS {
+            for layer in LAYERS {
+                dirs.insert(format!("{feat_root}/{domain}/{layer}"));
+            }
         }
     }
     dirs.insert(test_dir(engine).to_owned());
@@ -188,6 +179,7 @@ pub fn init_workspace(root: &Path, engine: &str) -> Result<serde_json::Value, St
     Ok(json!({
         "ok": true,
         "engine": engine,
+        "layered": layered,
         "root": root.display().to_string(),
         "created_files": created.len(),
         "created": created,
@@ -197,9 +189,10 @@ pub fn init_workspace(root: &Path, engine: &str) -> Result<serde_json::Value, St
 }
 
 pub fn run(args: &[OsString]) -> Result<bool, String> {
-    let usage = "Usage: gda init --engine <godot|unity|web|bevy> [--root DIR] [--json]";
+    let usage = "Usage: gda init --engine <godot|unity|web|bevy> [--root DIR] [--layered] [--json]";
     let mut engine: Option<String> = None;
     let mut root = PathBuf::from(".");
+    let mut layered = false;
     let mut machine = false;
     let mut iter = args.iter();
     while let Some(arg) = iter.next() {
@@ -209,6 +202,7 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
                 return Ok(true);
             }
             Some("--json") => machine = true,
+            Some("--layered") => layered = true,
             Some("--engine") if engine.is_none() => {
                 let val = iter
                     .next()
@@ -224,7 +218,7 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
         }
     }
     let engine = engine.ok_or(usage)?;
-    let data = init_workspace(&root, &engine)?;
+    let data = init_workspace(&root, &engine, layered)?;
     if machine {
         println!("{data}");
     } else {

@@ -49,6 +49,7 @@
           "unity-hot-loop-lookup",
           "unity-mixed-input",
           "web-hot-loop-listener",
+          "web-hot-loop-alloc",
           "bevy-hot-unwrap",
           "bevy-hot-loop-load"
         ]

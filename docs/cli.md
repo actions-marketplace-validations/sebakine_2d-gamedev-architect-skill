@@ -4,7 +4,7 @@ Install from the repository with `cargo install --path . --locked`. Alternativel
 
 | Command | What it checks |
 |---|---|
-| `gda init --engine <godot\|unity\|web\|bevy> [--root DIR] [--json]` | Development build only. Non-destructively scaffold `docs/`, `data/`, and clean `Domain`/`Application`/`Adapters` folders without Python |
+| `gda init --engine <godot\|unity\|web\|bevy> [--root DIR] [--layered] [--json]` | Development build only. Non-destructively scaffold minimal `docs/`, feature root, and test folders without Python (pass `--layered` for full `Domain`/`Application`/`Adapters` + `data/` templates) |
 | `gda doctor ../game [--json]` | Identify root markers and check state if present |
 | `gda validate ../game [--json]` | Require state and flag conflicts for CI |
 | `gda next ../game /prototype` | Recommend a phase using state and prerequisites. [Routing guide](plugins.md) |
@@ -13,7 +13,7 @@ Install from the repository with `cargo install --path . --locked`. Alternativel
 | `gda analyze ../game [--index] [--strict]` | Static dependency/cycle/God Object/asset scan with explicit coverage (`gd`, `cs`, `js`/`ts`/`mjs`/`tsx`, `rs`; configurable via `.gdarc.json`) |
 | `gda assets ../game [--json\|--sarif] [--strict]` | Development build only. Decode static PNGs and check explicit project budgets and import rules. |
 | `gda audio ../game [--json\|--sarif] [--strict]` | Development build only. Audit WAV headers, size budgets, digital clipping, silence, and sample rates offline (JSON or SARIF 2.1.0). |
-| `gda slop ../game [--json] [--strict \| --fail-on error\|warning]` | Detect 11 GameDev AI-slop anti-patterns across Godot, Unity, Phaser/KAPLAY, and Bevy (legacy APIs, hot-loop loads/lookups/listeners/logs, mixed input, FPS-dependent motion, Bevy unwraps, opt-in pixel filter) |
+| `gda slop ../game [--json] [--strict \| --fail-on error\|warning]` | Detect 12 GameDev AI-slop anti-patterns across Godot, Unity, Phaser/KAPLAY/HTML5 Canvas, and Bevy (legacy APIs, hot-loop loads/lookups/listeners/logs/allocations, mixed input, FPS-dependent motion, Bevy unwraps, opt-in pixel filter) |
 | `gda graph ../game [--mermaid\|--dot\|--json]` | Export the local script dependency graph as Mermaid, Graphviz DOT or JSON |
 | `gda watch ../game [--interval MS] [--once]` | Continuously watch and re-analyze using `.gda-index.json` when scripts change |
 | `gda report a.json b.json [--json\|--sarif]` | Consolidate review evidence to Markdown, JSON or SARIF 2.1.0 |

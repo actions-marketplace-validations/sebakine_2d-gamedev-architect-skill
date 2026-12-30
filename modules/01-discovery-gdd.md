@@ -1,31 +1,31 @@
 # /pitch — co-create, recommend with evidence, and get approval
 
-Roles: `game-designer` + `producer` (+ `technical-artist` for visual direction). Read `Locked` in `docs/STATE.md` and `docs/LESSONS.md` first. Extract everything the user already provided; never jump straight to code.
+Use the facts already given. For a mixed design, architecture and art brief, stay in `/pitch`. Sketch ownership, visuals and sound alongside the player loop. Produce only requested drafts, mark assumptions and wait for approval before code.
 
 ## Step 1 — Plain-language discovery & brainstorming (zero jargon)
-Ask up to three focused, human questions when details are still open:
-1. **Player fantasy & hook**: What does the player feel and repeatedly do, what makes a run succeed or fail, and what 1–2 games capture the vibe you want?
-2. **Where it lives & visual mood**: Desktop, mobile or instant browser link? Hand-painted/lit 2D, artisan pixel-art, stylized vector, or 2.5D?
-3. **Time & cadence**: Solo jam (24–72 h), playable vertical slice (1–2 weeks), multi-week milestone, or patching an existing game?
+For a first game or “I have no idea”, start with one concrete choice in the user's language. Offer two versions of the same small scene, recommend one, then ask one question and wait. Example in Spanish:
 
-Never just passively record a generic prompt. Propose **2–3 concrete creative directions** with distinct mechanical twists and clear tradeoffs so the creator can choose, remix or reject before anything is built.
+> Un gatito cruza tejados. Podemos hacer que salte los huecos con un toque o que cambie de dirección para esquivar palomas. Empezaría con los saltos porque podrás probarlos con un solo botón. ¿Prefieres saltar o esquivar?
 
-## Step 2 — Evidence-based engine & visual pipeline recommendation
-When `Engine` is `undecided` (or the user asks for options), recommend the best-fit engine **with explicit reasons tied to their idea, platform and art direction**:
+Keep their theme. If they delegate the choice, propose one screen, one action, a visible goal, a way to lose and an immediate retry. Show what the first ten seconds look like and one feature to save for later. Explain any technical choice through its effect on playing or sharing. Collect missing details over turns. Leave engine jargon, scoring and schedules out of this first reply. For experienced creators, go straight to unresolved tradeoffs.
 
-| Engine | Best fit for this idea | Concrete strengths | Real tradeoffs |
-|---|---|---|---|
-| **Godot 4** | Lit 2D/2.5D, Metroidvania, platformer, action-RPG, desktop/mobile | Native 2D scene tree, Forward+ `PointLight2D`/normal maps/shaders, fast iteration, MIT/zero royalties | Web export heavier than pure JS; smaller commercial plugin store than Unity |
-| **Phaser / KAPLAY** | Instant shareable browser games, arcade, puzzle, web jams | Zero-install URL playback, fast TypeScript loop, easy Playwright E2E QA | Lighter native 2D shadow/lighting stack; browser audio/VRAM limits |
-| **Unity** | Commercial 2D/2.5D, multi-platform consoles/mobile, URP pipelines | Huge Asset Store, mature profiling and mobile SDK ecosystem | Heavier editor/build times, C# boilerplate, licensing tiers |
-| **Bevy (Rust)** | Code-first ECS, simulation-heavy roguelikes/bullet-hell, determinism | Rust safety, pure ECS, high entity counts, clean CLI builds | No mature visual scene editor yet; longer Rust compile cycles |
+Otherwise ask at most three missing questions about the player's repeated action, win/loss, references, platform, style or time budget. Offer 2–3 concrete twists with tradeoffs.
+
+## Step 2 — Engine and production
+
+If undecided or asked, recommend one engine tied to the intended experience, target and art. Explain the tradeoff.
+
+- Godot 4 — fast scene iteration and 2D lights for atmospheric platformers, heavier web export.
+- Phaser / KAPLAY — share an arcade or puzzle game by URL, account for browser audio and memory limits.
+- Unity — mature profiling, mobile SDKs and URP for multiplatform development, heavier builds and licensing considerations.
+- Bevy (Rust) — code-first ECS for dense simulations, longer builds and fewer visual editing tools.
 
 Pair the engine choice with an explicit **Visual & Audio Track** (**Artisan Pixel-Art** vs **Lit Hand-Painted 2D/2.5D** vs **Stylized Vector**) and asset sourcing strategy (image-gen + cutout/normal-map pipeline, licensed studio packs, or custom art).
 
 ## Step 3 — Scope check, GDD & explicit approval gate
 Score candidate mechanics against weakest device, input count, animation cost, persistence and external dependencies (`0` proven, `1` uncertain, `2` blocked). Defer blocked mechanics and reserve 25% of available hours for integration, visual polish and testing.
 
-Write `docs/GDD.md` (concise, <= 1 page) with these headings:
+For a requested design document, write in clear, human, explanatory yet technical prose (never dry keyword checklists) in `docs/GDD.md`. When architecture is requested alongside design, include concise Architectural Decision Records (why X over Y) and the concrete project folder/file layout. For discovery alone, keep the proposal in chat.
 - **Promise** — one sentence naming audience, core verb and tension.
 - **Loop** — input → decision → consequence → readable feedback → retry or advance.
 - **Visual & Audio Direction** — art track, camera mode (fixed vs scrolling), lighting/shader bar, asset source and audio mood.

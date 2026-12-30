@@ -51,6 +51,60 @@ pub fn analyze_project(root: &Path, index: bool) -> io::Result<Value> {
     scan(&root, index)
 }
 
+fn extract_html_scripts(html_rel: &str, text: &str, referenced: &mut BTreeSet<String>) {
+    let base_dir = html_rel.rsplit_once('/').map_or("", |(dir, _)| dir);
+    let lower = text.to_ascii_lowercase();
+    let mut pos = 0usize;
+    while let Some(rel_idx) = lower[pos..].find("<script") {
+        let start = pos + rel_idx + 7;
+        let Some(end_rel) = lower[start..].find('>') else {
+            break;
+        };
+        let tag_lower = &lower[start..start + end_rel];
+        let tag_orig = &text[start..start + end_rel];
+        if let Some(src_idx) = tag_lower.find("src=") {
+            let after = tag_orig[src_idx + 4..].trim_start();
+            let raw = if let Some(rest) = after.strip_prefix('"') {
+                rest.split_once('"').map(|(v, _)| v)
+            } else if let Some(rest) = after.strip_prefix('\'') {
+                rest.split_once('\'').map(|(v, _)| v)
+            } else {
+                None
+            };
+            if let Some(raw) = raw {
+                let cleaned = raw.split(['?', '#']).next().unwrap_or("").trim();
+                if !cleaned.is_empty()
+                    && !cleaned.contains("://")
+                    && !cleaned.starts_with("//")
+                    && !cleaned.starts_with("data:")
+                {
+                    let mut parts: Vec<&str> = Vec::new();
+                    if !cleaned.starts_with('/') && !base_dir.is_empty() {
+                        parts.extend(base_dir.split('/').filter(|s| !s.is_empty()));
+                    }
+                    let mut escaped = false;
+                    for seg in cleaned.trim_start_matches('/').split('/') {
+                        match seg {
+                            "" | "." => {}
+                            ".." => {
+                                if parts.pop().is_none() {
+                                    escaped = true;
+                                    break;
+                                }
+                            }
+                            _ => parts.push(seg),
+                        }
+                    }
+                    if !escaped && !parts.is_empty() {
+                        referenced.insert(parts.join("/"));
+                    }
+                }
+            }
+        }
+        pos = start + end_rel + 1;
+    }
+}
+
 fn extract_attr<'a>(line: &'a str, key: &str) -> Option<&'a str> {
     let needle = format!("{key}=\"");
     let (_, tail) = line.split_once(&needle)?;
@@ -190,6 +244,13 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                     textures.insert(rel, bytes);
                 } else {
                     findings.push(format!("{rel}: invalid PNG header"))
+                }
+                continue;
+            }
+            if ext.eq_ignore_ascii_case("html") || ext.eq_ignore_ascii_case("htm") {
+                if entry.metadata()?.len() <= 4_000_000 {
+                    let (text, _) = architecture::read_text_lossy(&path)?;
+                    extract_html_scripts(&rel, &text, &mut referenced_scripts);
                 }
                 continue;
             }

@@ -1,7 +1,7 @@
-# /audit — assess a specific build
+# /audit
 
-Agree on the revision, device, performance goal and requested scope. Run read-only gda doctor ROOT --json and gda analyze ROOT --json if available. If not, inspect engine markers, state, changed scenes and tests manually. Do not generate a local index without a request.
+Inspect read-only. Ask before fixes. For one symptom trace its owner and an adjacent risk. For a whole build test rejection, win, loss, two restarts and reload. Include available PNGs and WAVs in a general audit even without a complaint.
 
-Check these tracks separately with one role per pass: architecture and reset ownership, input and accessibility, performance under load, persistence and export readiness. Sample one critical path through a win, loss, restart and reload. Check for duplicate listeners after restart. Compare measured p95 with the agreed device budget. Missing physical device results remain unverified.
+Use relevant `gda` commands with `ROOT --json`. Check engine markers with `doctor`, cycles with `analyze`, hot loops with `slop`, PNG edges with `assets` and clipping with `audio`. Confirm in play, rendered frames or listening. Missing coverage is untested.
 
-Use templates/REVIEW_PROTOCOL.md. Separate observed failures from hypotheses. Report uncovered tracks, severity, evidence and the smallest next check per finding. Keep secrets and private save contents out of all reports. Escalate blockers to /resolve. An audit alone cannot authorize a release.
+Lead with player impact, reproduction, location, evidence and smallest next step. Separate diagnosis from verified repair. Default to chat or one requested report. Reserve `templates/REVIEW_PROTOCOL.md` for formal rounds. No index writes or release approval.

@@ -2,10 +2,16 @@
 
 ## 1.5.0-dev (local branch)
 
-- Add opt-in PNG quality heuristics to `gda assets` configurable per directory profile in `.gdarc.json`: `GDA-ASSET-005` (`detect_fake_transparency`: painted neutral checkerboards and uncut white/chroma-key backdrops), `GDA-ASSET-006` (`detect_alpha_halo`: white matte fringe and magenta/green chroma spill along silhouette edges), and `GDA-ASSET-008` (`max_colors`: visible RGB palette cap for pixel art), backed by a labeled positive/negative regression corpus.
-- Expose `gda_assets` as the 8th read-only local MCP tool (`8` tools, `69` resources, `29` prompts).
-- Add explicit `Not for ...` scope boundary to root `SKILL.md` description.
-- Migrate Core repository license from MIT to Apache-2.0 with a bundled `NOTICE` file across manifests, installers, CLI archives, plugin archives, and site (prior releases `<= v1.3.0` and the frozen Claude Directory snapshot retain MIT).
+- **Context & Behavior Optimization (`SKILL.md`, 11 core modules, `src/mcp.rs`):** Reduced `SKILL.md` from `993` to `722` tokens (`-27.3%`) and static `o200k_base` common context to `1,172` tokens (`scenarios.median = 2,927.0`), enforced strict single-module routing (`default to chat`, zero unsolicited `STATE.md`/`LESSONS.md`/`audit-r1` files on diagnosis/fixes), added beginner vs developer tone adaptation, ADR-backed explanatory design prose (`modules/01-discovery-gdd.md`), and double-click `file://` express web craft for beginners (`modules/14-prototype.md`). Verified via 3-way & blind evaluations (`-37.3%` context, `-26.1%` turns, `-100%` unsolicited docs across hidden-bug tests; `-54%` time and `0` empty dirs for beginners; see [docs/evaluation.md](docs/evaluation.md)).
+- **Native Rust CLI Expansions (`src/init.rs`, `src/audio.rs`, `src/slop.rs`, `src/analyze.rs`, `src/assets.rs`):**
+  - Added native Rust workspace scaffolder `gda init --engine <godot|unity|web|bevy> [--layered]` (and synced `scripts/init_project.py`) with a minimal 3-folder default (0 empty layered dirs) and opt-in `--layered`, rejecting conflicting web/Bevy engine markers before writing.
+  - Added zero-dependency WAV audio auditor `gda audio [ROOT] [--json|--sarif] [--strict]` (`GDA-AUDIO-001..007`, including IEEE Float 32/64 `NaN`/`Inf` rejection and bounded reads).
+  - Added opt-in PNG quality heuristics to `gda assets` (`GDA-ASSET-005` fake transparency, `GDA-ASSET-006` alpha halo, `GDA-ASSET-008` pixel-art palette cap) and exposed `gda_assets` as the 8th read-only local MCP tool.
+  - Expanded `gda slop` to **12 deterministic rules** (adding `godot-hot-loop-load`, `unity-hot-loop-lookup`, `web-hot-loop-listener`, `web-hot-loop-alloc`, `bevy-hot-loop-load`, plus vanilla HTML5 `requestAnimationFrame` loop detection).
+  - Upgraded `gda analyze` to recognize `<script src="...">` references in `.html` files and exempt `*.config.*` and `tests/`/`test/` helper scripts from orphan-script warnings.
+- **2.5D Boomer Shooter Showcase, 70 MCP Resources & Deepened References:** Added playable **SOLARIS BREACH** (`showcase/bevy-solaris-breach`, Bevy `0.17.3` Rust Vulkan verified, `5/5` tests, `0` strict CLI findings), added the 13th genre `genres/boomer-shooter-25d/GUIDE.md` (`8` tools, `70` MCP resources, `29` prompts), and deepened all 6 `references/*.md` guides within token budgets.
+- **Reproducible Evaluation Harness & Security Hardening:** Added `tools/ab_benchmark.py` + `tests/test_ab_benchmark.py`, dedicated `.github/workflows/security.yml` (OSV + zero-`unsafe`/zero-`Command::new` check), Spanish diacritic folding in `gda next --intent`, bounded `report`/`mcp`/`frames` readers, OneDrive-safe asset traversal, and zero-leak Godot headless teardown.
+- **Hybrid Licensing & Scope Guard:** Added explicit `Not for ...` guard in `SKILL.md` and migrated Core license to **Apache-2.0** + `NOTICE`, while governing showcases and showcase media under `showcase/LICENSE-SHOWCASE.md` (All Rights Reserved · Non-Commercial Showcase; prior releases `<= v1.3.0` and the frozen Claude Directory snapshot remain unchanged).
 
 ## 1.4.0-rc.1 (private candidate)
 

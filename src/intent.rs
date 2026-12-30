@@ -1,6 +1,6 @@
 //! Opt-in bilingual hints. Never execute the requested action or infer approval.
 const HINTS: &[(&str, &str)] = &[
-    ("/pitch","game idea|brainstorm|idea de juego|idea para un juego|crear un juego"),
+    ("/pitch","game idea|brainstorm|idea de juego|idea para un juego|crear un juego|hacer mi primer juego|mi primer videojuego|make my first game|build my first game|hacer un videojuego|hacer un juego|make a game|create a game"),
     ("/plan","roadmap|milestones|choose an engine|hoja de ruta|hitos|motor elegir"),
     ("/art","art direction|looks flat|looks plastic|dirección artística|se ve plano|parece de plástico"),
     ("/arch","architecture|state machine|arquitectura|máquina de estados"),
@@ -16,8 +16,8 @@ const HINTS: &[(&str, &str)] = &[
     ("/prototype","prototype|greybox|prototipo|caja gris"),
     ("/level","level design|design a level|diseño de niveles|diseña un nivel"),
     ("/balance","difficulty curve|balance the economy|curva de dificultad|equilibra la economía"),
-    ("/optimize","fps|stuttering|frame pacing|tirones|rendimiento"),
-    ("/debug","crashes|through walls|debug|se cierra|atraviesa las paredes|depura"),
+    ("/optimize","fps|stuttering|frame pacing|tirones|rendimiento|va lento|runs slowly"),
+    ("/debug","crashes|through walls|debug|se cierra|atraviesa las paredes|depura|atraviesa el suelo|se cae por el suelo|falls through the floor|falls through the ground|se duplica el daño al reiniciar|damage doubles after restart|se queda pegado a la pared|gets stuck on walls|reinicio gano el doble de puntos|score doubles when i restart|se me borró la partida|progress disappears"),
     ("/playtest","playtest|player feedback|prueba con jugadores|opiniones de jugadores"),
     ("/refactor","refactor|split this script|refactoriza|divide este script"),
     ("/save","save game|save system|save files|partida guardada|sistema de guardado"),
@@ -56,20 +56,35 @@ pub fn suggest(text: &str) -> Result<&'static str, String> {
         .split(|c: char| !c.is_alphanumeric())
         .filter(|s| !s.is_empty())
         .collect();
-    if words.iter().any(|s| {
-        matches!(
-            *s,
-            "no" | "never"
-                | "not"
-                | "don"
-                | "dont"
-                | "without"
-                | "nunca"
-                | "sin"
-                | "evita"
-                | "avoid"
-        )
-    }) {
+    // Keep negations conservative except for explicit beginner or symptom phrases.
+    let words = match words.as_slice() {
+        ["no", "se", "programar", "y", "quiero", rest @ ..] => rest,
+        ["i", "can", "t", "code", "and", "want", "to", rest @ ..]
+        | ["i", "cannot", "code", "and", "want", "to", rest @ ..] => rest,
+        ["mi", "personaje", "no", "salta"] | ["my", "character", "cannot", "jump"] => {
+            return Ok("/debug")
+        }
+        other => other,
+    };
+    if words.windows(2).any(|w| w == ["can", "t"])
+        || words.iter().any(|s| {
+            matches!(
+                *s,
+                "no" | "never"
+                    | "evitar"
+                    | "cannot"
+                    | "cant"
+                    | "not"
+                    | "don"
+                    | "dont"
+                    | "without"
+                    | "nunca"
+                    | "sin"
+                    | "evita"
+                    | "avoid"
+            )
+        })
+    {
         return Err(error());
     }
     let mut matches = HINTS.iter().filter(|(_, patterns)| {
@@ -106,4 +121,30 @@ fn bilingual_corpus() {
     assert_eq!(suggest("Mi juego parece de plástico").unwrap(), "/art");
     assert_eq!(suggest("revisa mi codigo").unwrap(), "/review");
     assert_eq!(suggest("diseno de niveles").unwrap(), "/level");
+}
+
+#[test]
+fn everyday_requests_and_abstentions() {
+    for (request, expected) in [
+        ("No sé programar y quiero hacer mi primer juego", "/pitch"),
+        ("I can't code and want to make my first game", "/pitch"),
+        ("Mi personaje no salta", "/debug"),
+        ("My character cannot jump", "/debug"),
+        ("Mi personaje atraviesa el suelo", "/debug"),
+        ("My player falls through the floor", "/debug"),
+        ("Se duplica el daño al reiniciar", "/debug"),
+        ("Damage doubles after restart", "/debug"),
+    ] {
+        assert_eq!(suggest(request).unwrap(), expected);
+    }
+    for request in [
+        "No quiero hacer mi primer juego",
+        "No sé programar y quiero evitar crear un juego sin ayuda",
+        "I can't make my first game",
+        "Do not debug",
+        "Mi personaje no salta y quiero exportar",
+        "My player falls through the floor and I want a code review",
+    ] {
+        assert!(suggest(request).is_err());
+    }
 }

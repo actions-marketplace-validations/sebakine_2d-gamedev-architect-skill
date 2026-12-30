@@ -217,8 +217,12 @@ class PhaseOne(unittest.TestCase):
         (game / "Cargo.toml").write_text('[package]\nname="g"\n[dependencies]\nbevy="0.17"\n', encoding="utf8")
         subprocess.run([sys.executable, BASE / "scripts/init_project.py", "--engine", "bevy", "--root", str(game)],
                        check=True, capture_output=True, timeout=15)
-        self.assertTrue((game / "src/features/Movement/Domain").is_dir())
+        self.assertTrue((game / "src/features/README.md").is_file())
+        self.assertFalse((game / "src/features/Movement/Domain").exists())
         self.assertTrue((game / "docs/STATE.md").is_file())
+        subprocess.run([sys.executable, BASE / "scripts/init_project.py", "--engine", "bevy", "--root", str(game), "--layered"],
+                       check=True, capture_output=True, timeout=15)
+        self.assertTrue((game / "src/features/Movement/Domain").is_dir())
         out = subprocess.check_output([sys.executable, BASE / "scripts/doctor.py", str(game)],
                                       text=True, timeout=15)
         self.assertIn("Cargo.toml present", out)

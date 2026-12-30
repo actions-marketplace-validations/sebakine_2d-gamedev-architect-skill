@@ -543,6 +543,9 @@ fn mcp_resources_prompts_and_config() {
         .unwrap();
     assert!(prompt_text.contains("/arch"));
     assert!(prompt_text.contains("separate input and physics"));
+    assert!(prompt_text.contains("Default to chat"));
+    assert!(prompt_text.contains("One module per session"));
+    assert!(!prompt_text.contains("Available routes:"));
     assert!(prompt_text.contains("\"Phase\":\"/pitch\""));
 
     fs::remove_dir_all(root).unwrap();
@@ -969,8 +972,10 @@ fn init_command_scaffolds_non_destructively_and_rejects_conflicts() {
         .unwrap();
     assert!(first.status.success(), "{first:?}");
     let first_json: serde_json::Value = serde_json::from_slice(&first.stdout).unwrap();
-    assert_eq!(first_json["created_files"], 8);
-    assert!(root.join("src/features/Movement/Domain").is_dir());
+    assert_eq!(first_json["created_files"], 5);
+    assert_eq!(first_json["layered"], false);
+    assert!(root.join("src/features/README.md").is_file());
+    assert!(!root.join("src/features/Movement/Domain").exists());
     assert!(root.join("tests").is_dir());
     let state_txt = fs::read_to_string(root.join("docs/STATE.md")).unwrap();
     assert!(state_txt.contains("Engine=bevy"));
@@ -987,7 +992,25 @@ fn init_command_scaffolds_non_destructively_and_rejects_conflicts() {
     assert!(second.status.success(), "{second:?}");
     let second_json: serde_json::Value = serde_json::from_slice(&second.stdout).unwrap();
     assert_eq!(second_json["created_files"], 0);
-    assert_eq!(second_json["preserved"].as_array().unwrap().len(), 8);
+    assert_eq!(second_json["preserved"].as_array().unwrap().len(), 5);
+    assert_eq!(
+        fs::read_to_string(root.join("docs/GDD.md")).unwrap(),
+        "my custom gdd\n"
+    );
+
+    // Opt-in --layered adds layered subdirectories and data templates while preserving docs.
+    let layered = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .args(["init", "--engine", "bevy", "--root"])
+        .arg(&root)
+        .args(["--layered", "--json"])
+        .output()
+        .unwrap();
+    assert!(layered.status.success(), "{layered:?}");
+    let layered_json: serde_json::Value = serde_json::from_slice(&layered.stdout).unwrap();
+    assert_eq!(layered_json["created_files"], 3);
+    assert_eq!(layered_json["layered"], true);
+    assert!(root.join("src/features/Movement/Domain").is_dir());
+    assert!(root.join("data/balance.csv").is_file());
     assert_eq!(
         fs::read_to_string(root.join("docs/GDD.md")).unwrap(),
         "my custom gdd\n"
@@ -1036,7 +1059,7 @@ fn slop_new_hot_loop_rules_positive_and_negative_corpus() {
     .unwrap();
     fs::write(
         root.join("clean_web.js"),
-        "function create() {\n  window.addEventListener('click', fn);\n  bus.on('score', fn);\n}\nfunction update() {\n  step();\n}\n",
+        "const sprite = new Image();\nfunction create() {\n  window.addEventListener('click', fn);\n  bus.on('score', fn);\n}\nfunction update() {\n  step();\n}\nfunction tick() {\n  draw(sprite);\n  requestAnimationFrame(tick);\n}\n",
     )
     .unwrap();
     fs::write(
@@ -1065,7 +1088,7 @@ fn slop_new_hot_loop_rules_positive_and_negative_corpus() {
     .unwrap();
     fs::write(
         root.join("bad_web.ts"),
-        "function update() {\n  window.addEventListener('keydown', onKey);\n}\nonUpdate(() => bus.on('hit', onHit));\n",
+        "function update() {\n  window.addEventListener('keydown', onKey);\n}\nonUpdate(() => bus.on('hit', onHit));\nfunction loop() {\n  console.log('frame');\n  const bg = new Image();\n  requestAnimationFrame(loop);\n}\nrequestAnimationFrame(loop);\n",
     )
     .unwrap();
     fs::write(
@@ -1085,10 +1108,66 @@ fn slop_new_hot_loop_rules_positive_and_negative_corpus() {
         "godot-hot-loop-load",
         "unity-hot-loop-lookup",
         "web-hot-loop-listener",
+        "web-hot-loop-alloc",
+        "hot-loop-log",
         "bevy-hot-loop-load",
     ] {
         assert!(text.contains(expected), "missing {expected} in {text}");
     }
+
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn analyze_exempts_config_and_test_scripts_from_orphan_warnings() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-orphans-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir_all(root.join("src")).unwrap();
+    fs::create_dir_all(root.join("tests")).unwrap();
+    fs::write(root.join("src/main.ts"), "import './player';\n").unwrap();
+    fs::write(root.join("src/player.ts"), "export const speed = 200;\n").unwrap();
+    fs::write(root.join("src/audio.js"), "window.AudioRig = {};\n").unwrap();
+    fs::write(
+        root.join("index.html"),
+        "<!doctype html><script src=\"src/audio.js\"></script>\n",
+    )
+    .unwrap();
+    fs::write(root.join("vite.config.ts"), "export default {};\n").unwrap();
+    fs::write(
+        root.join("tests/browser-verify.mjs"),
+        "console.log('ok');\n",
+    )
+    .unwrap();
+
+    let clean = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["analyze", ".", "--strict", "--json"])
+        .output()
+        .unwrap();
+    assert!(clean.status.success(), "{clean:?}");
+
+    fs::write(
+        root.join("src/dead_helper.ts"),
+        "export const unused = 1;\n",
+    )
+    .unwrap();
+    let orphan = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["analyze", ".", "--strict", "--json"])
+        .output()
+        .unwrap();
+    assert_eq!(orphan.status.code(), Some(1), "{orphan:?}");
+    let txt = String::from_utf8_lossy(&orphan.stdout);
+    assert!(txt.contains("src/dead_helper.ts: possible orphan script"));
+    assert!(!txt.contains("vite.config.ts"));
+    assert!(!txt.contains("browser-verify.mjs"));
+    assert!(!txt.contains("src/audio.js"));
 
     fs::remove_dir_all(root).unwrap();
 }

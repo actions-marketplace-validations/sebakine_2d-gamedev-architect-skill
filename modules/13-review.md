@@ -1,16 +1,14 @@
 # /review
 
-Lead role: `qa-engineer`, coordinating a **Cross-Discipline Studio Review** across `gameplay-engineer`, `level-designer`, `technical-artist` / `shader-vfx-artist` and `sound-designer` when auditing a playable milestone. Check `docs/LESSONS.md` and `.gda-index.json` before inspecting code so recurring failure modes are tested explicitly.
+For a focused review, inspect the requested change and one adjacent risk. Return findings in chat, ordered by player impact, with location, reproduction, evidence and the smallest useful test. Preserve files. Only generate a reviewer bundle for an explicitly requested formal review.
 
-## Rules of Independent Evidence
-- Passing automated tests never certifies playability or visual craft on its own.
-- Give fresh reviewers only requirements, changed artifacts, target constraints and **real rendered screenshots/recordings** — exclude author rationale. When subagents are unavailable, run structured sequential passes per discipline and label the output `self-review`.
-- Record severity, location, reproduction, visual/runtime evidence, proposed test and uncertainty in `docs/REVIEW.md`. Require owner decisions on disputed findings.
+For a playable milestone use one compact table. Mark each row pass, fail or untested with build, target and evidence. A missing capture is untested. Never average away a blocker.
 
-## Cross-Discipline Studio Checklist
-1. **Gameplay & Level**: Fun core loop, fair telegraphs, reachable jumps/walls, negative prerequisite gate, clean double restart.
-2. **Visuals & Shaders**: Real rendered frames inspected — zero coder-art leakage, clean alpha cutouts, cohesive lighting/normal-map contrast, readable HUD.
-3. **Audio & Accessibility**: Layered SFX/ambience on buses, pitch variation, mute readability and reduced-motion compliance.
-4. **Architecture & Drift**: Compare design specs against scenes, handlers and `gda analyze ROOT --json` (`GDA-Requires:` checks file presence only; verify runtime behavior separately).
+| Area | Observe |
+|---|---|
+| Play | Time to first meaningful action, unaided completions/attempts, rejection before unlock, win/loss and two clean retries. Separate tester feedback from your inference. |
+| Visual | Inspect real frames at target resolution during motion and at the busiest moment. Check silhouette, hazards, contrast, edge artifacts, HUD clipping and reduced motion. |
+| Technical | Compare p95 frame time with the agreed budget (1000 / target FPS in ms), errors and listener counts before/after retries. Verify save and reload where relevant. |
+| Sound | Check cues, loops, mute and a visible alternative for essential cues. |
 
-Preserve original files during review. Append verified fixes and prevention rules to `docs/LESSONS.md` without erasing initial findings. Report evidence and remaining risk; keep unresolved work in `Blocker` and set `Next` to a testable action.
+Use comparable scenes and conditions for before/after claims. For independent reviews provide requirements, changed artifacts, constraints and captures without author rationale. Label solo passes `self-review`. Flag crashes, lost progress and unreachable goals first. State what remains untested.

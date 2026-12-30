@@ -19,7 +19,7 @@ fn read(root: &Path, name: &str) -> Result<Option<String>, String> {
         .map_err(|e| format!("{name}: {e}"))
 }
 
-fn detect(root: &Path) -> Result<Vec<(&'static str, String)>, String> {
+pub(crate) fn detect(root: &Path) -> Result<Vec<(&'static str, String)>, String> {
     let mut found = Vec::new();
     if read(root, "project.godot")?.is_some() {
         found.push(("godot", "project.godot".into()))

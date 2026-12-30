@@ -24,6 +24,12 @@ The same `tools/quality.py` entry point runs on all three Quality CI runners. Us
 
 Browser checks require Chrome and Node (`node tests/e2e/browser.cjs`). Run [behavior evaluations](tests/evaluations/scenarios.md) separately and see [frame pacing guide](docs/performance.md) for `gda frames`.
 
+## Focused sessions
+
+In an exported trace for `python tools/check_session.py TRACE.json`, use `expected_file: null` and empty `allowed_writes` and `writes` arrays for a chat-only answer. Use empty objects for absent before/after state and `expected_handoff: null` when no game state exists. Otherwise preserve the saved state and phase. The checker verifies the supplied trace. It cannot observe a live host.
+
+For a manual comparison, use the same game revision and model with fresh sessions. Ask why one hit counts twice after retry without naming the subsystem. Check for a reproduction and one adjacent risk, no generated reports, and one phase module. Then request a written audit and verify only the requested report is produced. In a playable review, withhold a screenshot and check that visual quality remains untested. Compare actual tool reads, writes, durations and fresh vs cached tokens separately from static context estimates.
+
 ## Quality evidence
 
 Run `python tools/evaluate.py` after the release build to regenerate `dist/evaluation.json`. See [benchmarks and evaluation](docs/evaluation.md) and [measurement limits](docs/quality.md). Session replays run under `unittest` discovery.
