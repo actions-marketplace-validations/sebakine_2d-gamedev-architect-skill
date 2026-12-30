@@ -6,7 +6,7 @@
 
 [English](README.md) · [Español](README.es.md) · [Install](#install) · [Studio Flow](#workflow) · [Aether Sanctum](#showcase) · [29 Routes](docs/commands.md) · [Web](https://sebakine.github.io/2d-gamedev-architect-skill/)
 
-[![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-51d9be)](LICENSE) [![v1.3.0](https://img.shields.io/badge/download-v1.3.0-7568df)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.3.0/gda-skills-standalone.zip)
+[![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![macOS](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/macos.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/macos.yml) [![Security Audit](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/security.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/security.yml) [![Claude Directory](https://img.shields.io/badge/Claude_Directory-Official-d97757)](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-51d9be)](LICENSE) [![v1.3.0](https://img.shields.io/badge/release-v1.3.0-7568df)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.3.0/gda-skills-standalone.zip)
 
 </div>
 
@@ -85,11 +85,19 @@ For example, two points per pickup after a restart often means an event listener
 Browse all [29 routes](docs/commands.md), [5 engine guides](engines), and [12 genre guides](genres).
 
 <a id="showcase"></a>
-## Reference showcase: Aether Sanctum
+## Reference showcases (2D Godot 4 + 2.5D Bevy Rust)
+
+### 1. Aether Sanctum · 2D Action-Platformer (Godot 4.7.2)
 
 <p><img src="assets/showcase/entrance.png" width="49%" alt="First chamber and crystal"> <img src="assets/showcase/portal.png" width="49%" alt="Sentinel guarding the portal"></p>
 
-Open [project.godot](showcase/godot-aether-sanctum/project.godot) in Godot 4.7.2 to inspect a complete GDA vertical slice (layered parallax lighting, normal maps, combat feedback, 48 kHz audio bus rig, and clean domain/adapter boundaries). Collect three crystals and reach the portal. All [five headless suites](showcase/godot-aether-sanctum/tests/run_tests.gd) pass cleanly with zero shutdown leaks, and both `gda analyze --strict` and `gda slop --strict` pass with zero findings.
+Open [project.godot](showcase/godot-aether-sanctum/project.godot) in Godot 4.7.2 to inspect a complete 2D vertical slice (layered parallax lighting, normal maps, combat feedback, 48 kHz audio bus rig, and clean domain/adapter boundaries). All [five headless suites](showcase/godot-aether-sanctum/tests/run_tests.gd) pass cleanly with zero shutdown leaks, and `gda analyze --strict` / `gda slop --strict` pass with zero findings.
+
+### 2. Solaris Breach · 2.5D DOOM-Style Shooter (Bevy 0.17 · Rust)
+
+<p><img src="assets/showcase/solaris-breach.png" width="49%" alt="Solaris Breach 2.5D corridor combat with Obsidian Demon Sentinel and Solar Pulse Cannon"> <img src="assets/showcase/solaris-portal.png" width="49%" alt="Solaris Breach unsealed Extraction Portal Gate"></p>
+
+Run `cargo run --locked` inside [showcase/bevy-solaris-breach](showcase/bevy-solaris-breach/README.md) to play a 2.5D first-person shooter built in Rust with HDR Bloom, dynamic corridor lighting, zero-halo 2D billboard sprites, and 48 kHz layered audio. All 5 headless domain &amp; `MinimalPlugins` ECS tests (`cargo test --locked`), `cargo clippy -- -D warnings`, and strict `gda validate` / `analyze` / `slop` / `assets` gates pass with zero findings.
 
 ## Local Rust CLI and MCP server
 

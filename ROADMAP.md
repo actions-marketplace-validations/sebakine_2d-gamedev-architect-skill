@@ -8,6 +8,8 @@
 - Official Claude Plugin Directory listing (independent review track).
 
 ## Ready on development branch (next release)
+- Second playable reference showcase: **SOLARIS BREACH** (`showcase/bevy-solaris-breach`) — 2.5D DOOM-style boomer shooter in **Bevy 0.17.3 (Rust)** with HDR Bloom, dynamic lighting, zero-halo 2D billboards, 48 kHz audio, 5/5 `MinimalPlugins` + domain tests, and zero findings across strict `validate`/`analyze`/`slop`/`assets`.
+- Dedicated weekly/PR **Security Audit** workflow (`.github/workflows/security.yml`) running OSV dependency checks and zero-`unsafe`/zero-shell-spawn enforcement.
 - Deterministic read-only PNG auditor (`gda assets` + MCP tool `gda_assets`, SARIF 2.1.0, and opt-in fake-transparency, alpha-halo, and pixel-art palette heuristics).
 - Bilingual natural-language phase router (`gda next [ROOT] --intent` and MCP `gda_next.intent`) with Spanish diacritic normalization and 120 bilingual evaluation cases.
 - Engine version support matrix (`docs/VERSION-SUPPORT.md`), everyday-language `/art` translator, and SteamPipe / itch.io `/release` checklists.
@@ -15,6 +17,6 @@
 
 ## Next milestones
 - Publish verified multi-OS release once the Claude Directory manual review concludes.
-- Add a playable reference slice for **Bevy (Rust)** and runtime execution verification in **Unity Editor**.
+- Add runtime execution verification in **Unity Editor** and activate **OpenSSF Scorecard** on `main`.
 - Validate mobile export and frame-pacing workflows on physical Android/iOS hardware.
 - Expand independent multi-host behavioral evaluations across Claude Code, Codex, Antigravity, and Cursor.

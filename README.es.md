@@ -6,7 +6,7 @@
 
 [English](README.md) · [Español](README.es.md) · [Instalación](#install) · [Flujo del estudio](#workflow) · [Aether Sanctum](#showcase) · [29 Rutas](docs/commands.md) · [Web](https://sebakine.github.io/2d-gamedev-architect-skill/es.html)
 
-[![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-51d9be)](LICENSE) [![v1.3.0](https://img.shields.io/badge/descargar-v1.3.0-7568df)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.3.0/gda-skills-standalone.zip)
+[![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![macOS](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/macos.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/macos.yml) [![Security Audit](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/security.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/security.yml) [![Claude Directory](https://img.shields.io/badge/Claude_Directory-Official-d97757)](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-51d9be)](LICENSE) [![v1.3.0](https://img.shields.io/badge/descargar-v1.3.0-7568df)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.3.0/gda-skills-standalone.zip)
 
 </div>
 
@@ -85,11 +85,19 @@ Por ejemplo, si al reiniciar cada moneda suma dos puntos, suele quedar un evento
 Explora las [29 rutas](docs/commands.md), [5 guías de motores](engines) y [12 guías de géneros](genres).
 
 <a id="showcase"></a>
-## Proyecto de referencia: Aether Sanctum
+## Proyectos de referencia (2D Godot 4 + 2.5D Bevy Rust)
+
+### 1. Aether Sanctum · Acción-Plataformas 2D (Godot 4.7.2)
 
 <p><img src="assets/showcase/entrance.png" width="49%" alt="Primera sala y cristal"> <img src="assets/showcase/portal.png" width="49%" alt="Centinela protegiendo el portal"></p>
 
-Abre [project.godot](showcase/godot-aether-sanctum/project.godot) en Godot 4.7.2 para inspeccionar un vertical slice completo hecho con GDA (paralaje con iluminación, mapas normales, feedback de combate, rig de audio a 48 kHz y fronteras limpias de dominio/adaptadores). Reúne tres cristales y alcanza el portal. Las [cinco pruebas sin ventana](showcase/godot-aether-sanctum/tests/run_tests.gd) pasan limpias sin fugas al cerrar, y tanto `gda analyze --strict` como `gda slop --strict` terminan con cero hallazgos.
+Abre [project.godot](showcase/godot-aether-sanctum/project.godot) en Godot 4.7.2 para inspeccionar un vertical slice 2D completo (paralaje con iluminación, mapas normales, feedback de combate, rig de audio a 48 kHz y fronteras limpias de dominio/adaptadores). Las [cinco pruebas sin ventana](showcase/godot-aether-sanctum/tests/run_tests.gd) pasan limpias sin fugas al cerrar, y `gda analyze --strict` / `gda slop --strict` terminan con cero hallazgos.
+
+### 2. Solaris Breach · Shooter 2.5D estilo DOOM (Bevy 0.17 · Rust)
+
+<p><img src="assets/showcase/solaris-breach.png" width="49%" alt="Combate 2.5D en pasillos de Solaris Breach contra el Centinela Demoníaco con el Cañón Solar"> <img src="assets/showcase/solaris-portal.png" width="49%" alt="Portal de Extracción desbloqueado en Solaris Breach"></p>
+
+Ejecuta `cargo run --locked` dentro de [showcase/bevy-solaris-breach](showcase/bevy-solaris-breach/README.md) para jugar un shooter 2.5D en primera persona hecho en Rust con HDR Bloom, iluminación dinámica de pasillos, sprites *billboard* 2D sin halos y audio a 48 kHz. Pasa las 5 pruebas deterministas de dominio y ECS (`MinimalPlugins` con `cargo test --locked`), `cargo clippy -- -D warnings` y todas las compuertas estrictas de `gda` (`validate`, `analyze`, `slop`, `assets`) con cero hallazgos.
 
 ## CLI local en Rust y servidor MCP
 

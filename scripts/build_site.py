@@ -10,7 +10,8 @@ out.mkdir(parents=True, exist_ok=True)
 for name in ('style.css', 'site.js'):
     shutil.copy2(base / 'site' / name, out / name)
 for item in ('routes.json', 'assets/branding/gda.svg', 'assets/showcase/aether-sanctum.png',
-             'assets/showcase/entrance.png', 'assets/showcase/portal.png'):
+             'assets/showcase/entrance.png', 'assets/showcase/portal.png',
+             'assets/showcase/solaris-breach.png', 'assets/showcase/solaris-portal.png'):
     (out / item).parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(base / item, out / item)
 url = 'https://sebakine.github.io/2d-gamedev-architect-skill/'
@@ -87,7 +88,8 @@ Choose /pitch for a new game, /doctor for an existing project and /resume for sa
 - [Standalone skill ZIP 1.3.0]({download})
 - [Skill instructions]({repo}/blob/main/SKILL.md)
 - [Engine versions and verification limits]({repo}/blob/main/docs/VERSION-SUPPORT.md)
-- [Aether Sanctum reference game]({repo}/tree/main/showcase/godot-aether-sanctum)
+- [Aether Sanctum reference game (Godot 4 · 2D)]({repo}/tree/main/showcase/godot-aether-sanctum)
+- [Solaris Breach reference game (Bevy 0.17 Rust · 2.5D)]({repo}/tree/main/showcase/bevy-solaris-breach)
 - [Rust CLI and MCP]({repo}/blob/main/docs/cli.md)
 - [Claude Official Directory](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory)
 - [English guide]({url})
