@@ -110,7 +110,7 @@ def assemble(target_triple: str | None = None) -> dict:
             }
         )
 
-    (CANDIDATE / "SHA256SUMS.txt").write_text("\n".join(checksum_lines) + "\n", encoding="utf8")
+    (CANDIDATE / "SHA256SUMS.txt").write_text("\n".join(checksum_lines) + "\n", encoding="utf8", newline="\n")
     verify_checksums(CANDIDATE)
 
     # Render a local Scoop candidate manifest using the real Windows archive SHA-256
@@ -131,7 +131,7 @@ def assemble(target_triple: str | None = None) -> dict:
         if parsed["architecture"]["64bit"]["hash"] != win_entry["sha256"]:
             raise ValueError("Scoop manifest hash mismatch")
         out_scoop = CANDIDATE / "scoop-gda.local.json"
-        out_scoop.write_text(json.dumps(parsed, indent=2) + "\n", encoding="utf8")
+        out_scoop.write_text(json.dumps(parsed, indent=2) + "\n", encoding="utf8", newline="\n")
         local_manifests.append(out_scoop.name)
 
     manifest = {
