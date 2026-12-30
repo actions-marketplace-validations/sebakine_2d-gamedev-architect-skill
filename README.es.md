@@ -118,4 +118,4 @@ gda graph . --mermaid         # Exporta el grafo de scripts (Mermaid, DOT o JSON
 
 [Abre un issue](https://github.com/sebakine/2d-gamedev-architect-skill/issues/new/choose) con la versión del motor y los pasos para reproducir, reporta vulnerabilidades de forma privada según [SECURITY.md](SECURITY.md) o [envía una pull request](CONTRIBUTING.md) con un cambio acotado y una [prueba](TESTING.md).
 
-[Apache-2.0](LICENSE) · [NOTICE](NOTICE) · [sebakine](https://github.com/sebakine)
+[Apache-2.0 (Core)](LICENSE) · [Licencia Showcases](showcase/LICENSE-SHOWCASE.md) · [NOTICE](NOTICE) · [sebakine](https://github.com/sebakine)

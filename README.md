@@ -118,4 +118,4 @@ gda graph . --mermaid         # Export script dependency graph (Mermaid, DOT, or
 
 [Open an issue](https://github.com/sebakine/2d-gamedev-architect-skill/issues/new/choose) with your engine version and reproduction steps, report vulnerabilities privately via [SECURITY.md](SECURITY.md), or [submit a pull request](CONTRIBUTING.md) with a focused fix and a [test](TESTING.md).
 
-[Apache-2.0](LICENSE) · [NOTICE](NOTICE) · [sebakine](https://github.com/sebakine)
+[Apache-2.0 (Core)](LICENSE) · [Showcase License](showcase/LICENSE-SHOWCASE.md) · [NOTICE](NOTICE) · [sebakine](https://github.com/sebakine)
