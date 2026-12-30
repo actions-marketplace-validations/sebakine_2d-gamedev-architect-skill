@@ -1,51 +1,55 @@
 <div align="center">
 
-<img src="assets/branding/gda.svg" width="76" alt="GDA">
-<h1>GameDev Architect</h1>
-<strong>Turn your AI coding agent into a disciplined 2D &amp; 2.5D game studio</strong>
+<img src="assets/branding/gda.svg" width="72" alt="GDA">
+<h1>GameDev Architect (GDA)</h1>
+<strong>Open-source AI Coding Agent Skill for 2D &amp; 2.5D Game Development</strong>
 
-[English](README.md) · [Español](README.es.md) · [Install](#install) · [Studio Flow](#workflow) · [Aether Sanctum](#showcase) · [29 Routes](docs/commands.md) · [Web](https://sebakine.github.io/2d-gamedev-architect-skill/)
+[English](README.md) · [Español](README.es.md) · [What GDA Does](#workflow) · [Install](#install) · [Showcases](#showcase) · [Benchmarks](docs/evaluation.md) · [29 Routes](docs/commands.md) · [Web](https://sebakine.github.io/2d-gamedev-architect-skill/)
 
-[![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![macOS](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/macos.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/macos.yml) [![Security Audit](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/security.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/security.yml) [![Claude Directory](https://img.shields.io/badge/Claude_Directory-Official-d97757)](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-51d9be)](LICENSE) [![v1.3.0](https://img.shields.io/badge/release-v1.3.0-7568df)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.3.0/gda-skills-standalone.zip)
+[![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![macOS](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/macos.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/macos.yml) [![Security Audit](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/security.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/security.yml) [![Claude Directory](https://img.shields.io/badge/Claude_Directory-Official-d97757)](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-51d9be)](LICENSE) [![v1.5.0](https://img.shields.io/badge/release-v1.5.0-7568df)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.5.0/gda-skills-standalone.zip)
 
 </div>
 
-**GDA gives your coding agent a studio workflow, 12 specialist roles, persistent project memory, and a fast local Rust verifier** so your game doesn't end up as fragile, generic AI slop. Supports **Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust)** across **Claude Code, Codex, Antigravity, Cursor, and Windsurf**.
+![GameDev Architect pixel-art studio hero: an indie developer at dual monitors building 2D and 2.5D games alongside a glowing AI companion drone under a twilight sky.](assets/branding/hero-studio.jpg)
 
-![Aether Sanctum in Godot 4. A knight jumps between torchlit platforms in a ruined sanctuary.](assets/showcase/aether-sanctum.png)
+**GameDev Architect (GDA) is an Artificial Intelligence (AI) coding agent skill and offline Rust verifier** that turns **Claude Code, Codex, Antigravity, Cursor, and Windsurf** into a disciplined 2D &amp; 2.5D game studio for **Godot 4, Unity, Phaser, KAPLAY, and Bevy (Rust)**.
 
-*Aether Sanctum · Godot 4.7.2 · Forward+ · Desktop capture from the [reference project](showcase/godot-aether-sanctum) built and verified with GDA.*
+```bash
+npx skills add sebakine/2d-gamedev-architect-skill
+```
 
 <a id="workflow"></a>
-## Why GDA works
+## What GDA does well (and why it keeps improving)
 
-Most AI-generated games fail the same way: one giant script, lost decisions between chats, flat placeholder art, and regressions nobody catches. GDA prevents that with three mechanisms:
+Most games built with AI coding assistants hit the same wall: one 1,400-line script doing everything, lost design decisions between chats, flat "AI coder art" rectangles, and subtle bugs nobody catches. **GDA solves that for both complete beginners and experienced developers:**
+
+- **Clear guidance from idea to playable game:** Speaks plain language with beginners (helping them pick a scope and ship a clean, double-click playable game quickly) while giving experienced engineers Architecture Decision Records (ADRs), modular separation, and minimal diffs.
+- **Anti-coder-art visual, lighting &amp; audio discipline:** Coordinates **12 specialist studio roles** ([agents](agents)) and enforces clean sprite cutouts, lighting/shader hierarchy, 48 kHz audio hygiene, and real rendered screenshot inspection (`Tests ≠ Done`).
+- **Offline Rust CLI + workspace-confined MCP at zero token cost ([CLI](docs/cli.md)):** Unlike plain Markdown skill packs, GDA ships a fast local Rust binary (`#![forbid(unsafe_code)]`, `0` shell spawns; **9 MCP tools, 70 resources, 29 prompts**) that runs unified `gda doctor --full` / `--rescue`, checks circular dependencies, **12 deterministic GameDev AI-slop rules**, fake PNG transparency/alpha halos, clipped/oversized WAVs, and `p50`/`p95`/`p99` frame pacing offline.
+- **Actively maintained &amp; continuously benchmarked ([benchmarks](docs/evaluation.md)):** GDA is a living open-source project in **constant optimization**. We run controlled 3-way A/B evaluations (`No GDA` vs `Original` vs `Optimized`) and blind human reviews that cut GDA's own context usage by **`-37%` to `-49%` vs earlier GDA** (eliminating unsolicited docs and beating unassisted Control in speed and context on Godot binary diagnosis `D1`, while publicly documenting where Control is still faster).
 
 ```mermaid
 flowchart LR
   Idea["Idea / Bug"] --> Route["Single-phase Router<br/>29 routes · 1 module loaded"]
   Route --> Studio["12 Studio Specialists<br/>Design · Art · Code · Audio · QA"]
-  Studio --> Memory["Project Memory<br/>docs/STATE.md + docs/LESSONS.md"]
-  Memory --> Rust["Local Rust CLI + MCP<br/>analyze · slop · assets · graph"]
-  Rust --> Gate["Human Approval Gate<br/>Playable evidence in engine"]
+  Studio --> Memory["Opt-in Project Memory<br/>docs/STATE.md + docs/LESSONS.md"]
+  Memory --> Rust["Offline Rust CLI + MCP<br/>analyze · slop · assets · audio"]
+  Rust --> Gate["Human Approval Gate<br/>Playable visual evidence"]
 ```
-
-- **Coordinated 12-specialist studio ([roles](agents)):** Game Designer, Producer, Gameplay Engineer, Technical Artist, Level Designer, Narrative Designer, UI/UX Designer, Systems Designer, Sound Designer, Shader/VFX Artist, Performance Engineer, and QA Engineer — summoned only when the active phase needs them.
-- **Token-lean persistent memory ([economy](docs/token-economy.md)):** Loads a single phase module, engine guide, and genre guide per turn. Locked decisions stay in a `<= 30`-line `docs/STATE.md`, and solved bugs live in `docs/LESSONS.md` so the agent stops repeating mistakes.
-- **Zero-token local verification ([Rust CLI](docs/cli.md)):** Offline static analyzer, dependency graph, AI-slop detector, PNG/WAV asset auditors, and local MCP server (**8 tools, 70 resources, 29 prompts**).
 
 <a id="install"></a>
 ## Install
 
-Choose **one** method per project, then open a fresh agent session in your game root:
+Choose **one** method per project, then open a fresh AI coding session in your game root:
 
 | Method | Best for | Setup |
 |---|---|---|
+| **`skills.sh` CLI** | Fastest cross-agent terminal install *(preview `--list`; root checkout copies extra repo files — use standalone ZIP or `gda install` for a compact copy)* | `npx skills add sebakine/2d-gamedev-architect-skill` |
 | **[Claude Official Directory](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory)** | Claude Code, Cowork &amp; Claude apps | One-click official plugin listing (independent review cadence) |
-| **[Standalone ZIP (v1.3.0)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.3.0/gda-skills-standalone.zip)** | Zero dependencies (no Rust, Python, or Node) | Extract all 13 folders (`gda` + 12 `gda-*`) directly into your agent's skills folder below |
-| **[Rust CLI](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.3.0) / `skills.sh`** | Terminal workflow, MCP &amp; repeatable updates | `gda install --host cursor --root .` or preview `npx skills add sebakine/2d-gamedev-architect-skill --list` |
+| **[Standalone ZIP (v1.5.0)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.5.0/gda-skills-standalone.zip)** | Zero dependencies (no Rust, Python, or Node) | Extract all 13 folders (`gda` + 12 `gda-*`) directly into your agent's skills folder below |
+| **[Rust CLI (v1.5.0)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.5.0)** | Local static audits, MCP &amp; repeatable updates | `gda install --host cursor --root .` |
 
-| Agent | Skills folder for Standalone ZIP | Expected router file | First request |
+| AI Coding Agent | Skills folder for Standalone ZIP | Expected router file | First request |
 |---|---|---|---|
 | Claude Code | `.claude/skills/` | `.claude/skills/gda/SKILL.md` | `/gda /pitch` |
 | Codex | `.agents/skills/` | `.agents/skills/gda/SKILL.md` | `$gda /doctor` |
@@ -53,11 +57,11 @@ Choose **one** method per project, then open a fresh agent session in your game 
 | Cursor | `.cursor/skills/` | `.cursor/skills/gda/SKILL.md` | `Use GDA /debug` |
 | Windsurf | `.windsurf/skills/` | `.windsurf/skills/gda/SKILL.md` | `Use GDA /resume` |
 
-Codex and Antigravity share `.agents/skills/`. Slash routes like `/pitch` are routing instructions inside GDA; native shortcuts vary by host. See [full installation](docs/installation.md), [plugin archives](docs/plugins.md), and [first session](docs/getting-started.md).
+Codex and Antigravity share `.agents/skills/` (and `skills.sh` also places Cursor under `.agents/skills/`). Slash routes like `/pitch` are internal routing cues; you can also just write in plain English or Spanish. See [full installation](docs/installation.md), [plugin archives](docs/plugins.md), [token economy](docs/token-economy.md), and [first session](docs/getting-started.md).
 
 ## Try your first review
 
-Paste this into your agent on any existing game:
+Paste this into your AI coding agent on any existing game:
 
 > Use GDA /doctor on this game in read-only mode. Identify the engine and version evidence. Trace what happens when I restart twice. Give me one likely risk, the file to inspect and a way to reproduce it. Mark anything you could not verify.
 
@@ -69,53 +73,57 @@ For example, two points per pickup after a restart often means an event listener
 
 </details>
 
-## What can I ask?
+## What can you ask?
 
-| In your words | Route | What to expect |
+| In plain words | Route | What you get |
 |---|---|---|
-| I have a game idea, where do I start? | [`/pitch`](modules/01-discovery-gdd.md) | 2–3 concrete options, engine/art evidence &amp; approval gate |
-| What can I finish this weekend? | [`/plan`](modules/02-agile-roadmap.md) | A playable milestone with explicit cuts and acceptance checks |
-| Where did we leave off? | [`/resume`](modules/11-resume.md) | Saved `STATE.md` decisions and the next test to run |
-| My character goes through walls | [`/debug`](modules/18-debug.md) | Root-cause reproduction, collision checks &amp; `LESSONS.md` log |
-| My sprites look flat or have white edges | [`/art`](modules/03-art-audio-spec.md) | Everyday-language visual fixes, alpha/halo, filtering &amp; lighting checks |
-| My hits feel weak | [`/juice`](modules/05-game-feel-juice.md) | Hitstop, anticipation, screen-shake, sound &amp; impact feedback |
-| The game stutters on phones | [`/optimize`](modules/17-optimize.md) | Device test, draw-call/allocation audit &amp; frame-time budget |
-| Can we ship this build to Steam / itch.io? | [`/release`](modules/23-release.md) | Blockers, SteamPipe/butler checklists, evidence &amp; rollback plan |
+| I have a game idea, where do I start? | [`/pitch`](modules/01-discovery-gdd.md) | 2–3 concrete options, engine/art direction with tradeoffs and an approval gate |
+| What can I finish this weekend? | [`/plan`](modules/02-agile-roadmap.md) | One playable milestone with explicit cuts and acceptance tests |
+| Where did we leave off? | [`/resume`](modules/11-resume.md) | Saved decisions from `STATE.md` and the next test to run |
+| My character clips through walls | [`/debug`](modules/18-debug.md) | Root-cause repro, collision check, minimal fix and regression test |
+| My sprites look flat or have white fringes | [`/art`](modules/03-art-audio-spec.md) | Visual translator to real fixes: alpha/halos, filtering and lighting |
+| Hits feel weak | [`/juice`](modules/05-game-feel-juice.md) | Hitstop, anticipation, camera, layered audio and impact readability |
+| The game stutters on mobile | [`/optimize`](modules/17-optimize.md) | Device test, draw calls/memory audit and `p95`/`p99` frame budget |
+| Can we ship this build to Steam / itch.io? | [`/release`](modules/23-release.md) | Blockers, SteamPipe/butler checklists, evidence and rollback plan |
 
 Browse all [29 routes](docs/commands.md), [5 engine guides](engines), and [13 genre guides](genres).
 
 <a id="showcase"></a>
-## Reference showcases (2D Godot 4 + 2.5D Bevy Rust)
+## Reference Showcases (2D Godot 4 + 2.5D Bevy Rust)
 
 ### 1. Aether Sanctum · 2D Action-Platformer (Godot 4.7.2)
 
+![Aether Sanctum in Godot 4. A knight jumps between torchlit platforms in a ruined sanctuary.](assets/showcase/aether-sanctum.png)
+
 <p><img src="assets/showcase/entrance.png" width="49%" alt="First chamber and crystal"> <img src="assets/showcase/portal.png" width="49%" alt="Sentinel guarding the portal"></p>
 
-Open [project.godot](showcase/godot-aether-sanctum/project.godot) in Godot 4.7.2 to inspect a complete 2D vertical slice (layered parallax lighting, normal maps, combat feedback, 48 kHz audio bus rig, and clean domain/adapter boundaries). All [five headless suites](showcase/godot-aether-sanctum/tests/run_tests.gd) pass cleanly with zero shutdown leaks, and `gda analyze --strict` / `gda slop --strict` pass with zero findings.
+Open [project.godot](showcase/godot-aether-sanctum/project.godot) in Godot 4.7.2 to inspect a full 2D vertical slice (lit parallax, tangent-space normal maps, combat feedback, 48 kHz audio rig, and clean domain/adapter boundaries). All [five headless suites](showcase/godot-aether-sanctum/tests/run_tests.gd) pass cleanly with zero shutdown leaks, and strict `gda` checks report zero findings.
 
 ### 2. Solaris Breach · 2.5D DOOM-Style Shooter (Bevy 0.17 · Rust)
 
-<p><img src="assets/showcase/solaris-breach.png" width="49%" alt="Solaris Breach 2.5D corridor combat with Obsidian Demon Sentinel and Solar Pulse Cannon"> <img src="assets/showcase/solaris-portal.png" width="49%" alt="Solaris Breach unsealed Extraction Portal Gate"></p>
+<p><img src="assets/showcase/solaris-breach.png" width="49%" alt="Solaris Breach 2.5D corridor combat against Demon Sentinel with Solar Pulse Cannon"> <img src="assets/showcase/solaris-portal.png" width="49%" alt="Solaris Breach unlocked Extraction Portal"></p>
 
-Run `cargo run --locked` inside [showcase/bevy-solaris-breach](showcase/bevy-solaris-breach/README.md) to play a 2.5D first-person shooter built in Rust with HDR Bloom, dynamic corridor lighting, zero-halo 2D billboard sprites, and 48 kHz layered audio. All 5 headless domain &amp; `MinimalPlugins` ECS tests (`cargo test --locked`), `cargo clippy -- -D warnings`, and strict `gda validate` / `analyze` / `slop` / `assets` gates pass with zero findings.
+Run `cargo run --locked` inside [showcase/bevy-solaris-breach](showcase/bevy-solaris-breach/README.md) to play a first-person 2.5D corridor shooter written in Rust with HDR Bloom, dynamic lighting, zero-halo 2D billboard sprites, and 48 kHz audio. It passes 5 deterministic domain &amp; Bevy `MinimalPlugins` tests (`cargo test --locked`), `cargo clippy -- -D warnings`, and every strict `gda` gate (`validate`, `analyze`, `slop`, `assets`, `audio`) with zero findings.
 
-## Local Rust CLI and MCP server
+## Local Rust CLI &amp; MCP Server
 
-The optional [Rust CLI](docs/cli.md) runs offline with zero external runtime dependencies. Its local MCP server exposes **8 tools, 70 resources, and 29 prompts** (`gda_assets`, `gda_next` intent routing, and the `boomer-shooter-25d` resource require a development build until the next release).
+The optional [Rust CLI](docs/cli.md) runs offline with zero external runtime dependencies (`#![forbid(unsafe_code)]`, `0` shell spawns). Its workspace-confined local MCP server exposes **9 tools, 70 resources, and 29 prompts** (`v1.5.0`, covering Windows x64, Linux x64, macOS Intel, and macOS Apple Silicon).
 
 ```sh
-gda doctor .                  # Engine & version evidence + STATE.md check
-gda analyze . --strict        # Dependency cycles, God Objects, broken scenes/signals
-gda slop . --strict           # Legacy Godot 3, mixed Unity input, hot-loop Find/logs, Bevy unwraps
+gda doctor . --full           # Unified engine, state, arch, slop, PNG & WAV check (add --rescue for safe surgery order)
+gda analyze . --strict        # Dependency cycles, God Objects, HTML/scene refs & signals
+gda slop . --strict           # 12 engine anti-patterns (Godot, Unity, Web/Canvas, Bevy)
+gda assets . --heuristics     # PNG integrity, RGBA8 budgets, fake transparency & alpha halos
+gda audio . --strict          # WAV headers, clipping, silence & sample rates
 gda graph . --mermaid         # Export script dependency graph (Mermaid, DOT, or JSON)
 ```
 
-**Development build additions** (source build via `cargo install --path . --locked`): `gda init --engine <godot|unity|web|bevy> [--layered]` scaffolds a minimal game workspace without Python; `gda assets . --json` audits PNG integrity, RGBA8 budgets, and opt-in fake-transparency/alpha-halo/palette heuristics; `gda audio . --strict` audits WAV headers, clipping, silence, and sample rates; `gda slop` now checks 12 deterministic engine rules (including vanilla HTML5 `requestAnimationFrame` loops); and `gda next --intent "my game crashes"` maps English or Spanish phrases to the state-gated route.
+Also included in `v1.5.0` (or via `cargo install --path . --locked`): `gda init --engine <godot|unity|web|bevy> [--layered]` scaffolds a minimal game workspace without Python; `gda mcp` confines paths to the workspace by default (`--workspace` / `--allow-any-root`, plus `gda mcp config --host windsurf`); and `gda next --intent "my game crashes"` maps English or Spanish phrases to the state-gated route.
 
-[Engine evidence](docs/VERSION-SUPPORT.md) · [GitHub Actions](docs/action.md) · [Frame pacing](docs/performance.md) · [CLI &amp; MCP](docs/cli.md) · [Troubleshooting](docs/troubleshooting.md) · [FAQ](docs/faq.md) · [Compatibility](docs/compatibility.md) · [Roadmap](ROADMAP.md)
+[Engine evidence](docs/VERSION-SUPPORT.md) · [Benchmarks](docs/evaluation.md) · [GitHub Actions](docs/action.md) · [Frame pacing](docs/performance.md) · [CLI &amp; MCP](docs/cli.md) · [Troubleshooting](docs/troubleshooting.md) · [FAQ](docs/faq.md) · [Compatibility](docs/compatibility.md) · [Roadmap](ROADMAP.md)
 
-## Contribute &amp; Security
+## Contributing &amp; Security
 
-[Open an issue](https://github.com/sebakine/2d-gamedev-architect-skill/issues/new/choose) with your engine version and reproduction steps, report vulnerabilities privately via [SECURITY.md](SECURITY.md), or [submit a pull request](CONTRIBUTING.md) with a focused fix and a [test](TESTING.md).
+[Open an issue](https://github.com/sebakine/2d-gamedev-architect-skill/issues/new/choose) with engine version and reproduction steps, report vulnerabilities privately via [SECURITY.md](SECURITY.md), or [submit a pull request](CONTRIBUTING.md) with a focused change and a [test](TESTING.md).
 
 [Apache-2.0 (Core)](LICENSE) · [Showcase License](showcase/LICENSE-SHOWCASE.md) · [NOTICE](NOTICE) · [sebakine](https://github.com/sebakine)

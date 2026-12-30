@@ -33,6 +33,14 @@ inputs:
     description: "Treat gda assets profile warnings as failure when assets is enabled"
     required: false
     default: "false"
+  audio:
+    description: "Run gda audio read-only WAV audit"
+    required: false
+    default: "false"
+  audio-strict:
+    description: "Treat gda audio warnings as failure when audio is enabled"
+    required: false
+    default: "false"
   review-files:
     description: "Reviewer JSON paths relative to the workspace. Use a JSON array for spaces or legacy space-separated paths."
     required: false
@@ -48,6 +56,9 @@ outputs:
   assets-findings:
     description: "Asset findings when assets is enabled"
     value: ${{ steps.run.outputs.assets-findings }}
+  audio-findings:
+    description: "Audio findings when audio is enabled"
+    value: ${{ steps.run.outputs.audio-findings }}
   findings:
     description: "Number of architecture findings reported by gda analyze"
     value: ${{ steps.run.outputs.findings }}
@@ -80,6 +91,8 @@ runs:
         GDA_SLOP: ${{ inputs.slop }}
         GDA_ASSETS: ${{ inputs.assets }}
         GDA_ASSETS_STRICT: ${{ inputs.assets-strict }}
+        GDA_AUDIO: ${{ inputs.audio }}
+        GDA_AUDIO_STRICT: ${{ inputs.audio-strict }}
         GDA_REVIEWS: ${{ inputs.review-files }}
         GDA_SARIF: ${{ inputs.sarif-out }}
       run: |

@@ -213,7 +213,7 @@ class DistributionCandidate(unittest.TestCase):
             timeout=20,
         )
         responses = [json.loads(line) for line in mcp_out.splitlines()]
-        self.assertEqual(len(responses[0]["result"]["tools"]), 8)
+        self.assertEqual(len(responses[0]["result"]["tools"]), 9)
         self.assertEqual(len(responses[1]["result"]["resources"]), 70)
         self.assertEqual(len(responses[2]["result"]["prompts"]), len(ROUTES))
 

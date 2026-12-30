@@ -1,6 +1,6 @@
 # /narrative — author validated data
 
-Keep a lore card per fact in `docs/LORE.md` with stable ID, source, reveal condition and conflicting claims. Example grid.failure is a blackout revealed on room entry by a dim beacon. Main quests gate completion. Side quests may enrich the fact but must never unlock mandatory exits. Defer optional content beyond the slice.
+Present narrative design in chat; write `docs/LORE.md` when requested or tracking lore, keeping a card per fact with stable ID, source, reveal condition and conflicting claims. Example grid.failure is a blackout revealed on room entry by a dim beacon. Main quests gate completion. Side quests may enrich the fact but must never unlock mandatory exits. Defer optional content beyond the slice.
 
 Author UTF-8 `data/dialogues.json` at project root. The loader selects locale then falls back to en. A null next closes the conversation.
 

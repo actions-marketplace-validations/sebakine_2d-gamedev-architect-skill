@@ -1,7 +1,8 @@
 [package]
 name = "gda"
-version = "1.3.0"
+version = "1.5.0"
 edition = "2021"
+rust-version = "1.85"
 license = "Apache-2.0"
 publish = false
 description = "Game project diagnostics, architecture checks, MCP server, and frame pacing for GameDev Architect"
@@ -16,3 +17,7 @@ serde_json = "1"
 syn = { version = "3", default-features = false, features = ["full", "parsing", "visit"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }
 png = { version = "0.18.1", default-features = false }
+
+[profile.release]
+lto = "thin"
+strip = "symbols"

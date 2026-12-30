@@ -1,12 +1,12 @@
 # Install GameDev Architect in a game project
 
-[English overview](../README.md) · [Inicio en español](../README.es.md) · [Release files and checksums](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.3.0)
+[English overview](../README.md) · [Inicio en español](../README.es.md) · [Release files and checksums](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.5.0)
 
 Choose **one** method. Open the game root in your agent, then start a fresh session. The ZIP and installer use different skill names. A route such as `/doctor` is an instruction passed to the skill. It may not appear as a standalone editor command.
 
 ## Standalone ZIP
 
-Download [gda-skills-standalone.zip](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.3.0/gda-skills-standalone.zip). Compare its SHA-256 with the matching line in [SHA256SUMS.txt](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.3.0/SHA256SUMS.txt). Use `Get-FileHash gda-skills-standalone.zip` in PowerShell or `shasum -a 256 gda-skills-standalone.zip` on macOS.
+Download [gda-skills-standalone.zip](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.5.0/gda-skills-standalone.zip). Compare its SHA-256 with the matching line in [SHA256SUMS.txt](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.5.0/SHA256SUMS.txt). Use `Get-FileHash gda-skills-standalone.zip` in PowerShell or `shasum -a 256 gda-skills-standalone.zip` on macOS.
 
 Unpack into a temporary folder. Copy the `gda` folder and all 12 `gda-*` folders side by side into the destination below. Avoid an extra ZIP wrapper directory. Keep existing unrelated skills. Each specialist needs its sibling `../gda/SKILL.md`.
 
@@ -22,7 +22,7 @@ Codex and Antigravity share a folder. If your host already discovers a shared in
 
 ## Portable CLI installer
 
-Choose the x86-64 executable for Windows, Linux or Intel macOS from the release. Extract it and put its directory on PATH. For a source build run `cargo install --path . --locked` from the repository. From your **game root** run the matching install command, replacing `cursor` with `claude`, `codex`, `antigravity` or `windsurf` as appropriate.
+Choose the executable for Windows (`x86_64`), Linux (`x86_64`), macOS Intel (`x86_64`), or Apple Silicon (`aarch64`). Extract it and put its directory on PATH. For a source build run `cargo install --path . --locked` from the repository. From your **game root** run the matching install command, replacing `cursor` with `claude`, `codex`, `antigravity` or `windsurf` as appropriate.
 
 ```sh
 gda install --host cursor --root .
@@ -43,14 +43,6 @@ npx skills@1.13.1 add "../unpacked/gda" --agent codex --copy -y
 ```
 
 Agent IDs include `claude-code`, `codex`, `antigravity` and `cursor`. Version 1.13.1 uses `.agents/skills/` for Cursor in this mode. The GDA CLI uses `.cursor/skills/`. Check for an existing copy first. The automated tests exercise local folder discovery, file contents, repeat installation and removal. They do not certify editor activation or remote catalog rankings.
-
-## Python from source
-
-Python 3.10+ can install the same long-name skill with no third-party modules. From the checkout, replace the example destination with your existing game folder.
-
-```sh
-python scripts/install.py --host antigravity --root ../my-game
-```
 
 ## Update or remove
 

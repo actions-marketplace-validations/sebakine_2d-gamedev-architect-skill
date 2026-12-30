@@ -1,6 +1,6 @@
 # /release — review a specific build
 
-Role: producer. Use agents/producer.md and templates/RELEASE_TEMPLATE.md. Match QA, security, rights, save recovery, accessibility, performance and signing evidence to the exact export hash or file manifest. Hold if evidence is missing, a blocker remains or the payload changed. Record a rollback owner, previous known-good build and save compatibility before distribution.
+Role perspective: `producer` (open `agents/producer.md` or `templates/RELEASE_TEMPLATE.md` only for specific gaps). Match QA, security, rights, save recovery, accessibility, performance and signing evidence to the exact export hash or file manifest. Hold if evidence is missing, a blocker remains or the payload changed. Record a rollback owner, previous known-good build and save compatibility before distribution.
 
 Use the installed skill's docs/VERSION-SUPPORT.md to recheck current platform rules. Draft notes and a decision first. Never infer permission from an earlier build, login or successful test. Obtain explicit authorization for the exact payload, account, destination, audience and action before upload, branch promotion, survey submission, publication or rollback. Keep credentials out of chat and logs.
 

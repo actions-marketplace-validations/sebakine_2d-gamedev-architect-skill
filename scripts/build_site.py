@@ -9,22 +9,30 @@ out = base / 'dist/public'
 out.mkdir(parents=True, exist_ok=True)
 for name in ('style.css', 'site.js'):
     shutil.copy2(base / 'site' / name, out / name)
-for item in ('routes.json', 'assets/branding/gda.svg', 'assets/showcase/aether-sanctum.png',
-             'assets/showcase/entrance.png', 'assets/showcase/portal.png',
-             'assets/showcase/solaris-breach.png', 'assets/showcase/solaris-portal.png'):
+for item in (
+    'routes.json',
+    'assets/branding/gda.svg',
+    'assets/branding/hero-studio.jpg',
+    'assets/showcase/aether-sanctum.png',
+    'assets/showcase/entrance.png',
+    'assets/showcase/portal.png',
+    'assets/showcase/solaris-breach.png',
+    'assets/showcase/solaris-portal.png',
+):
     (out / item).parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(base / item, out / item)
 url = 'https://sebakine.github.io/2d-gamedev-architect-skill/'
 repo = 'https://github.com/sebakine/2d-gamedev-architect-skill'
-routes = json.loads((base / 'routes.json').read_text())
+version = re.search(r'^version = "([^"]+)"', (base / 'Cargo.toml').read_text(encoding='utf8'), re.M)[1]
+routes = json.loads((base / 'routes.json').read_text(encoding='utf8'))
 template = (base / 'site/index.html').read_text(encoding='utf8')
 labels = {
     'en': 'Explore an idea|Plan a milestone|Art and sound|Architecture|Game feel|Narrative|Interface|Regression tests|Security|Set up a game|Resume work|Project diagnosis|Code review|Prototype|Level design|Balance|Performance|Debugging|Playtest|Refactor code|Save system|Export a build|Release checklist|Independent reviews|Compare design and code|Resolve findings|Build audit|Document an existing game|Small changes',
     'es': 'Explorar una idea|Planificar un hito|Arte y sonido|Arquitectura|Sensación de juego|Narrativa|Interfaz|Pruebas de regresión|Seguridad|Configurar un juego|Reanudar|Diagnóstico|Revisión de código|Prototipo|Diseño de niveles|Equilibrio|Rendimiento|Depuración|Prueba con jugadores|Refactorización|Guardado|Exportación|Lanzamiento|Revisiones independientes|Comparar diseño y código|Resolver hallazgos|Auditoría|Documentar un juego|Cambios pequeños',
 }
 order = '/pitch /plan /art /arch /juice /narrative /ui /qa /security /start /resume /doctor /review /prototype /level /balance /optimize /debug /playtest /refactor /save /export /release /review-loop /drift /resolve /audit /bootstrap /lite'.split()
-download = repo + '/releases/download/v1.3.0/gda-skills-standalone.zip'
-image = url + 'assets/showcase/aether-sanctum.png'
+download = f'{repo}/releases/download/v{version}/gda-skills-standalone.zip'
+image = url + 'assets/branding/hero-studio.jpg'
 
 
 def build_page(lang: str, filename: str) -> None:
@@ -35,16 +43,31 @@ def build_page(lang: str, filename: str) -> None:
     if es:
         page = page.replace('lang="en"', 'lang="es"').replace('#readme', '/blob/main/README.es.md')
         page = page.replace('href="es.html">Español', 'href="./">English')
-    title = ('GameDev Architect (GDA) | Skill de IA para videojuegos 2D y 2.5D' if es else
-             'GameDev Architect (GDA) | AI agent skill for 2D game development')
-    description = ('Diseña, estructura y prueba juegos 2D/2.5D' if es else 'Design, architect and test 2D/2.5D games') + (
-        ' en Godot 4, Unity, Phaser, KAPLAY y Bevy (Rust) con 12 especialistas para Claude Code, Codex, Antigravity y Cursor.'
-        if es else ' in Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust) with 12 studio specialists for Claude Code, Codex, Antigravity and Cursor.')
+    title = (
+        'GameDev Architect (GDA) | Skill de Inteligencia Artificial para Videojuegos 2D y 2.5D'
+        if es else
+        'GameDev Architect (GDA) | AI Coding Agent Skill for 2D & 2.5D Game Development'
+    )
+    description = (
+        'Skill open source de inteligencia artificial para crear, depurar y probar videojuegos 2D y 2.5D en Godot 4, Unity, Phaser, KAPLAY y Bevy (Rust) con 12 especialistas, CLI Rust y MCP — en mejora continua.'
+        if es else
+        'Open-source AI coding agent skill to design, build, debug and verify 2D & 2.5D games in Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust) with 12 studio roles, offline Rust CLI & MCP — continuously benchmarked and improved.'
+    )
     canonical = url + (filename if es else '')
-    schema = {'@context': 'https://schema.org', '@type': 'SoftwareSourceCode',
-              'name': 'GDA · GameDev Architect', 'url': canonical, 'codeRepository': repo,
-              'description': description, 'image': image, 'downloadUrl': download, 'inLanguage': lang, 'programmingLanguage': ['Python', 'Rust'],
-              'license': repo + '/blob/main/LICENSE', 'author': {'@type': 'Person', 'name': 'sebakine'}}
+    schema = {
+        '@context': 'https://schema.org',
+        '@type': 'SoftwareSourceCode',
+        'name': 'GDA · GameDev Architect',
+        'url': canonical,
+        'codeRepository': repo,
+        'description': description,
+        'image': image,
+        'downloadUrl': download,
+        'inLanguage': lang,
+        'programmingLanguage': ['Rust', 'Python'],
+        'license': repo + '/blob/main/LICENSE',
+        'author': {'@type': 'Person', 'name': 'sebakine'},
+    }
     head = f"""<title>{title}</title>
 <meta name="description" content="{description}">
 <link rel="canonical" href="{canonical}">
@@ -54,9 +77,9 @@ def build_page(lang: str, filename: str) -> None:
 <meta property="og:type" content="website">
 <meta property="og:locale" content="{'es_ES' if es else 'en_US'}">
 <meta property="og:image" content="{image}">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="720">
-<meta property="og:image:alt" content="Aether Sanctum · Godot 4.7.2">
+<meta property="og:image:width" content="1408">
+<meta property="og:image:height" content="768">
+<meta property="og:image:alt" content="GameDev Architect (GDA) — Pixel-art twilight rooftop studio with AI companion">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{image}">
 <meta property="og:title" content="{title}">
@@ -78,14 +101,14 @@ build_page('en', 'index.html')
 build_page('es', 'es.html')
 (out / 'sitemap.xml').write_text(f"""<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>{url}</loc></url><url><loc>{url}es.html</loc></url></urlset>""", encoding='utf8')
-(out / 'llms.txt').write_text(f"""# GDA — GameDev Architect
+(out / 'llms.txt').write_text(f"""# GDA — GameDev Architect (AI Coding Agent Skill for Game Development)
 
-> Apache-2.0-licensed AI agent skill for 2D and 2.5D game development with Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust). Use with Claude Code, Codex, Antigravity or Cursor.
-> Skill de IA para diseñar, depurar y probar videojuegos 2D y 2.5D.
+> Apache-2.0-licensed AI coding agent skill for 2D and 2.5D game development with Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust). Built for Claude Code, Codex, Antigravity, Cursor and Windsurf.
+> Skill open source de inteligencia artificial para diseñar, programar, depurar y probar videojuegos 2D y 2.5D — en desarrollo activo y mejora continua con benchmarks reales A/B.
 
-Choose /pitch for a new game, /doctor for an existing project and /resume for saved decisions. The optional Rust CLI and local MCP server support 8 tools (7 in v1.3.0), 70 resources (69 in v1.3.0) and 29 prompts. The published 1.3.0 CLI predates gda init, gda assets, gda audio, gda_assets MCP and gda next --intent.
+Choose /pitch for a new game, /doctor for an existing project and /resume for saved decisions. The optional offline Rust CLI (`#![forbid(unsafe_code)]`, 0 shell spawns) and workspace-confined local MCP server expose 9 tools, 70 resources and 29 prompts in v{version}, including unified `gda doctor --full` / `--rescue`, deterministic dependency/cycle analysis, 12 GameDev AI-slop rules, PNG texture/alpha-halo audits, WAV audio clipping/budget checks and p50/p95/p99 frame pacing.
 
-- [Standalone skill ZIP 1.3.0]({download})
+- [Standalone skill ZIP {version}]({download})
 - [Skill instructions]({repo}/blob/main/SKILL.md)
 - [Engine versions and verification limits]({repo}/blob/main/docs/VERSION-SUPPORT.md)
 - [Aether Sanctum reference game (Godot 4 · 2D)]({repo}/tree/main/showcase/godot-aether-sanctum)
@@ -96,7 +119,7 @@ Choose /pitch for a new game, /doctor for an existing project and /resume for sa
 - [Guía en español]({url}es.html)
 - [Install]({repo}/blob/main/docs/installation.md)
 - [Commands]({repo}/blob/main/docs/commands.md)
-- [Benchmarks and evaluation]({repo}/blob/main/docs/evaluation.md)
+- [Benchmarks and continuous improvement]({repo}/blob/main/docs/evaluation.md)
 - [Quality baseline and limits]({repo}/blob/main/docs/quality.md)
 - [Limits]({repo}/blob/main/docs/compatibility.md)
 - [Source]({repo})

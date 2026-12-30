@@ -1,6 +1,6 @@
 # /art — visual direction, anti-coder-art pipeline & audio craft
 
-Roles: `technical-artist` + `shader-vfx-artist` + `sound-designer`. Write `docs/ART_AUDIO.md` locking the chosen visual track, asset pipeline, lighting/shader bar, texture/audio budgets and import presets before producing final assets.
+Roles: `technical-artist` + `shader-vfx-artist` + `sound-designer`. Present direction in chat; write `docs/ART_AUDIO.md` when requested or locking the chosen visual track, asset pipeline, lighting/shader bar, texture/audio budgets and import presets before producing final assets.
 
 ## Anti-Coder-Art Standard
 Placeholder rectangles (`ColorRect`), script-drawn ASCII pixel grids and single-oscillator sine beeps are allowed **only inside `/prototype` graybox**. Never present graybox geometry or flat unlit shapes as a finished vertical slice when the host has image generation, sprite-processing tools, shaders or licensed asset packs available.
@@ -20,6 +20,9 @@ Placeholder rectangles (`ColorRect`), script-drawn ASCII pixel grids and single-
 - Logical viewport `1280×720` (`canvas_items` / `expand` or responsive safe-area layout) with multi-layer depth (`Parallax2D` unshaded painted far backdrop + dynamically lit midground & foreground).
 - **Asset Pipeline**: Source cohesive high-craft sprite plates (image generation, painted sheets or licensed studio packs), cut transparent alpha cleanly with chroma-spill suppression, normalize multi-pose sheets onto a shared scale & foot baseline, and generate **tangent-space Normal Maps** (`CanvasTexture` in Godot / Secondary Normal Texture in Unity / normal pass in shaders).
 - **Lighting, Shadows & Post-Processing**: Establish moody ambient tint (`CanvasModulate` / ambient color) so warm dynamic lights (`PointLight2D` with PCF shadows + `LightOccluder2D`) contrast against cool key accents (crystals, portals, energy blades). If the renderer and art direction support it, test subtle HDR Bloom/ACES tonemapping, atmospheric particles and purposeful GLSL/HLSL shaders (hit-flash + rim glow preserving pre-multiplied `COLOR.a`; additive `unshaded` volumetric god-rays and weapon slash arcs).
+
+### Track C — Stylized Vector / Clean Canvas 2D (fast web & bright/cozy slices)
+- Use layered silhouettes, disciplined 3-value separation (low-contrast background, mid-value terrain, high-contrast foreground/hazards), soft drop/contact shadows under actors, crisp typography, and subtle motion cues (dust, trail, squash-and-stretch) rather than raw untextured boxes.
 
 ## Layered Audio Standard (`sound-designer`)
 - Keep 48 kHz WAV masters (compressed Ogg/Opus/ADPCM for final web/mobile exports); synthesize or layer **rich multi-component audio** (filtered noise + sub-bass impact + harmonic ring/chime), never raw unadorned sine beeps.
@@ -53,4 +56,4 @@ After importing assets and wiring lighting/shaders, **capture real rendered scre
 - Visible collision geometry matches platforms, walls and jump clearances.
 - Record creator/license attribution, estimated base RGBA8 bytes (not measured VRAM) (`gda analyze`) and any discovered fixes in `docs/LESSONS.md`.
 
-For PNG evidence, check whether `gda --help` lists assets. If available run `gda assets ROOT --json`. Compare decoded and discovered counts, skipped links, partial alpha and profile findings. An all-opaque alpha channel alone does not prove a defect. Otherwise record pixel checks as manual or pending.
+For PNG and WAV evidence, run `gda assets ROOT --heuristics --json` and `gda audio ROOT --strict` when the CLI is available. Compare decoded and discovered counts, skipped links, alpha halos, fake transparency, clipping, silence and sample rates. An all-opaque alpha channel alone does not prove a defect. Otherwise record pixel and audio checks as manual or pending.

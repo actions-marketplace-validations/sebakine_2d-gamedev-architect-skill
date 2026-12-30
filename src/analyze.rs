@@ -152,12 +152,13 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             let path = entry.path();
-            let kind = entry.file_type()?;
+            let meta = fs::symlink_metadata(&path)?;
             let name = entry.file_name();
             let name = name.to_string_lossy();
-            if kind.is_symlink() || name.starts_with('.') {
+            if crate::walk::is_redirected(&path, &meta) || name.starts_with('.') {
                 continue;
             }
+            let kind = meta.file_type();
             if kind.is_dir() {
                 if !excluded_dir(&name) && !cfg.ignore_dirs.contains(name.as_ref()) {
                     let rel_dir = path
@@ -212,13 +213,12 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                 meta_files.push(rel.clone());
                 continue;
             }
-            if rel.starts_with("docs/")
-                && rel.ends_with(".md")
-                && entry.metadata()?.len() <= 4_000_000
-            {
-                for (i, line) in fs::read_to_string(&path)?.lines().enumerate() {
-                    if let Some(reference) = line.trim().strip_prefix("GDA-Requires: ") {
-                        promises.push((rel.clone(), i + 1, reference.trim().to_owned()));
+            if rel.starts_with("docs/") && rel.ends_with(".md") && meta.len() <= 4_000_000 {
+                if let Ok(doc_text) = crate::walk::read_bounded_lossy(&path, 4_000_000, &rel) {
+                    for (i, line) in doc_text.lines().enumerate() {
+                        if let Some(reference) = line.trim().strip_prefix("GDA-Requires: ") {
+                            promises.push((rel.clone(), i + 1, reference.trim().to_owned()));
+                        }
                     }
                 }
             }
@@ -297,14 +297,17 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
             if !manifest && !matches!(ext, "tscn" | "unity" | "prefab") {
                 continue;
             }
-            let text = fs::read_to_string(&path)?;
+            let text = crate::walk::read_bounded_lossy(&path, 4_000_000, &rel)?;
             if manifest {
-                let pkg: Value = serde_json::from_str(text.trim_start_matches('\u{feff}'))
-                    .map_err(io::Error::other)?;
-                for key in ["dependencies", "devDependencies"] {
-                    if let Some(map) = pkg[key].as_object() {
-                        dependencies.extend(map.keys().cloned());
+                if let Ok(pkg) = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}'))
+                {
+                    for key in ["dependencies", "devDependencies"] {
+                        if let Some(map) = pkg[key].as_object() {
+                            dependencies.extend(map.keys().cloned());
+                        }
                     }
+                } else {
+                    findings.push(format!("{rel}: invalid JSON manifest"));
                 }
             }
 
@@ -444,7 +447,11 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
         for (rel, facts) in &files {
             serialized.insert(rel.clone(), facts.to_value());
         }
-        let temp = root.join(format!(".gda-stage-{}.tmp", std::process::id()));
+        let nonce = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let temp = root.join(format!(".gda-stage-{}-{nonce}.tmp", std::process::id()));
         let file = fs::OpenOptions::new()
             .create_new(true)
             .write(true)
@@ -454,6 +461,7 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
             serde_json::to_writer(&mut out, &json!({"schema":INDEX_SCHEMA,"files":serialized}))
                 .map_err(io::Error::other)?;
             out.flush()?;
+            out.get_ref().sync_all()?;
             drop(out);
             architecture::rename_with_retry(&temp, &cache)
         })();
@@ -555,7 +563,7 @@ fn coverage(files: &BTreeMap<String, ScriptFacts>, oversized: usize) -> Value {
     json!({"status":status,"by_extension":by_extension,"oversized":oversized,"unparsed":unparsed})
 }
 
-fn collect_scripts(
+pub(crate) fn collect_scripts(
     root: &Path,
     oversized: &mut usize,
 ) -> io::Result<BTreeMap<String, ScriptFacts>> {
@@ -570,12 +578,13 @@ fn collect_scripts(
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             let path = entry.path();
-            let kind = entry.file_type()?;
+            let meta = fs::symlink_metadata(&path)?;
             let name = entry.file_name();
             let name = name.to_string_lossy();
-            if kind.is_symlink() || name.starts_with('.') {
+            if crate::walk::is_redirected(&path, &meta) || name.starts_with('.') {
                 continue;
             }
+            let kind = meta.file_type();
             if kind.is_dir() {
                 if !excluded_dir(&name) && !cfg.ignore_dirs.contains(name.as_ref()) {
                     pending.push((path, depth + 1));
@@ -762,7 +771,15 @@ pub fn run_watch(args: &[OsString]) -> Result<bool, String> {
     let root = root.unwrap_or(Path::new("."));
     let mut last_snapshot: Option<String> = None;
     loop {
-        let data = analyze_project(root, true).map_err(|e| e.to_string())?;
+        let data = match analyze_project(root, true) {
+            Ok(data) => data,
+            Err(err) if !once => {
+                eprintln!("[gda watch] transient scan error (retrying): {err}");
+                std::thread::sleep(std::time::Duration::from_millis(interval_ms));
+                continue;
+            }
+            Err(err) => return Err(err.to_string()),
+        };
         let findings = data["findings"].as_array().unwrap();
         let snapshot = json!({
             "scripts": data["scripts"],

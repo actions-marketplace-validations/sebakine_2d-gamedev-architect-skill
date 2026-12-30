@@ -1,4 +1,5 @@
 """Assemble and verify a private/local distribution candidate under dist/candidate."""
+import argparse
 import hashlib
 import json
 import platform
@@ -9,7 +10,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CANDIDATE = ROOT / "dist/candidate"
-TARGETS = ("x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc", "x86_64-apple-darwin")
+TARGETS = (
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+)
 
 
 
@@ -22,7 +28,7 @@ def sha256_file(path: Path) -> str:
 
 
 def rustc_host() -> str:
-    output = subprocess.check_output(["rustc", "-vV"], cwd=ROOT, text=True)
+    output = subprocess.check_output(["rustc", "-vV"], cwd=ROOT, text=True, timeout=15)
     for line in output.splitlines():
         if line.startswith("host:"):
             return line.split()[1]
@@ -62,8 +68,8 @@ def verify_checksums(candidate_dir: Path) -> list[dict]:
     return rows
 
 
-def assemble() -> dict:
-    host = rustc_host()
+def assemble(target_triple: str | None = None) -> dict:
+    host = target_triple or rustc_host()
     version = current_version()
     cli_archive = ROOT / f"dist/gda-{host}.zip"
     if not cli_archive.is_file():
@@ -122,7 +128,8 @@ def assemble() -> dict:
         if "{{" in rendered or "REPLACE_WITH" in rendered:
             raise ValueError("Unresolved placeholder in local Scoop candidate")
         parsed = json.loads(rendered)
-        assert parsed["architecture"]["64bit"]["hash"] == win_entry["sha256"]
+        if parsed["architecture"]["64bit"]["hash"] != win_entry["sha256"]:
+            raise ValueError("Scoop manifest hash mismatch")
         out_scoop = CANDIDATE / "scoop-gda.local.json"
         out_scoop.write_text(json.dumps(parsed, indent=2) + "\n", encoding="utf8")
         local_manifests.append(out_scoop.name)
@@ -169,4 +176,6 @@ def assemble() -> dict:
 
 
 if __name__ == "__main__":
-    assemble()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", help="Override target triple (e.g. aarch64-apple-darwin for cross builds)")
+    assemble(parser.parse_args().target)

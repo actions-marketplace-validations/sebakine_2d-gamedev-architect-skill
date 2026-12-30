@@ -1,10 +1,10 @@
 # /export — produce a reproducible local build
 
-Role: producer. Use agents/producer.md. Confirm game root, target OS/architecture, engine, SDK, signing owner and intended store. Preserve project versions and locks. Resolve conflicting evidence before building. Use the installed skill's docs/VERSION-SUPPORT.md for source checks.
+Role perspective: `producer` (open `agents/producer.md` only for a specific gap). Confirm game root, target OS/architecture, engine, SDK, signing owner and intended store. Preserve project versions and locks. Resolve conflicting evidence before building. Use the installed skill's docs/VERSION-SUPPORT.md for source checks.
 
 1. Export into a fresh versioned staging directory outside source and previous builds. Keep signing material, private configuration, logs, debug hooks and unrelated platform binaries out of the payload. Verify executable permissions, file case, redistributable dependencies and license notices.
 2. Install in a clean location. Launch without editor caches, change settings, play, save, restart and reload. Check controller focus and audio. Test upgrading a disposable copy of a previous save. Record any untested device or failed check.
-3. After signing and packaging, hash the immutable archive. For loose files record a sorted manifest of relative paths, sizes and SHA-256 digests. Record the revision, tool versions, target, artifact paths, checksums, commands without credentials and results in the game's docs/EXPORT.md. A changed payload requires fresh evidence.
+3. After signing and packaging, hash the immutable archive. For loose files record a sorted manifest of relative paths, sizes and SHA-256 digests. Report the revision, tool versions, target, artifact paths, checksums, commands without credentials and results in chat (record in `docs/EXPORT.md` when requested or archiving a release build). A changed payload requires fresh evidence.
 
 ## SteamPipe preparation
 

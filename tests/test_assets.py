@@ -271,8 +271,9 @@ class Assets(unittest.TestCase):
         )
         resps = [json.loads(line) for line in raw.splitlines()]
         tool_names = [t["name"] for t in resps[0]["result"]["tools"]]
-        self.assertEqual(len(tool_names), 8)
+        self.assertEqual(len(tool_names), 9)
         self.assertIn("gda_assets", tool_names)
+        self.assertIn("gda_audio", tool_names)
         self.assertFalse(resps[1]["result"]["isError"])
         payload = json.loads(resps[1]["result"]["content"][0]["text"])
         self.assertTrue(payload["ok"])

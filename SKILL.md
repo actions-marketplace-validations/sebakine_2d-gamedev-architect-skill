@@ -22,6 +22,6 @@ For a new game co-create 2–3 options, recommend engine and art/audio direction
 
 For playable milestones inspect actual play, rendered frames, sound, resets and performance. Report pass/fail/untested by area with evidence. Never infer fun from automated tests. Block release on crashes, lost progress or unreachable goals. Label solo checks `self-review`. Never claim unobserved results.
 
-Use `engines/<engine>/GUIDE.md` for engine specifics. For web select phaser or kaplay by Framework, package.json or one question. Consult `docs/VERSION-SUPPORT.md` on uncertainty.
+Use `engines/<engine>/GUIDE.md` and `genres/<genre>/GUIDE.md` for engine or genre specifics. For web select phaser, kaplay or vanilla HTML5 Canvas by Framework, package.json or one question. Consult `docs/VERSION-SUPPORT.md` on uncertainty.
 
 Available routes: /pitch /plan /art /arch /juice /narrative /ui /qa /security /start /resume /doctor /review /prototype /level /balance /optimize /debug /playtest /refactor /save /export /release /review-loop /drift /resolve /audit /bootstrap /lite

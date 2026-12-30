@@ -339,6 +339,35 @@ pub fn lex_strip(text: &str, hash_comments: bool) -> (String, String) {
             }
             continue;
         }
+        // C# verbatim strings: @"..." with "" escapes
+        if !hash_comments && b == b'@' && i + 1 < len && bytes[i + 1] == b'"' {
+            no_comments.push_str("@\"");
+            code_only.push(' ');
+            i += 2;
+            while i < len {
+                let c = bytes[i];
+                if c == b'"' {
+                    no_comments.push('"');
+                    i += 1;
+                    if i < len && bytes[i] == b'"' {
+                        no_comments.push('"');
+                        i += 1;
+                        continue;
+                    }
+                    break;
+                }
+                if c == b'\n' {
+                    no_comments.push('\n');
+                    code_only.push('\n');
+                    i += 1;
+                    continue;
+                }
+                let ch = text[i..].chars().next().unwrap();
+                no_comments.push(ch);
+                i += ch.len_utf8();
+            }
+            continue;
+        }
         if matches!(b, b'"' | b'\'' | b'`') {
             let quote = b;
             if hash_comments && bytes[i..].starts_with(&[quote; 3]) {
@@ -432,7 +461,11 @@ fn extract_dependencies(
                 let rest = rest.strip_prefix("static ").unwrap_or(rest).trim();
                 if !rest.contains('=') {
                     let ns = rest.trim_end_matches(';').trim();
-                    if !ns.is_empty() && !ns.starts_with("System") && !ns.starts_with("UnityEngine")
+                    if !ns.is_empty()
+                        && ns != "System"
+                        && !ns.starts_with("System.")
+                        && ns != "UnityEngine"
+                        && !ns.starts_with("UnityEngine.")
                     {
                         links.insert(format!("cs:{ns}"));
                     }
@@ -458,23 +491,49 @@ fn extract_dependencies(
     }
 
     // Multiline `import ... from '...'` and `export ... from '...'`
-    let mut rest = no_comments;
-    while let Some((before, tail)) = rest.split_once("from") {
-        let prev_ok = before.as_bytes().last().is_none_or(|b| !is_ident_byte(*b));
-        let next_ok = tail
-            .as_bytes()
-            .first()
-            .is_some_and(|b| b.is_ascii_whitespace() || matches!(*b, b'\'' | b'"'));
-        if prev_ok && next_ok {
-            if let Some(raw) = extract_quoted_after(tail) {
-                if let Some(target) = resolve(file, raw) {
-                    links.insert(target);
-                } else if !raw.is_empty() {
-                    links.insert(format!("alias:{raw}"));
+    // Only inspect statements that start with import/export to avoid matching "from '...'" inside string literals.
+    let mut stmt_buf = String::new();
+    let mut in_import_export = false;
+    for line in no_comments.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("import ")
+            || trimmed.starts_with("import{")
+            || trimmed.starts_with("import*")
+            || trimmed.starts_with("export ")
+            || trimmed.starts_with("export{")
+            || trimmed.starts_with("export*")
+        {
+            in_import_export = true;
+            stmt_buf.clear();
+        }
+        if in_import_export {
+            stmt_buf.push_str(trimmed);
+            stmt_buf.push(' ');
+            let mut rest = stmt_buf.as_str();
+            let mut matched = false;
+            while let Some((before, tail)) = rest.split_once("from") {
+                let prev_ok = before.as_bytes().last().is_none_or(|b| !is_ident_byte(*b));
+                let next_ok = tail
+                    .as_bytes()
+                    .first()
+                    .is_some_and(|b| b.is_ascii_whitespace() || matches!(*b, b'\'' | b'"'));
+                if prev_ok && next_ok {
+                    if let Some(raw) = extract_quoted_after(tail) {
+                        if let Some(target) = resolve(file, raw) {
+                            links.insert(target);
+                        } else if !raw.is_empty() {
+                            links.insert(format!("alias:{raw}"));
+                        }
+                        matched = true;
+                    }
                 }
+                rest = tail;
+            }
+            if matched || trimmed.ends_with(';') {
+                in_import_export = false;
+                stmt_buf.clear();
             }
         }
-        rest = tail;
     }
 
     // Side-effect imports: `import './b';`
@@ -527,9 +586,12 @@ pub fn facts(file: &str, text: &str, len: u64, mtime: Option<u128>) -> ScriptFac
         {
             continue;
         }
-        if line
-            .split_whitespace()
-            .any(|w| matches!(w, "class" | "struct" | "interface"))
+        if !line.starts_with("where ")
+            && line
+                .split_whitespace()
+                .any(|w| matches!(w, "class" | "struct" | "interface"))
+            && !line.contains(" : class")
+            && !line.contains(" : struct")
         {
             groups.push(BTreeMap::new());
         }

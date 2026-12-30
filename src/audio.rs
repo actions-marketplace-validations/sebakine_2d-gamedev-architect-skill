@@ -1,7 +1,7 @@
 //! Zero-dependency read-only WAV audio auditor (`gda audio`).
 //! Validates RIFF/WAVE headers, budgets, digital clipping, silence, and sample rates offline.
 
-use crate::{analyze, architecture::AnalyzeConfig};
+use crate::{analyze, architecture::AnalyzeConfig, walk};
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
@@ -84,8 +84,27 @@ fn inspect_wav(path: &Path) -> Result<WavMetrics, WavError> {
             let channels = read_u16_le(&payload[2..4]);
             let sample_rate = read_u32_le(&payload[4..8]);
             let bits_per_sample = read_u16_le(&payload[14..16]);
-            // Handle WAVE_FORMAT_EXTENSIBLE (0xFFFE) subformat check when 40+ bytes.
-            let resolved_format = if audio_format == 0xFFFE && chunk_size >= 40 {
+            // Handle WAVE_FORMAT_EXTENSIBLE (0xFFFE) with full 16-byte KSDATAFORMAT_SUBTYPE check.
+            let resolved_format = if audio_format == 0xFFFE {
+                const KSDATA_TAIL: [u8; 12] = [
+                    0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71,
+                ];
+                if chunk_size < 40 {
+                    return Err(WavError::Invalid(
+                        "Malformed WAV extensible fmt chunk".into(),
+                    ));
+                }
+                let valid_bits = read_u16_le(&payload[18..20]);
+                if valid_bits == 0 || valid_bits > bits_per_sample {
+                    return Err(WavError::Invalid(
+                        "Invalid WAV extensible valid bits".into(),
+                    ));
+                }
+                if payload[26..28] != [0x00, 0x00] || payload[28..40] != KSDATA_TAIL {
+                    return Err(WavError::Invalid(
+                        "Unsupported WAV extensible SubFormat GUID".into(),
+                    ));
+                }
                 read_u16_le(&payload[24..26])
             } else {
                 audio_format
@@ -192,7 +211,12 @@ fn inspect_wav(path: &Path) -> Result<WavMetrics, WavError> {
             if amp > peak {
                 peak = amp;
             }
-            if amp >= 0.999 {
+            let at_clip_rail = if (format_tag, bits_per_sample) == (1, 8) {
+                sample_bytes[0] == 0 || sample_bytes[0] == 255
+            } else {
+                amp >= 0.999
+            };
+            if at_clip_rail {
                 run_len[ch] += 1;
                 if run_len[ch] == CLIP_RUN_THRESHOLD {
                     clipped_runs += 1;
@@ -228,26 +252,13 @@ fn collect_wavs(
         }
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
-            let kind = entry.file_type()?;
-            #[cfg(windows)]
-            {
-                use std::os::windows::fs::MetadataExt;
-                if entry.metadata()?.file_attributes() & 0x400 != 0 {
-                    let candidate = entry.path();
-                    let redirected = kind.is_symlink()
-                        || candidate
-                            .canonicalize()
-                            .map_or(true, |resolved| resolved != candidate);
-                    if redirected {
-                        *skipped_links += 1;
-                        continue;
-                    }
-                }
-            }
-            if kind.is_symlink() {
+            let path = entry.path();
+            let meta = fs::symlink_metadata(&path)?;
+            if walk::is_redirected(&path, &meta) {
                 *skipped_links += 1;
                 continue;
             }
+            let kind = meta.file_type();
             let name = entry.file_name();
             let name = name.to_string_lossy();
             if name.starts_with('.') {
@@ -262,7 +273,6 @@ fn collect_wavs(
             if visited > analyze::MAX_FILES {
                 return Err(io::Error::other("Audio scan entry limit exceeded"));
             }
-            let path = entry.path();
             if kind.is_dir() {
                 stack.push((path, depth + 1));
             } else if kind.is_file()

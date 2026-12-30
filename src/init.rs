@@ -37,8 +37,13 @@ fn check_conflicting_markers(root: &Path, engine: &str) -> Result<(), String> {
     }
     let markers = crate::project::detect(root)?;
     if markers.len() > 1 || markers.iter().any(|(kind, _)| *kind != engine) {
+        let summary = markers
+            .iter()
+            .map(|(kind, src)| format!("{kind} ({src})"))
+            .collect::<Vec<_>>()
+            .join(", ");
         return Err(format!(
-            "Conflicting engine markers {markers:?}. Choose a single {engine} game directory."
+            "Conflicting engine markers: {summary}. Choose a single {engine} game directory."
         ));
     }
     if let Some(existing) = crate::state::read_optional(root)? {
@@ -62,8 +67,8 @@ fn validate_safe_target(root: &Path, rel: &str, expect_dir: bool) -> Result<Path
         cur.push(part);
         let is_last = idx + 1 == parts.len();
         if let Ok(meta) = fs::symlink_metadata(&cur) {
-            if meta.file_type().is_symlink() {
-                return Err(format!("Refusing symlink at {}", cur.display()));
+            if crate::walk::is_redirected(&cur, &meta) {
+                return Err(format!("Refusing symlink or junction at {}", cur.display()));
             }
             if !is_last || expect_dir {
                 if !meta.is_dir() {

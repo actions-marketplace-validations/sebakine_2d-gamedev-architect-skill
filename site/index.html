@@ -3,30 +3,101 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GDA · GameDev Architect</title>
-<meta name="description" content="AI agent skill for game development">
+<meta name="description" content="AI coding agent skill for 2D and 2.5D game development">
 <link rel="icon" href="assets/branding/gda.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#main">{{Skip to content|Saltar al contenido}}</a>
+
+<div class="topbar">
 <nav class="wrap" aria-label="{{Navigation|Navegación}}">
-<a href="#main" class="brand"><img src="assets/branding/gda.svg" width="35" height="35" alt="">GDA</a>
-<a href="#install">{{Install|Instalar}}</a><a href="#routes">{{Routes|Rutas}}</a>
-<a class="wide" href="#faq">{{Questions|Preguntas}}</a>
+<a href="#main" class="brand"><img src="assets/branding/gda.svg" width="32" height="32" alt=""><span>GameDev Architect</span></a>
+<a href="#value">{{What it does|Qué hace}}</a>
+<a href="#showcase">{{Showcase|Juegos}}</a>
+<a href="#install">{{Install|Instalar}}</a>
+<a href="#routes">{{29 Routes|29 Rutas}}</a>
+<a class="wide" href="#faq">FAQ</a>
 <a href="@repo" class="git">GitHub ↗</a>
 <a id="lang" href="es.html">Español</a>
 </nav>
+</div>
+
 <main id="main">
-<header class="wrap">
-<div class="lead">
-<span class="eyebrow"><i></i> {{Open source · Apache-2.0|Código abierto · Apache-2.0}}</span>
-<h1>GameDev<br><em>Architect</em></h1>
-<p>{{A skill for AI coding agents that helps you design a playable level, track down bugs and test a 2D or 2.5D game before release.|Una skill para asistentes de IA que te ayuda a diseñar un nivel jugable, encontrar errores y probar tu videojuego 2D o 2.5D antes de publicarlo.}}</p>
-<div class="actions"><a class="primary" href="@zip">{{Download skill|Descargar skill}} ↓</a><a href="#install">{{Setup guide|Cómo instalar}} →</a></div>
-<small>{{Standalone ZIP · v1.3.0 · No compiler required|ZIP independiente · v1.3.0 · Sin compilador}}</small>
+<header class="hero">
+<img class="hero-art" src="assets/branding/hero-studio.jpg" width="1408" height="768" fetchpriority="high" alt="{{Pixel-art twilight rooftop game studio with an indie developer at dual monitors, a glowing teal AI companion drone, hanging amber lanterns and a ginger cat on a chimney|Ilustración pixel-art de un estudio de videojuegos nocturno en tejados con un desarrollador frente a dos monitores, un dron compañero de inteligencia artificial color menta, farolillos cálidos y un gato sobre una chimenea}}">
+<div class="hero-scrim" aria-hidden="true"></div>
+<div class="wrap hero-inner">
+<span class="pill"><i></i> {{AI Coding Agent Skill · Open Source · Continuous Improvement|Skill de Inteligencia Artificial · Código Abierto · Mejora Continua}}</span>
+<h1>{{AI Agent Skill for|Skill de Inteligencia Artificial}}<br><em>{{2D &amp; 2.5D Game Development|para Videojuegos 2D y 2.5D}}</em></h1>
+<p class="hero-sub">{{12 studio specialists · 29 single-phase routes · 5 engines · offline Rust CLI &amp; MCP verifier|12 especialistas de estudio · 29 rutas de una fase · 5 motores · verificador local Rust + MCP}}</p>
+
+<div class="install-bar" role="region" aria-label="{{Quick install command|Comando de instalación rápida}}">
+<span class="prompt" aria-hidden="true">$</span>
+<code id="install-cmd">npx skills add sebakine/2d-gamedev-architect-skill</code>
+<button type="button" id="copy-install" class="copy-gold" hidden>{{Copy|Copiar}}</button>
+</div>
+
+<div class="hero-actions">
+<a class="primary" href="@zip">{{Download Standalone ZIP|Descargar ZIP independiente}} ↓</a>
+<a class="ghost" href="https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory">{{Claude Official Directory|Directorio Oficial de Claude}} ↗</a>
+</div>
+
+<div class="trust-row">
+<span>{{Works with|Compatible con}} <b>Claude Code</b> · <b>Codex</b> · <b>Antigravity</b> · <b>Cursor</b> · <b>Windsurf</b></span>
+<span>{{Engines|Motores}} <b>Godot 4</b> · <b>Unity</b> · <b>Phaser</b> · <b>KAPLAY</b> · <b>Bevy (Rust)</b></span>
+</div>
+</div>
+</header>
+
+<div class="band">
+<div class="wrap engines">
+<span>{{Engine guides|Guías por motor}}</span>
+<a href="@repo/blob/main/engines/godot/GUIDE.md">Godot 4</a>
+<a href="@repo/blob/main/engines/unity/GUIDE.md">Unity</a>
+<a href="@repo/blob/main/engines/phaser/GUIDE.md">Phaser</a>
+<a href="@repo/blob/main/engines/kaplay/GUIDE.md">KAPLAY</a>
+<a href="@repo/blob/main/engines/bevy/GUIDE.md">Bevy <b>/ Rust</b></a>
+</div>
+</div>
+
+<div class="wrap block" id="value">
+<span class="eyebrow">01 / {{What GDA does well|Qué hace bien GDA}}</span>
+<h2>{{Built so AI-assisted games feel crafted by a real studio|Diseñada para que tu juego con IA parezca hecho por un estudio real}}</h2>
+<p class="block-lead">{{Most AI coding agents dump one giant script, forget decisions between chats and ship flat placeholder boxes. GDA equips your AI assistant with disciplined game-studio engineering — and evolves continuously through real A/B benchmarks.|Casi todos los agentes de inteligencia artificial generan un archivo gigante, olvidan decisiones entre chats y entregan rectángulos planos. GDA equipa a tu asistente con ingeniería real de estudio y se optimiza de forma constante con pruebas A/B reales.}}</p>
+<div class="pillars">
+<article class="card">
+<span class="tag">{{Beginners &amp; Solo Devs|Principiantes y Solo Devs}}</span>
+<h3>{{From idea to playable without overwhelm|De idea a juego jugable sin abrumarte}}</h3>
+<p>{{Guides beginners in plain language to a double-click playable build with zero terminal friction, while giving experienced developers Architecture Decision Records and clean module ownership.|Guía a principiantes en lenguaje claro hasta un juego jugable con doble clic sin terminal, y ofrece a desarrolladores decisiones de arquitectura (ADR) y módulos limpios.}}</p>
+</article>
+<article class="card">
+<span class="tag">{{Anti-Coder-Art|Anti-Arte-Genérico}}</span>
+<h3>{{Visual, lighting &amp; audio craft gates|Estándar visual, iluminación y sonido}}</h3>
+<p>{{Separates quick grayboxes from real slices, enforces clean sprite cutouts, lighting hierarchy, 48 kHz audio hygiene and real rendered screenshot checks before claiming done.|Distingue prototipos rápidos de entregas reales, exige recortes sin halos, jerarquía de luz, audio a 48 kHz e inspección real de capturas antes de dar algo por terminado.}}</p>
+</article>
+<article class="card">
+<span class="tag">{{Offline Rust CLI + MCP|CLI Rust + MCP Offline}}</span>
+<h3>{{Deterministic checks at zero token cost|Auditoría determinista sin gastar tokens}}</h3>
+<p>{{Local Rust binary verifies dependency cycles, 12 GameDev AI-slop rules, PNG alpha/VRAM budgets, WAV clipping and p50/p95/p99 frame pacing without burning LLM context.|El binario local en Rust revisa ciclos, 12 reglas anti-basura de IA, transparencia/VRAM en PNG, clipping en WAV y fluidez p50/p95/p99 sin quemar contexto del modelo.}}</p>
+</article>
+<article class="card">
+<span class="tag">{{Continuous Improvement|Mejora Continua}}</span>
+<h3>{{Living skill tested with real benchmarks|Skill viva en optimización constante}}</h3>
+<p>{{Every release is measured with blind human reviews and 3-way A/B tests (Control vs Original vs Optimized) to cut turns and context while disclosing limits honestly.|Cada avance se mide con revisiones humanas ciegas y pruebas A/B reales (sin GDA vs original vs optimizado) para reducir turnos y contexto publicando límites con transparencia.}} <a class="link" href="@repo/blob/main/docs/evaluation.md">{{Read benchmark report|Ver benchmarks reales}} ↗</a></p>
+</article>
+</div>
+</div>
+
+<div class="wrap chapter" id="showcase">
+<div>
+<span class="eyebrow">02 / {{Verified showcases|Juegos de referencia}}</span>
+<h2>{{Two real games built &amp; audited with GDA|Dos juegos reales creados y auditados con GDA}}</h2>
+<p>{{Not toy snippets: inspect a 4-chamber lit 2D Metroidvania in Godot 4.7.2 and a 2.5D DOOM-style first-person shooter in Bevy 0.17 (Rust). Both pass headless suites and zero-finding strict Rust audits.|No son demos vacías: explora un Metroidvania 2D iluminado en Godot 4.7.2 y un shooter 2.5D estilo DOOM en Bevy 0.17 (Rust). Ambos pasan sus pruebas sin ventana y todas las auditorías estrictas de GDA con cero hallazgos.}}</p>
+<p class="links-line"><a class="link" href="@repo/tree/main/showcase/godot-aether-sanctum">Aether Sanctum (Godot 4) ↗</a> · <a class="link" href="@repo/tree/main/showcase/bevy-solaris-breach">Solaris Breach (Bevy Rust) ↗</a></p>
 </div>
 <figure>
-<div class="frame"><a id="full" href="assets/showcase/aether-sanctum.png"><img id="scene" fetchpriority="high" width="1280" height="720" alt="{{A knight in midair between the torchlit platforms of Aether Sanctum|Caballero en el aire entre plataformas iluminadas en Aether Sanctum}}" src="assets/showcase/aether-sanctum.png"></a></div>
+<div class="frame"><a id="full" href="assets/showcase/aether-sanctum.png"><img id="scene" width="1280" height="720" alt="{{A knight in midair between the torchlit platforms of Aether Sanctum|Caballero en el aire entre plataformas iluminadas en Aether Sanctum}}" src="assets/showcase/aether-sanctum.png"></a></div>
 <figcaption><div><a href="@repo/tree/main/showcase/godot-aether-sanctum">Aether Sanctum ↗</a> · <a href="@repo/tree/main/showcase/bevy-solaris-breach">Solaris Breach ↗</a><small>Godot 4.7.2 (2D) · Bevy 0.17 Rust (2.5D) · {{Desktop|Escritorio}}</small></div>
 <div class="gallery">
 <a href="assets/showcase/aether-sanctum.png" aria-current="true" aria-label="{{Aether Sanctum · Godot 4 2D|Aether Sanctum · Godot 4 2D}}">01</a>
@@ -34,57 +105,58 @@
 <a href="assets/showcase/solaris-breach.png" aria-label="{{Solaris Breach · Bevy 0.17 Rust 2.5D DOOM-style showcase|Solaris Breach · Bevy 0.17 Rust 2.5D estilo DOOM}}">03</a>
 </div></figcaption>
 </figure>
-</header>
-<div class="band"><div class="wrap engines"><span>{{Engine guides|Guías de motores}}</span>
-<a href="@repo/blob/main/engines/godot/GUIDE.md">Godot 4</a><a href="@repo/blob/main/engines/unity/GUIDE.md">Unity</a><a href="@repo/blob/main/engines/phaser/GUIDE.md">Phaser</a><a href="@repo/blob/main/engines/kaplay/GUIDE.md">KAPLAY</a><a href="@repo/blob/main/engines/bevy/GUIDE.md">Bevy <b>/ Rust</b></a></div></div>
+</div>
 
 <div class="wrap chapter" id="install">
-<div><span class="eyebrow">01 / {{Setup|Instalación}}</span>
+<div><span class="eyebrow">03 / {{Setup|Instalación}}</span>
 <h2>{{Start in your game folder|Empieza en tu proyecto}}</h2>
-<p>{{Extract all 13 folders from the standalone ZIP into the path for your agent, or install via the official Claude Directory. Open a new session and select GDA.|Extrae las 13 carpetas del ZIP en la ruta de tu asistente o instálalo desde el Directorio Oficial de Claude. Abre una sesión nueva y selecciona GDA.}}</p>
+<p>{{Install with one command via skills.sh, add the official Claude Directory plugin, or extract all 13 folders from the standalone ZIP into your agent's skills path. Open a fresh session and describe your game.|Instala con un comando vía skills.sh, añade el plugin desde el Directorio Oficial de Claude o extrae las 13 carpetas del ZIP en la ruta de tu asistente. Abre una sesión nueva y describe tu juego.}}</p>
 <a class="link" href="https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory">{{Claude Official Directory|Directorio Oficial de Claude}} ↗</a> · <a class="link" href="@repo/blob/main/docs/installation.md">{{CLI, Python and skills.sh options|Alternativas con CLI, Python y skills.sh}} ↗</a>
 </div>
 <div>
-<table><thead><tr><th>{{Agent|Asistente}}</th><th>{{Destination|Destino}}</th></tr></thead><tbody>
+<table><thead><tr><th>{{AI Coding Agent|Asistente de IA}}</th><th>{{Destination|Destino}}</th></tr></thead><tbody>
 <tr><td>Claude Code</td><td><code>.claude/skills/</code></td></tr>
 <tr><td>Codex</td><td><code>.agents/skills/</code></td></tr>
 <tr><td>Antigravity</td><td><code>.agents/skills/</code></td></tr>
 <tr><td>Cursor</td><td><code>.cursor/skills/</code></td></tr>
+<tr><td>Windsurf</td><td><code>.windsurf/skills/</code></td></tr>
 </tbody></table>
 <p class="hint">{{Codex and Antigravity share one copy. Check for gda/SKILL.md directly inside the destination.|Codex y Antigravity comparten una copia. Debes ver gda/SKILL.md dentro de la carpeta indicada.}}</p>
 </div></div>
-<div class="wrap chapter">
-<div><span class="eyebrow">02 / {{First review|Primera revisión}}</span>
+
+<div class="wrap chapter" id="review">
+<div><span class="eyebrow">04 / {{First review|Primera revisión}}</span>
 <h2>{{Why does one coin count twice?|¿Por qué una moneda cuenta dos veces?}}</h2>
-<p>{{A restart can leave an old event listener active. Give your agent a question it can check, then ask for evidence.|Al reiniciar puede quedar activo un evento de la escena anterior. Dale al asistente una pregunta concreta y pídele pruebas.}}</p></div>
+<p>{{A restart can leave an old event listener active. Give your AI coding agent a concrete question it can verify, then ask for evidence before editing.|Al reiniciar puede quedar activo un evento de la escena anterior. Dale a tu asistente de IA una pregunta verificable y pídele evidencia antes de editar código.}}</p></div>
 <div class="snippet"><div class="bar">{{Paste into your agent|Pega esto en tu asistente}}<button type="button" hidden>{{Copy|Copiar}}</button></div>
 <p>{{Use GDA /debug. After two restarts, a single coin gives two points. Trace the pickup handler and its cleanup. Show the files involved and a test that expects one event per coin. Do not edit files.|Usa GDA /debug. Tras dos reinicios, una moneda suma dos puntos. Revisa dónde se registra y se elimina el evento de recogida. Indica los archivos implicados y una prueba que espere un evento por moneda. No edites archivos.}}</p>
 <a href="@repo/blob/main/modules/01-discovery-gdd.md">{{New game? Start with /pitch|¿Juego nuevo? Empieza con /pitch}} →</a></div></div>
 
-<div class="wrap chapter" id="diagnostics"><div><span class="eyebrow">03 / Rust + MCP</span>
-<h2>{{Check your build locally|Revisa el juego en local}}</h2>
-<p>{{The optional Rust CLI checks project state, dependencies and engine-specific mistakes. The local MCP server offers 8 tools (7 in v1.3.0), 70 resources (69 in v1.3.0) and 29 prompts.|El CLI opcional en Rust revisa el estado del proyecto, las dependencias y errores propios de cada motor. El servidor MCP local ofrece 8 herramientas (7 en v1.3.0), 70 recursos (69 en v1.3.0) y 29 prompts.}}</p>
-<a class="link" href="@repo/releases/tag/v1.3.0">{{Get the CLI|Descargar el CLI}} ↗</a> · <a class="link" href="@repo/blob/main/docs/cli.md">{{Command guide|Guía de comandos}} ↗</a></div>
-<div><div class="snippet"><div class="bar">{{Run from the game root|Ejecuta desde la raíz del juego}}<button type="button" hidden>{{Copy|Copiar}}</button></div><pre>gda doctor .
-gda analyze . --json
+<div class="wrap chapter" id="diagnostics"><div><span class="eyebrow">05 / Rust CLI + MCP</span>
+<h2>{{Audit your build offline|Audita tu juego en local}}</h2>
+<p>{{The optional Rust CLI (`#![forbid(unsafe_code)]`, 0 shell spawns) checks project state, dependencies, 12 engine-specific AI-slop rules, PNG textures, WAV audio and frame pacing. The workspace-confined MCP server offers 9 tools, 70 resources and 29 prompts.|El CLI opcional en Rust (`#![forbid(unsafe_code)]`, 0 llamadas a shell) revisa el estado del proyecto, dependencias, 12 reglas anti-basura de IA por motor, texturas PNG, audio WAV y fluidez por fotograma. El servidor MCP confinado al workspace ofrece 9 herramientas, 70 recursos y 29 prompts.}}</p>
+<a class="link" href="@repo/releases/tag/v1.5.0">{{Get the CLI (v1.5.0)|Descargar el CLI (v1.5.0)}} ↗</a> · <a class="link" href="@repo/blob/main/docs/cli.md">{{Command guide|Guía de comandos}} ↗</a></div>
+<div><div class="snippet"><div class="bar">{{Run from the game root|Ejecuta desde la raíz del juego}}<button type="button" hidden>{{Copy|Copiar}}</button></div><pre>gda doctor . --full
+gda analyze . --strict
 gda slop . --strict
-gda graph . --mermaid</pre></div>
-<p class="hint">{{In development · gda assets checks PNG transparency and memory budgets. The 1.3.0 download does not include it.|En desarrollo · gda assets revisa transparencia y memoria de los PNG. La descarga 1.3.0 aún no lo incluye.}}</p></div></div>
+gda assets . --heuristics
+gda audio . --strict</pre></div>
+<p class="hint">{{v1.5.0 · Unified `--full` / `--rescue` triage, 9 MCP tools, Apple Silicon &amp; Windsurf support, Apache-2.0 core.|v1.5.0 · Diagnóstico unificado `--full` / `--rescue`, 9 herramientas MCP, soporte Apple Silicon y Windsurf, core Apache-2.0.}}</p></div></div>
 
-<div class="wrap library" id="routes"><span class="eyebrow">04 / {{Skill guide|Guía de la skill}}</span>
-<h2>{{Explore 29 routes|Explora las 29 rutas}}</h2>
-<p>{{Select one task. GDA loads only the active module and coordinates 12 specialist studio roles (design, art, gameplay, audio, shader/VFX, performance and QA). The project keeps decisions in docs/STATE.md and fixes in docs/LESSONS.md.|Elige una tarea. GDA carga solo el módulo activo y coordina 12 especialistas de estudio (diseño, arte, jugabilidad, audio, shaders/VFX, rendimiento y QA). Las decisiones se guardan en docs/STATE.md y las soluciones en docs/LESSONS.md.}}</p>
+<div class="wrap library" id="routes"><span class="eyebrow">06 / {{Skill library|Biblioteca de rutas}}</span>
+<h2>{{Explore 29 single-phase routes|Explora las 29 rutas de una fase}}</h2>
+<p>{{Select one task — or just speak in plain language. GDA loads only the active module and coordinates 12 specialist studio roles (design, art, gameplay, audio, shader/VFX, performance and QA) without bloating your AI context window.|Elige una tarea o habla en tu propio idioma. GDA carga solo el módulo activo y coordina 12 especialistas de estudio (diseño, arte, jugabilidad, audio, shaders/VFX, rendimiento y QA) sin inflar la ventana de contexto de tu IA.}}</p>
 <label hidden id="search">{{Find a route|Buscar una ruta}} <input id="filter" type="search" placeholder="{{Try /art, level or performance|Prueba /art, nivel o rendimiento}}"><output id="count" aria-live="polite">29 / 29</output></label>
 <section id="cards"></section>
 <p id="empty" hidden>{{No matches. Try a shorter phrase or clear the search.|Sin resultados. Prueba una palabra más corta o borra la búsqueda.}}</p></div>
 
-<div class="wrap chapter" id="faq"><div><span class="eyebrow">05 / FAQ</span><h2>{{Before you start|Antes de empezar}}</h2></div>
+<div class="wrap chapter" id="faq"><div><span class="eyebrow">07 / FAQ</span><h2>{{Before you start|Antes de empezar}}</h2></div>
 <div>
-<details><summary>{{Can I use GDA on an existing game?|¿Puedo usar GDA en un juego que ya empecé?}}</summary><p>{{Ask for /doctor in read-only mode, then /review with your design document. Confirm which engine version your project uses before changing code.|Pide /doctor en modo de solo lectura y luego /review con tu documento de diseño. Confirma la versión del motor antes de cambiar el código.}}</p></details>
-<details><summary>{{Does the skill need Rust or Python?|¿Necesito Rust o Python?}}</summary><p>{{The standalone ZIP needs neither. Prebuilt CLI archives are available for Windows, Linux and Intel macOS on x86-64.|El ZIP funciona sin ambos. Hay ejecutables del CLI para Windows, Linux y macOS Intel en x86-64.}}</p></details>
-<details><summary>{{What has been tested?|¿Qué se ha probado?}}</summary><p>{{Godot 4.7.2 (Aether Sanctum) passed five headless suites cleanly with zero shutdown leaks. Bevy 0.17.3 Rust (Solaris Breach 2.5D) compiled, passed 5/5 headless ECS tests, rendered real Vulkan captures, and passed strict analyze/slop/assets gates. Phaser and KAPLAY passed isolated scene restart checks in Chrome. Unity runtime execution remains unverified here.|Godot 4.7.2 (Aether Sanctum) pasó cinco pruebas sin ventana sin fugas al cerrar. Bevy 0.17.3 Rust (Solaris Breach 2.5D) compiló, pasó 5/5 pruebas ECS sin ventana, generó capturas Vulkan reales y pasó analyze/slop/assets estrictos. Phaser y KAPLAY pasaron pruebas de reinicio en Chrome. La ejecución en Unity sigue pendiente aquí.}} <a class="link" href="@repo/blob/main/docs/VERSION-SUPPORT.md">{{Evidence|Evidencia}} ↗</a></p></details>
-<details><summary>{{Can I suggest a change?|¿Puedo proponer mejoras?}}</summary><p><a class="link" href="@repo/issues/new/choose">{{Report an issue|Reporta un problema}}</a> {{or|o}} <a class="link" href="@repo/blob/main/CONTRIBUTING.md">{{submit a pull request|envía una pull request}}</a>.</p></details>
+<details><summary>{{Can I use GDA on an existing game?|¿Puedo usar GDA en un juego que ya empecé?}}</summary><p>{{Yes. Ask for /doctor in read-only mode or describe the bug in plain words. GDA diagnoses first without creating unsolicited tracking files.|Sí. Pide /doctor en modo de solo lectura o describe el problema con tus palabras. GDA diagnostica primero sin crear archivos de seguimiento que no pediste.}}</p></details>
+<details><summary>{{Does the skill need Rust or Python?|¿Necesito Rust o Python?}}</summary><p>{{No. The standalone ZIP and skills.sh install need neither. Prebuilt Rust CLI archives are optional for local static audits and MCP.|No. El ZIP independiente y skills.sh no requieren ninguno. Los binarios del CLI en Rust son opcionales para auditorías estáticas locales y MCP.}}</p></details>
+<details><summary>{{What has been tested?|¿Qué se ha probado?}}</summary><p>{{Godot 4.7.2 (Aether Sanctum) passed five headless suites cleanly with zero shutdown leaks. Bevy 0.17.3 Rust (Solaris Breach 2.5D) compiled, passed 5/5 headless ECS tests, rendered real Vulkan captures, and passed strict analyze/slop/assets/audio gates. Phaser, KAPLAY and HTML5 Canvas passed live Chrome verification and 3-way A/B benchmarks. Unity Editor runtime and physical mobile hardware remain unverified here.|Godot 4.7.2 (Aether Sanctum) pasó cinco pruebas sin ventana sin fugas al cerrar. Bevy 0.17.3 Rust (Solaris Breach 2.5D) compiló, pasó 5/5 pruebas ECS sin ventana, generó capturas Vulkan reales y pasó analyze/slop/assets/audio estrictos. Phaser, KAPLAY y HTML5 Canvas pasaron verificación en Chrome real y benchmarks A/B de 3 vías. La ejecución en Unity Editor y teléfonos físicos sigue pendiente aquí.}} <a class="link" href="@repo/blob/main/docs/VERSION-SUPPORT.md">{{Evidence|Evidencia}} ↗</a> · <a class="link" href="@repo/blob/main/docs/evaluation.md">{{Benchmarks|Benchmarks}} ↗</a></p></details>
+<details><summary>{{Can I suggest a change or contribute?|¿Puedo proponer mejoras o contribuir?}}</summary><p>{{GDA is actively developed and improved with the community.|GDA se desarrolla y mejora continuamente junto a la comunidad.}} <a class="link" href="@repo/issues/new/choose">{{Report an issue|Reporta un problema}}</a> {{or|o}} <a class="link" href="@repo/blob/main/CONTRIBUTING.md">{{submit a pull request|envía una pull request}}</a>.</p></details>
 </div></div>
 </main>
-<footer class="wrap"><a class="brand" href="#main"><img src="assets/branding/gda.svg" width="26" height="26" alt="">GDA</a><a href="@repo/blob/main/LICENSE">Apache-2.0 · sebakine</a><a href="@repo/blob/main/showcase/LICENSE-SHOWCASE.md">{{Showcase license|Licencia showcases}}</a><a href="@repo/blob/main/NOTICE">NOTICE</a><a href="@repo#readme">README</a><a href="@repo/blob/main/ACCESSIBILITY.md">{{Accessibility|Accesibilidad}}</a></footer>
+<footer class="wrap"><a class="brand" href="#main"><img src="assets/branding/gda.svg" width="26" height="26" alt="">GDA</a><a href="@repo/blob/main/LICENSE">Apache-2.0 · sebakine</a><a href="@repo/blob/main/showcase/LICENSE-SHOWCASE.md">{{Showcase license|Licencia showcases}}</a><a href="@repo/blob/main/NOTICE">NOTICE</a><a href="@repo#readme">README</a><a href="@repo/blob/main/docs/evaluation.md">{{Benchmarks|Benchmarks}}</a><a href="@repo/blob/main/ACCESSIBILITY.md">{{Accessibility|Accesibilidad}}</a></footer>
 <script src="site.js" defer></script></body></html>

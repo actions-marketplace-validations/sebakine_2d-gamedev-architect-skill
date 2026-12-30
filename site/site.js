@@ -19,24 +19,23 @@ for (const thumb of document.querySelectorAll('.gallery a')) {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     document.querySelector('.gallery [aria-current]').removeAttribute('aria-current');
-    thumb.setAttribute('aria-current','true');
+    thumb.setAttribute('aria-current', 'true');
     document.querySelector('#full').href = scene.src = thumb.href;
     scene.alt = thumb.getAttribute('aria-label');
   };
 }
-for (const button of document.querySelectorAll('.snippet button')) {
+function bindCopy(button, targetEl) {
   const original = button.textContent;
   button.hidden = false;
   button.setAttribute('aria-live', 'polite');
   let timer;
   button.onclick = async () => {
-    const block = button.parentElement.nextElementSibling;
     try {
-      await navigator.clipboard.writeText(block.textContent.trim());
+      await navigator.clipboard.writeText(targetEl.textContent.trim());
       button.textContent = es ? 'Copiado' : 'Copied';
     } catch {
       const range = document.createRange();
-      range.selectNodeContents(block);
+      range.selectNodeContents(targetEl);
       const selection = window.getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
@@ -45,4 +44,9 @@ for (const button of document.querySelectorAll('.snippet button')) {
     clearTimeout(timer);
     timer = setTimeout(() => { button.textContent = original; }, 2200);
   };
+}
+const heroCopy = document.querySelector('#copy-install');
+if (heroCopy) bindCopy(heroCopy, document.querySelector('#install-cmd'));
+for (const button of document.querySelectorAll('.snippet button')) {
+  bindCopy(button, button.parentElement.nextElementSibling);
 }

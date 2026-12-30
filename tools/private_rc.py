@@ -36,7 +36,7 @@ def version_snapshot(stage, old, new):
 
 
 def inventory():
-    paths = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard", "-z"], cwd=ROOT)
+    paths = subprocess.check_output(["git", "ls-files", "-co", "--exclude-standard", "-z"], cwd=ROOT, timeout=30)
     result = {}
     for name in sorted(os.fsdecode(paths).split("\0")):
         if not name:
@@ -73,7 +73,7 @@ def build(version, previous):
         raise FileExistsError(f"Preserving existing {dest}")
     check_phase0.check_sources()
     initial = inventory()
-    base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=15).strip()
     with tempfile.TemporaryDirectory(prefix="gda-rc-") as tmp:
         stage = Path(tmp)
         for name, digest in initial.items():
@@ -89,17 +89,17 @@ def build(version, previous):
         env.pop("CARGO_BUILD_TARGET", None)
 
         def run(*args):
-            subprocess.run([sys.executable, *args], cwd=stage, env=env, check=True)
+            subprocess.run([sys.executable, *args], cwd=stage, env=env, check=True, timeout=900)
 
         run("tools/quality.py")
         dist = stage / "dist"
         candidate = dist / "candidate"
         evidence = dist / "evidence"
         evidence.mkdir()
-        prior = subprocess.check_output([previous, "--version"], cwd=stage, text=True).strip()
+        prior = subprocess.check_output([previous, "--version"], cwd=stage, text=True, timeout=15).strip()
         with (evidence / "upgrade.log").open("wb") as log:
             subprocess.run([sys.executable, "tools/check_upgrade.py", previous], cwd=stage,
-                           env=env, check=True, stdout=log)
+                           env=env, check=True, stdout=log, timeout=300)
         first = verify_archives(candidate, version)
         for script in ("tools/package_plugins.py", "scripts/package_cli.py", "tools/package_candidate.py"):
             run(script)
@@ -112,7 +112,7 @@ def build(version, previous):
                       staged_versions={p: staged[p] for p in VERSION_FILES},
                       previous=prior, previous_sha256=pkg.sha256_file(previous),
                       frozen=check_phase0.FROZEN, repeat_packaging_identical=True,
-                      rustc=subprocess.check_output(["rustc", "-vV"], text=True).strip(),
+                      rustc=subprocess.check_output(["rustc", "-vV"], text=True, timeout=15).strip(),
                       python=sys.version.split()[0])
         (evidence / "inputs.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf8")
         shutil.copytree(dist / "quality", evidence / "quality")

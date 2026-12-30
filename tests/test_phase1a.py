@@ -169,8 +169,12 @@ class PhaseOne(unittest.TestCase):
         self.assertEqual(out, {"findings": "0"})
         self.assertEqual(self.action(1, SLOP="true")["slop-findings"], "1")
         self.assertEqual(self.action(0, ASSETS="true")["assets-findings"], "0")
+        self.assertEqual(self.action(0, AUDIO="true")["audio-findings"], "0")
         (self.root / "game folder/bad.png").write_bytes(b"not a png")
         self.assertEqual(self.action(1, ASSETS="true", ASSETS_STRICT="true")["assets-findings"], "1")
+        (self.root / "game folder/bad.png").unlink()
+        (self.root / "game folder/bad.wav").write_bytes(b"not a wav")
+        self.assertEqual(self.action(1, AUDIO="true", AUDIO_STRICT="true")["audio-findings"], "1")
         self.action(2, REVIEWS="a.json", SARIF="../outside.sarif")
 
     def test_report_blocker_produces_valid_sarif(self):

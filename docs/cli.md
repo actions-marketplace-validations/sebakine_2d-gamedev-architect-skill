@@ -4,22 +4,22 @@ Install from the repository with `cargo install --path . --locked`. Alternativel
 
 | Command | What it checks |
 |---|---|
-| `gda init --engine <godot\|unity\|web\|bevy> [--root DIR] [--layered] [--json]` | Development build only. Non-destructively scaffold minimal `docs/`, feature root, and test folders without Python (pass `--layered` for full `Domain`/`Application`/`Adapters` + `data/` templates) |
-| `gda doctor ../game [--json]` | Identify root markers and check state if present |
+| `gda init --engine <godot\|unity\|web\|bevy> [--root DIR] [--layered] [--json]` | Non-destructively scaffold minimal `docs/`, feature root, and test folders without Python (pass `--layered` for full `Domain`/`Application`/`Adapters` + `data/` templates) |
+| `gda doctor ../game [--full \| --rescue] [--strict] [--json]` | Identify root markers & state, run unified `analyze + slop + assets + audio` triage (`--full`), or add blast-radius extraction order (`--rescue`) |
 | `gda validate ../game [--json]` | Require state and flag conflicts for CI |
 | `gda next ../game /prototype` | Recommend a phase using state and prerequisites. [Routing guide](plugins.md) |
-| `gda next [ROOT] --intent "Mi personaje atraviesa las paredes"` | Development build only. Suggest a phase using English or Spanish phrases (diacritic-insensitive; also supported via MCP `gda_next.intent`). Uses the same prerequisites as explicit routes. |
+| `gda next [ROOT] --intent "Mi personaje atraviesa las paredes"` | Suggest a phase using English or Spanish phrases (diacritic-insensitive; also supported via MCP `gda_next.intent`). Uses the same prerequisites as explicit routes. |
 | `gda state init\|get\|set ...` | Atomically initialize, read or update `docs/STATE.md` respecting `Locked` keys |
 | `gda analyze ../game [--index] [--strict]` | Static dependency/cycle/God Object/asset scan with explicit coverage (`gd`, `cs`, `js`/`ts`/`mjs`/`tsx`, `rs`; configurable via `.gdarc.json`) |
-| `gda assets ../game [--json\|--sarif] [--strict]` | Development build only. Decode static PNGs and check explicit project budgets and import rules. |
-| `gda audio ../game [--json\|--sarif] [--strict]` | Development build only. Audit WAV headers, size budgets, digital clipping, silence, and sample rates offline (JSON or SARIF 2.1.0). |
+| `gda assets ../game [--heuristics] [--json\|--sarif] [--strict]` | Decode static PNGs and check explicit project budgets, import rules, and optional fake-transparency/alpha-halo heuristics. |
+| `gda audio ../game [--json\|--sarif] [--strict]` | Audit WAV headers, size budgets, digital clipping, silence, and sample rates offline (JSON or SARIF 2.1.0). |
 | `gda slop ../game [--json] [--strict \| --fail-on error\|warning]` | Detect 12 GameDev AI-slop anti-patterns across Godot, Unity, Phaser/KAPLAY/HTML5 Canvas, and Bevy (legacy APIs, hot-loop loads/lookups/listeners/logs/allocations, mixed input, FPS-dependent motion, Bevy unwraps, opt-in pixel filter) |
 | `gda graph ../game [--mermaid\|--dot\|--json]` | Export the local script dependency graph as Mermaid, Graphviz DOT or JSON |
 | `gda watch ../game [--interval MS] [--once]` | Continuously watch and re-analyze using `.gda-index.json` when scripts change |
 | `gda report a.json b.json [--json\|--sarif]` | Consolidate review evidence to Markdown, JSON or SARIF 2.1.0 |
 | `gda frames frames.csv 60 [--json] [--column NAME]` | Check the [frame pacing budget](performance.md) (supports multi-column CSV) |
-| `gda mcp` | Start a local JSON-RPC 2.0 MCP server over stdio exposing 8 tools (including `gda_assets` in dev builds), 70 resources (13 genres + 8 bundled templates) and 29 phase prompts |
-| `gda mcp config --host NAME` | Print ready-to-paste MCP server config for `claude`, `cursor`, `antigravity`, `codex` or `generic` |
+| `gda mcp [--workspace DIR \| --allow-any-root]` | Start a local JSON-RPC 2.0 MCP server over stdio (confined to workspace root by default) exposing 9 tools (`gda_assets` and `gda_audio` included), 70 resources (13 genres + 8 bundled templates) and 29 phase prompts |
+| `gda mcp config --host NAME` | Print ready-to-paste MCP server config for `claude`, `cursor`, `antigravity`, `windsurf`, `codex` or `generic` |
 | `gda completions <bash\|zsh\|powershell>` | Generate shell completion scripts |
 | `gda routes` | Print embedded routes and module paths |
 
@@ -41,7 +41,7 @@ Existing state files from `1.2.0` need no migration. Run commands in the game di
 
 Each row starts from the same original state. Every removed lock needs its own authorization. An unlock applies only to that call. Adding protection requires no unlock unless `Locked` itself is protected. Duplicate assignments, unknown unlocks and invalid fields reject the whole update. GDA checks explicit key names. The client remains responsible for obtaining consent.
 
-GDA stages writes beside the state file and rechecks the original before replacing it. Initialization uses a hard link to avoid overwriting an existing state and requires filesystem support for hard links. If interrupted, stop all writers, compare `docs/.STATE.md.pending` with `docs/STATE.md` and preserve both before moving the pending file aside. Read the current state again before retrying. External editors do not participate in this write protocol.
+GDA stages writes beside the state file and rechecks the original before replacing it. Initialization uses exclusive file creation (`create_new`) so it works across FAT32/exFAT/FUSE filesystems without overwriting an existing state. If interrupted, stop all writers, compare `docs/.STATE.md.pending` with `docs/STATE.md` and preserve both before moving the pending file aside. Read the current state again before retrying. External editors do not participate in this write protocol.
 
 `prompts/get` accepts both `prototype` and `/prototype`. It uses the same state snapshot and prerequisites as `gda next` and `gda_next`. With no confirmed loop it returns the pitch module. Missing scope or contracts selects plan or architecture respectively. Conflicting engine evidence selects doctor. The response keeps one user text message and reports the selected route and reason. Invalid state produces a request error. Use `resources/read` with `gda://module/prototype` to inspect the original instructions without routing.
 

@@ -16,7 +16,7 @@ def output(key, value):
 
 
 def fingerprint():
-    digest = hashlib.sha256(subprocess.check_output(["rustc", "-vV"], cwd=BASE))
+    digest = hashlib.sha256(subprocess.check_output(["rustc", "-vV"], cwd=BASE, timeout=15))
     files = ["Cargo.toml", "Cargo.lock", "build.rs", "runtime-files.txt", "adapters/hosts.json"]
     files.extend((BASE / "runtime-files.txt").read_text(encoding="utf8").splitlines())
     files.extend(p.relative_to(BASE).as_posix() for p in (BASE / "src").rglob("*.rs"))
@@ -90,6 +90,11 @@ def checks():
         if flag("GDA_ASSETS_STRICT", "false"):
             asset_args.append("--strict")
         commands.append(("assets", asset_args))
+    if flag("GDA_AUDIO", "false"):
+        audio_args = [root, "--json"]
+        if flag("GDA_AUDIO_STRICT", "false"):
+            audio_args.append("--strict")
+        commands.append(("audio", audio_args))
     review = os.environ["GDA_REVIEWS"].strip()
     if review:
         commands.append(("report", []))
@@ -100,7 +105,7 @@ def checks():
             if name == "report":
                 paths = reviews(review)
                 args = [*paths, "--sarif"]
-            proc = subprocess.run([binary, name, *args], capture_output=True)
+            proc = subprocess.run([binary, name, *args], capture_output=True, timeout=300)
             if proc.returncode not in (0, 1):
                 raise ValueError(proc.stderr.decode(errors="replace").strip() or "CLI failed")
             data = json.loads(proc.stdout)
@@ -108,11 +113,16 @@ def checks():
                 save_report(proc.stdout, paths)
             else:
                 print(json.dumps(data))
-                if name in ("analyze", "slop", "assets"):
-                    out_key = {"analyze": "findings", "slop": "slop-findings", "assets": "assets-findings"}[name]
+                if name in ("analyze", "slop", "assets", "audio"):
+                    out_key = {
+                        "analyze": "findings",
+                        "slop": "slop-findings",
+                        "assets": "assets-findings",
+                        "audio": "audio-findings",
+                    }[name]
                     output(out_key, len(data["findings"]))
             status = max(status, proc.returncode)
-        except (OSError, ValueError, KeyError, TypeError) as error:
+        except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
             print(f"GDA {name} failed: {str(error)!r}", file=sys.stderr)
             status = 2
     return status

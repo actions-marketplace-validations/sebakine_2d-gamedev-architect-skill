@@ -3,7 +3,7 @@
 Choose one matching archive and keep plugin archives separate from standalone skill folders:
 
 - **Host plugin ZIP (`gda-plugin-{claude,codex,cursor,antigravity}.zip`):** Contains a host manifest plus `skills/gda/` and 12 specialist folders under `skills/`. Extract into its **own dedicated plugin directory** (never directly inside `.claude/skills/`, `.agents/skills/` or `.cursor/skills/`, which would create a nested `skills/skills/` path). For a manual skill-only copy from a plugin ZIP, copy only the 13 folders **inside** `skills/` into the host skills directory.
-- **Standalone skills ZIP (`gda-skills-standalone.zip`, available in [v1.3.0](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.3.0)):** Contains `gda/SKILL.md` and the 12 `gda-<role>/SKILL.md` folders directly at the archive root with no manifest. Extract directly into `.claude/skills/`, `.agents/skills/`, `.cursor/skills/`, `.windsurf/skills/` or `skills/` so `<dest>/gda/SKILL.md` exists immediately.
+- **Standalone skills ZIP (`gda-skills-standalone.zip`, available in [v1.5.0](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.5.0)):** Contains `gda/SKILL.md` and the 12 `gda-<role>/SKILL.md` folders directly at the archive root with no manifest. Extract directly into `.claude/skills/`, `.agents/skills/`, `.cursor/skills/`, `.windsurf/skills/` or `skills/` so `<dest>/gda/SKILL.md` exists immediately.
 
 Use either a plugin loader or a standalone skill copy in one session to avoid duplicate discovery.
 

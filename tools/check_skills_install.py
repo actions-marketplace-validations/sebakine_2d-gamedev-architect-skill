@@ -10,6 +10,31 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "2d-gamedev-architect-skill"
+MAX_EXTRACT_BYTES = 128 * 1024 * 1024
+
+
+def safe_extract(archive_path: Path, dest_dir: Path) -> None:
+    dest_root = dest_dir.resolve()
+    dest_root.mkdir(parents=True, exist_ok=True)
+    total = 0
+    with zipfile.ZipFile(archive_path) as z:
+        for info in z.infolist():
+            if info.is_dir():
+                continue
+            mode = (info.external_attr >> 16) & 0o170000
+            if mode == 0o120000:
+                raise ValueError(f"Refusing symlink member in archive: {info.filename}")
+            if info.filename.startswith(("/", "\\")) or ".." in Path(info.filename).parts or ":" in info.filename:
+                raise ValueError(f"Unsafe archive member path: {info.filename}")
+            target = (dest_root / info.filename).resolve()
+            if not target.is_relative_to(dest_root):
+                raise ValueError(f"Archive path escapes destination: {info.filename}")
+            total += info.file_size
+            if total > MAX_EXTRACT_BYTES:
+                raise ValueError("Archive exceeds extraction safety cap")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(info) as src, target.open("wb") as dst:
+                shutil.copyfileobj(src, dst)
 
 
 def probe(cli, revision, slim, agent="codex", working_runtime=False, standalone=None):
@@ -29,18 +54,16 @@ def probe(cli, revision, slim, agent="codex", working_runtime=False, standalone=
         if standalone:
             name = "gda"
             source = base / "unpacked" / name
-            with zipfile.ZipFile(standalone) as z:
-                z.extractall(source.parent)
+            safe_extract(standalone, source.parent)
         elif working_runtime:
             source = ROOT
             slim = True
         else:
             archive = base / "source.zip"
-            subprocess.run(["git", "archive", "--format=zip", "-o", archive, revision], cwd=ROOT, check=True)
-            with zipfile.ZipFile(archive) as z:
-                z.extractall(source)
+            subprocess.run(["git", "archive", "--format=zip", "-o", archive, revision], cwd=ROOT, check=True, timeout=60)
+            safe_extract(archive, source)
         runtime = ([p.relative_to(source).as_posix() for p in source.rglob("*") if p.is_file()] if standalone
-                   else (source / "runtime-files.txt").read_text().splitlines())
+                   else (source / "runtime-files.txt").read_text(encoding="utf8").splitlines())
         if slim:
             stage = base / "portable" / NAME
             for rel in runtime:
@@ -59,7 +82,7 @@ def probe(cli, revision, slim, agent="codex", working_runtime=False, standalone=
                 raise RuntimeError((proc.stdout + proc.stderr).decode(errors="replace")[-1200:])
             return proc.stdout
 
-        version = json.loads((cli.parents[1] / "package.json").read_text())["version"]
+        version = json.loads((cli.parents[1] / "package.json").read_text(encoding="utf8"))["version"]
         if name.encode() not in run("add", source, "--list"):
             raise ValueError("Root skill missing")
         # skills 1.13.1 uses the shared location for Cursor as well.

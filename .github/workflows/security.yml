@@ -29,13 +29,17 @@ jobs:
           python - <<'PY'
           import pathlib, re, sys
           bad = []
-          for path in sorted(pathlib.Path("src").rglob("*.rs")):
+          main_src = pathlib.Path("src/main.rs").read_text(encoding="utf-8")
+          if "#![forbid(unsafe_code)]" not in main_src:
+              bad.append("src/main.rs: missing #![forbid(unsafe_code)]")
+          targets = [pathlib.Path("build.rs"), *sorted(pathlib.Path("src").rglob("*.rs"))]
+          for path in targets:
               text = path.read_text(encoding="utf-8")
               if re.search(r"\bunsafe\b", text):
                   bad.append(f"{path}: unsafe keyword")
-              if "Command::new" in text:
-                  bad.append(f"{path}: Command::new")
+              if re.search(r"\b(?:std::process::)?Command\b", text):
+                  bad.append(f"{path}: process::Command reference")
           if bad:
               sys.exit("\n".join(bad))
-          print("CLI core safety scan passed: 0 unsafe, 0 shell spawns")
+          print("CLI core safety scan passed: #![forbid(unsafe_code)], 0 unsafe, 0 shell spawns (src/ + build.rs)")
           PY

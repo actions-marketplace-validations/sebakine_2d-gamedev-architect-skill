@@ -2,7 +2,7 @@
 
 Roles: `producer` + `game-designer`. Use the approved `docs/GDD.md` acceptance, cadence, visual/audio direction and capacity budget. Read `docs/LESSONS.md` so known technical traps are budgeted up front.
 
-Write `docs/ROADMAP.md` structured to match the agreed cadence (**jam** daily blocks, **slice** two 7-day sprints, **milestone** multi-week iterations, or **maintenance** targeted patch). Keep work in progress to one active item per owner and split any task larger than half the iteration's usable capacity. Reserve 25% of hours for integration, visual/audio craft and verification.
+Present the plan in chat; write `docs/ROADMAP.md` when requested or project tracking is active, structured to match the agreed cadence (**jam** daily blocks, **slice** two 7-day sprints, **milestone** multi-week iterations, or **maintenance** targeted patch). Keep work in progress to one active item per owner and split any task larger than half the iteration's usable capacity. Reserve 25% of hours for integration, visual/audio craft and verification.
 
 Explicitly separate three milestone gates in the plan so graybox code is never mistaken for a finished game:
 1. **Graybox Mechanics Proof (`/prototype`)**: Decoupled domain contracts + playable loop, win/loss, negative prerequisite gate and clean restarts.

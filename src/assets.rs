@@ -1,5 +1,5 @@
 //! Read-only PNG audit. Keep pixel decoding out of the fast architecture scan.
-use crate::{analyze, architecture};
+use crate::{analyze, architecture, walk};
 use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, BTreeSet, HashSet},
@@ -243,11 +243,17 @@ fn decode(path: &Path, limit: u64, profile: Option<&Profile>) -> Result<Image, F
             .ok_or(Failure::Limit("Expanded pixels exceed decode limit"))?;
         let mut raw = vec![0u8; out_size];
         let frame = reader.next_frame(&mut raw)?;
+        reader.finish()?;
         let expected_bytes = (base / 4) as usize * stride;
         if frame.buffer_size() != expected_bytes {
             return Err(Failure::Invalid("Incomplete PNG pixel data".into()));
         }
-        let mut rgba = Vec::with_capacity(base as usize);
+        let already_rgba8 = color == png::ColorType::Rgba && depth == png::BitDepth::Eight;
+        let mut rgba = if already_rgba8 {
+            Vec::new()
+        } else {
+            Vec::with_capacity(base as usize)
+        };
         for pixel in raw[..expected_bytes].chunks_exact(stride) {
             if alpha(color) {
                 let a = &pixel[stride - unit..];
@@ -268,9 +274,16 @@ fn decode(path: &Path, limit: u64, profile: Option<&Profile>) -> Result<Image, F
                     set.insert([p[0], p[1], p[2]]);
                 }
             }
-            rgba.extend_from_slice(&p);
+            if !already_rgba8 {
+                rgba.extend_from_slice(&p);
+            }
         }
-        image.rgba = Some(rgba);
+        if already_rgba8 {
+            raw.truncate(expected_bytes);
+            image.rgba = Some(raw);
+        } else {
+            image.rgba = Some(rgba);
+        }
     } else {
         let mut pixels = 0u64;
         // Adam7 yields pass rows. Count each sample once, independent of raster order.
@@ -602,30 +615,15 @@ fn files(
         }
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
-            let kind = entry.file_type()?;
-            #[cfg(windows)]
-            {
-                use std::os::windows::fs::MetadataExt;
-                if entry.metadata()?.file_attributes() & 0x400 != 0 {
-                    // Distinguish NTFS symlinks/junctions from OneDrive Files On-Demand cloud
-                    // placeholders whose canonical path equals their own directory entry path.
-                    let candidate = entry.path();
-                    let redirected = kind.is_symlink()
-                        || candidate
-                            .canonicalize()
-                            .map_or(true, |resolved| resolved != candidate);
-                    if redirected {
-                        *skipped_links += 1;
-                        continue;
-                    }
-                }
-            }
-            let name = entry.file_name();
-            let name = name.to_string_lossy();
-            if kind.is_symlink() {
+            let path = entry.path();
+            let meta = fs::symlink_metadata(&path)?;
+            if walk::is_redirected(&path, &meta) {
                 *skipped_links += 1;
                 continue;
             }
+            let kind = meta.file_type();
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
             if name.starts_with('.') {
                 continue;
             }
@@ -638,7 +636,6 @@ fn files(
             if visited > analyze::MAX_FILES {
                 return Err(io::Error::other("Asset scan entry limit exceeded"));
             }
-            let path = entry.path();
             if kind.is_dir() {
                 stack.push((path, depth + 1))
             } else if kind.is_file()
@@ -659,12 +656,30 @@ fn files(
     Ok(paths)
 }
 
-pub fn scan_assets(root: &Path, strict: bool) -> Result<Value, String> {
+pub fn scan_assets_with_heuristics(
+    root: &Path,
+    strict: bool,
+    heuristics: bool,
+) -> Result<Value, String> {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     if !root.is_dir() {
         return Err("Expected a game directory".into());
     }
-    let policy = Policy::load(&root)?;
+    let mut policy = Policy::load(&root)?;
+    let has_profiles = !policy.profiles.is_empty();
+    if heuristics && !has_profiles {
+        policy.profiles.insert(
+            ".".to_owned(),
+            Profile {
+                require_transparency: false,
+                power_of_two: false,
+                multiple_of: 1,
+                detect_fake_transparency: true,
+                detect_alpha_halo: true,
+                max_colors: None,
+            },
+        );
+    }
     let mut skipped_links = 0;
     let paths = files(&root, &policy, &mut skipped_links).map_err(|e| e.to_string())?;
     let mut findings = Vec::new();
@@ -804,10 +819,11 @@ fn sarif(report: &Value) -> Value {
 }
 
 pub fn run(args: &[OsString]) -> Result<bool, String> {
-    let usage = "Usage: gda assets [ROOT] [--json|--sarif] [--strict]";
+    let usage = "Usage: gda assets [ROOT] [--heuristics] [--json|--sarif] [--strict]";
     let mut root = None;
     let mut output = None;
     let mut strict = false;
+    let mut heuristics = false;
     for arg in args {
         match arg.to_str() {
             Some("--help" | "-h") => {
@@ -816,25 +832,34 @@ pub fn run(args: &[OsString]) -> Result<bool, String> {
             }
             Some(mode @ ("--json" | "--sarif")) if output.is_none() => output = Some(mode),
             Some("--strict") if !strict => strict = true,
+            Some("--heuristics") if !heuristics => heuristics = true,
             _ if root.is_none() && !arg.to_string_lossy().starts_with('-') => {
                 root = Some(Path::new(arg))
             }
             _ => return Err(usage.into()),
         }
     }
-    let report = scan_assets(root.unwrap_or(Path::new(".")), strict)?;
+    let target_root = root.unwrap_or(Path::new("."));
+    let report = scan_assets_with_heuristics(target_root, strict, heuristics)?;
     match output {
         Some("--json") => println!("{report}"),
         Some("--sarif") => println!("{}", sarif(&report)),
         _ => {
+            let rgba8 = report["png_rgba8_bytes"].as_u64().unwrap_or(0);
             println!(
-                "gda assets: decoded={}/{} RGBA8={} bytes errors={} warnings={}",
+                "gda assets: decoded={}/{} RGBA8={:.2} MiB ({rgba8} bytes) errors={} warnings={}",
                 report["decoded"],
                 report["png_files"],
-                report["png_rgba8_bytes"],
+                rgba8 as f64 / MIB as f64,
                 report["errors"],
                 report["warnings"]
             );
+            if !heuristics
+                && report["png_files"].as_u64().unwrap_or(0) > 0
+                && Policy::load(target_root).is_ok_and(|p| p.profiles.is_empty())
+            {
+                println!("Hint: pass --heuristics or add .gdarc.json profiles to check fake transparency and alpha halos.");
+            }
             if report["skipped_links"] != 0 {
                 println!(
                     "Skipped links or reparse points: {}",

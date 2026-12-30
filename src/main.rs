@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Local project diagnostics, architecture checks, state management, MCP server, and frame pacing.
 mod analyze;
 mod architecture;
@@ -12,12 +13,13 @@ mod report;
 mod rust_scan;
 mod slop;
 mod state;
+mod walk;
 
 use serde_json::json;
 use std::{
     env,
-    fs::File,
-    io::{BufRead, BufReader},
+    io::{BufRead, Cursor},
+    path::Path,
     process::ExitCode,
 };
 
@@ -132,7 +134,30 @@ fn completions(shell: &str) -> Result<bool, String> {
 
 fn run() -> Result<bool, String> {
     let args: Vec<_> = env::args_os().skip(1).collect();
-    let usage = "gda init --engine <godot|unity|web|bevy> [--root DIR] [--layered] [--json]\ngda report FILE.json [MORE.json ...] [--json|--sarif]\ngda next [ROOT] [/phase]\ngda next [ROOT] --intent TEXT\ngda state init|get|set ...\ngda hosts [--root DIR]\ngda install|update|uninstall --host NAME [--root DIR] [--dry-run]\ngda analyze [ROOT] [--index] [--json|--markdown] [--strict]\ngda assets [ROOT] [--json|--sarif] [--strict]\ngda audio [ROOT] [--json|--sarif] [--strict]\ngda slop [ROOT] [--json] [--strict | --fail-on error|warning]\ngda graph [ROOT] [--mermaid|--dot|--json]\ngda watch [ROOT] [--interval MS] [--once]\ngda doctor [ROOT] [--json]\ngda validate [ROOT] [--json]\ngda routes\ngda frames FILE.csv TARGET_FPS [--json] [--column NAME]\ngda mcp [config --host NAME]\ngda completions <bash|zsh|powershell>";
+    let usage = "\
+gda — Offline 2D & 2.5D game verifier, architecture analyzer, and local MCP server
+
+Diagnostics & Verification:
+  gda doctor [ROOT] [--full | --rescue] [--strict] [--json]  Inspect engine, state, or run full/rescue triage
+  gda validate [ROOT] [--json]                               Require valid docs/STATE.md and clean engine markers
+  gda analyze [ROOT] [--index] [--json|--markdown] [--strict] Check cycles, God Objects, scenes, and budgets
+  gda slop [ROOT] [--json] [--strict | --fail-on error|warning] Detect 12 deterministic GameDev AI anti-patterns
+  gda assets [ROOT] [--heuristics] [--json|--sarif] [--strict] Audit PNG integrity, RGBA8 budgets, and alpha/halos
+  gda audio [ROOT] [--json|--sarif] [--strict]               Audit WAV headers, clipping, silence, and sample rates
+  gda graph [ROOT] [--mermaid|--dot|--json]                  Export script dependency graph
+  gda frames FILE.csv TARGET_FPS [--json] [--column NAME]    Compute p50/p95/p99 frame pacing against FPS budget
+  gda report FILE.json [...] [--json|--sarif]                Consolidate review reports into Markdown/JSON/SARIF
+  gda watch [ROOT] [--interval MS] [--once]                  Re-run incremental architecture analysis on changes
+
+Workflow, State & Setup:
+  gda init --engine <godot|unity|web|bevy> [--root DIR] [--layered] [--json]  Scaffold a minimal game workspace
+  gda next [ROOT] [/phase | --intent TEXT] [--json]          Suggest the state-gated GDA route
+  gda state init|get|set ...                                 Manage locked 30-line docs/STATE.md atomically
+  gda routes                                                 List all 29 GDA routes and module paths
+  gda hosts [--root DIR]                                     Detect installed AI coding hosts and GDA copies
+  gda install|update|uninstall --host NAME [--root DIR] [--dry-run]  Manage portable GDA skill installation
+  gda mcp [--workspace DIR | --allow-any-root]               Start stdio MCP server (or `gda mcp config --host NAME`)
+  gda completions <bash|zsh|powershell>                      Print shell completion script";
     match args.first().and_then(|v| v.to_str()) {
         Some("--version") if args.len() == 1 => {
             println!("gda {}", env!("CARGO_PKG_VERSION"));
@@ -148,27 +173,29 @@ fn run() -> Result<bool, String> {
                 .and_then(|v| v.to_str())
                 .is_some_and(|s| matches!(s, "-h" | "--help"))
             {
-                println!("Usage: gda next [ROOT] [/phase]\ngda next [ROOT] --intent TEXT");
+                println!("Usage: gda next [ROOT] [/phase] [--json]\ngda next [ROOT] --intent TEXT [--json]");
                 return Ok(true);
             }
-            if args.get(1).is_some_and(|s| s == "--intent") && args.len() == 3 {
-                let hint = intent::suggest(args[2].to_str().ok_or("Invalid intent")?)?;
-                return project::next(std::path::Path::new("."), Some(hint));
+            let filtered: Vec<_> = args[1..].iter().filter(|a| *a != "--json").collect();
+            if filtered.first().is_some_and(|s| *s == "--intent") && filtered.len() == 2 {
+                let hint = intent::suggest(filtered[1].to_str().ok_or("Invalid intent")?)?;
+                return project::next(Path::new("."), Some(hint));
             }
-            if args.get(2).is_some_and(|s| s == "--intent") && args.len() == 4 {
-                let hint = intent::suggest(args[3].to_str().ok_or("Invalid intent")?)?;
-                return project::next(std::path::Path::new(&args[1]), Some(hint));
+            if filtered.get(1).is_some_and(|s| *s == "--intent") && filtered.len() == 3 {
+                let hint = intent::suggest(filtered[2].to_str().ok_or("Invalid intent")?)?;
+                return project::next(Path::new(filtered[0]), Some(hint));
             }
-            if args.len() > 3 || args.iter().skip(1).any(|a| a == "--intent") {
+            if filtered.len() > 2 || filtered.iter().any(|a| *a == "--intent") {
                 return Err(
-                    "Usage: gda next [ROOT] [/phase]\ngda next [ROOT] --intent TEXT".into(),
+                    "Usage: gda next [ROOT] [/phase] [--json]\ngda next [ROOT] --intent TEXT [--json]"
+                        .into(),
                 );
             }
-            let root = args
-                .get(1)
-                .map(std::path::Path::new)
-                .unwrap_or(std::path::Path::new("."));
-            return project::next(root, args.get(2).and_then(|v| v.to_str()));
+            let root = filtered
+                .first()
+                .map(|v| Path::new(*v))
+                .unwrap_or(Path::new("."));
+            return project::next(root, filtered.get(1).and_then(|v| v.to_str()));
         }
         Some("routes") if args.len() == 1 => {
             for (route, path) in project::routes() {
@@ -188,32 +215,58 @@ fn run() -> Result<bool, String> {
         Some("state") => return state::run(&args[1..]),
         Some("mcp") => return mcp::run(&args[1..]),
         Some("completions") => {
-            let shell = args
-                .get(1)
-                .and_then(|v| v.to_str())
+            if args.len() != 2 {
+                return Err("Usage: gda completions <bash|zsh|powershell>".into());
+            }
+            let shell = args[1]
+                .to_str()
                 .ok_or("Usage: gda completions <bash|zsh|powershell>")?;
             return completions(shell);
         }
         Some("doctor" | "validate") => {
+            let is_validate = args[0] == "validate";
             let mut machine = false;
+            let mut full = false;
+            let mut rescue = false;
+            let mut strict = false;
             let mut root = None;
             for arg in &args[1..] {
                 match arg.to_str() {
                     Some("-h" | "--help") => {
-                        println!("Usage: gda {} [ROOT] [--json]", args[0].to_string_lossy());
+                        if is_validate {
+                            println!("Usage: gda validate [ROOT] [--json]");
+                        } else {
+                            println!(
+                                "Usage: gda doctor [ROOT] [--full | --rescue] [--strict] [--json]"
+                            );
+                        }
                         return Ok(true);
                     }
                     Some("--json") => machine = true,
-                    Some(s) if s.starts_with('-') => return Err(usage.into()),
-                    _ if root.is_none() => root = Some(std::path::Path::new(arg)),
+                    Some("--full") if !is_validate => full = true,
+                    Some("--rescue") if !is_validate => rescue = true,
+                    Some("--strict") if !is_validate => strict = true,
+                    Some(s) if s.starts_with('-') => {
+                        return Err(format!(
+                            "Unknown flag '{s}' for `gda {}`. Run `gda {} --help`.",
+                            args[0].to_string_lossy(),
+                            args[0].to_string_lossy()
+                        ))
+                    }
+                    _ if root.is_none() => root = Some(Path::new(arg)),
                     _ => return Err(usage.into()),
                 }
             }
-            let root = root.unwrap_or(std::path::Path::new("."));
-            return project::inspect(root, args[0] == "validate", machine);
+            let root = root.unwrap_or(Path::new("."));
+            return project::inspect(root, is_validate, machine, full, rescue, strict);
         }
         Some("frames") => {}
-        _ => return Err(usage.into()),
+        Some(other) => {
+            return Err(format!(
+                "Unknown command '{other}'. Run `gda --help` for usage."
+            ))
+        }
+        None => return Err(usage.into()),
     }
 
     let mut machine = false;
@@ -251,15 +304,13 @@ fn run() -> Result<bool, String> {
         .filter(|v| *v > 0)
         .ok_or("FPS must be a positive integer")?;
     let budget = 1000.0 / f64::from(fps);
-    let meta = std::fs::symlink_metadata(positional[0]).map_err(|e| e.to_string())?;
-    if meta.file_type().is_symlink() || !meta.is_file() {
-        return Err("Refusing symlink or non-regular frame trace file".into());
-    }
-    if meta.len() > 64 * 1024 * 1024 {
-        return Err("Frame trace CSV exceeds 64 MiB limit".into());
-    }
-    let file = File::open(positional[0]).map_err(|e| e.to_string())?;
-    let frames = samples(BufReader::new(file), column.as_deref())?;
+    let bytes = walk::read_bounded_bytes(
+        Path::new(positional[0]),
+        64 * 1024 * 1024,
+        "Frame trace CSV",
+    )
+    .map_err(|e| e.to_string())?;
+    let frames = samples(Cursor::new(bytes), column.as_deref())?;
     let p50 = percentile(&frames, 50);
     let p95 = percentile(&frames, 95);
     let p99 = percentile(&frames, 99);

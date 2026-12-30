@@ -1,6 +1,7 @@
 use crate::{
     analyze,
     architecture::{contains_marker, lex_strip, read_text_lossy, AnalyzeConfig},
+    walk,
 };
 use serde_json::{json, Value};
 use std::{ffi::OsString, fs, io, path::Path};
@@ -23,6 +24,9 @@ const MAX_DEPTH: usize = 32;
 const MAX_FILES: usize = 20_000;
 
 fn has_non_empty_call_args(line: &str, call: &str) -> bool {
+    if !contains_marker(line, call) {
+        return false;
+    }
     let Some((_, tail)) = line.split_once(call) else {
         return false;
     };
@@ -288,9 +292,31 @@ fn declares_raf_loop(trimmed: &str, raf_names: &std::collections::BTreeSet<Strin
     false
 }
 
-fn check_web_script(rel: &str, text: &str, findings: &mut Vec<Value>) {
-    let (_, code) = lex_strip(text, false);
-    let raf_names = raf_callback_names(&code);
+fn is_web_update_decl(trimmed: &str) -> bool {
+    let mut s = trimmed;
+    for kw in [
+        "export ",
+        "default ",
+        "public ",
+        "protected ",
+        "private ",
+        "override ",
+        "async ",
+        "function ",
+    ] {
+        if let Some(rest) = s.strip_prefix(kw) {
+            s = rest.trim_start();
+        }
+    }
+    s.starts_with("update(")
+        && !trimmed.ends_with(';')
+        && (trimmed.contains('{')
+            || trimmed.starts_with("function ")
+            || trimmed.starts_with("async function "))
+}
+
+fn check_web_script(rel: &str, code: &str, findings: &mut Vec<Value>) {
+    let raf_names = raf_callback_names(code);
     let mut in_loop = false;
     let mut brace_depth: i32 = 0;
     let mut loop_depth: Option<i32> = None;
@@ -303,9 +329,7 @@ fn check_web_script(rel: &str, text: &str, findings: &mut Vec<Value>) {
         }
         let is_on_update = contains_marker(trimmed, "onUpdate(")
             && (trimmed.contains("=>") || trimmed.contains("function"));
-        let is_update_decl = contains_marker(trimmed, "update(")
-            && !trimmed.contains(".update(")
-            && !trimmed.ends_with(';');
+        let is_update_decl = is_web_update_decl(trimmed);
         let is_raf_loop = declares_raf_loop(trimmed, &raf_names);
         let single_line_arrow = is_on_update && trimmed.contains("=>") && !trimmed.contains('{');
         if single_line_arrow {
@@ -442,7 +466,7 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
     let mut findings = Vec::new();
     let mut files_scanned = 0usize;
     let mut pending = vec![(root.clone(), 0usize)];
-    let mut godot_project: Option<String> = None;
+    let mut godot_projects: Vec<(String, String)> = Vec::new();
     let cfg = AnalyzeConfig::load(&root)?;
     let mut scripts = 0usize;
     let mut oversized = 0usize;
@@ -454,12 +478,13 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             let path = entry.path();
-            let kind = entry.file_type()?;
+            let meta = fs::symlink_metadata(&path)?;
             let name = entry.file_name();
             let name = name.to_string_lossy();
-            if kind.is_symlink() || name.starts_with('.') {
+            if walk::is_redirected(&path, &meta) || name.starts_with('.') {
                 continue;
             }
+            let kind = meta.file_type();
             if kind.is_dir() {
                 if !analyze::excluded_dir(&name) && !cfg.ignore_dirs.contains(name.as_ref()) {
                     pending.push((path, depth + 1));
@@ -478,15 +503,17 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
                 .unwrap()
                 .to_string_lossy()
                 .replace('\\', "/");
-            if rel == "project.godot" && entry.metadata()?.len() <= 256_000 {
-                godot_project = fs::read_to_string(&path).ok();
+            if name == "project.godot" {
+                if let Ok(proj_text) = walk::read_bounded_lossy(&path, 256_000, &rel) {
+                    godot_projects.push((rel, proj_text));
+                }
                 continue;
             }
             let ext = path.extension().and_then(|x| x.to_str()).unwrap_or("");
             if !matches!(ext, "gd" | "cs" | "ts" | "js" | "tsx" | "mjs" | "rs") {
                 continue;
             }
-            if entry.metadata()?.len() > 4_000_000 {
+            if meta.len() > 4_000_000 {
                 oversized += 1;
                 continue;
             }
@@ -501,22 +528,31 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
         }
     }
 
-    if let Some(proj) = godot_project.filter(|_| cfg.pixel_art) {
-        let filter = proj
-            .lines()
-            .enumerate()
-            .filter_map(|(i, line)| {
-                let (key, value) = line.split_once('=')?;
-                matches!(
-                    key.trim(),
-                    "textures/canvas_textures/default_texture_filter" | "default_texture_filter"
-                )
-                .then_some((i + 1, value.split(';').next()?.trim()))
-            })
-            .last();
-        if !matches!(filter, Some((_, "0"))) {
-            push_finding(&mut findings,"godot-pixel-filter","warning","project.godot",filter.map_or(1,|f|f.0),
-            "pixel_art enabled in .gdarc.json. Check textures/canvas_textures/default_texture_filter=0 (Nearest).");
+    if cfg.pixel_art {
+        for (rel, proj) in &godot_projects {
+            let filter = proj
+                .lines()
+                .enumerate()
+                .filter_map(|(i, line)| {
+                    let (key, value) = line.split_once('=')?;
+                    matches!(
+                        key.trim(),
+                        "textures/canvas_textures/default_texture_filter"
+                            | "default_texture_filter"
+                    )
+                    .then_some((i + 1, value.split(';').next()?.trim()))
+                })
+                .last();
+            if !matches!(filter, Some((_, "0"))) {
+                push_finding(
+                    &mut findings,
+                    "godot-pixel-filter",
+                    "warning",
+                    rel,
+                    filter.map_or(1, |f| f.0),
+                    "pixel_art enabled in .gdarc.json. Check textures/canvas_textures/default_texture_filter=0 (Nearest).",
+                );
+            }
         }
     }
     findings.retain_mut(|item| {

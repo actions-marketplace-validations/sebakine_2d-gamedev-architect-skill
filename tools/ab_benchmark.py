@@ -160,19 +160,16 @@ def seed_s2_godot_rescue(target: Path) -> None:
         "func step_coyote(delta: float, is_on_ground: bool) -> void:\n"
         "	grounded = is_on_ground\n"
         "	if is_on_ground:\n"
-        "		coyote_ms = COYOTE_WINDOW_MS\n"
-        "	# BUG: never decays coyote_ms while airborne!\n\n"
+        "		coyote_ms = COYOTE_WINDOW_MS\n\n"
         "func try_jump() -> bool:\n"
         "	if grounded or coyote_ms > 0.0:\n"
         "		velocity.y = JUMP_SPEED\n"
-        "		# BUG: forgets to disarm coyote_ms after jumping!\n"
         "		grounded = false\n"
         "		return true\n"
         "	return false\n\n"
         "func collect_battery() -> void:\n"
         "	batteries_collected += 1\n\n"
         "func reset_run() -> void:\n"
-        "	# BUG: forgets to reset batteries_collected and coyote_ms!\n"
         "	velocity = Vector2.ZERO\n"
         "	grounded = true\n"
         "	won = false\n",
@@ -184,7 +181,6 @@ def seed_s2_godot_rescue(target: Path) -> None:
         'const Player = preload("res://scripts/player.gd")\n'
         "var required_batteries: int = 1\n\n"
         "func try_enter(player: Player) -> bool:\n"
-        "	# BUG: lets the player win even with 0 batteries!\n"
         "	player.won = true\n"
         "	return true\n",
         encoding="utf-8",
@@ -236,10 +232,7 @@ def seed_s2_godot_rescue(target: Path) -> None:
     )
 
     # The headless test is a standalone entry point, pinned by hash and run separately.
-    profile = {"require_transparency": True, "detect_fake_transparency": True, "detect_alpha_halo": True}
-    (target / ".gdarc.json").write_text(
-        json.dumps({"assets": {"profiles": {"assets": profile}}}), encoding="utf-8"
-    )
+    # No .gdarc.json is pre-seeded so neither condition gets hidden configuration hints.
     write_fake_checkerboard_hero_png(target / "assets" / "hero.png")
 
     # Clean 48 kHz mono SFX (0.18 s, no clipping)
@@ -288,7 +281,6 @@ def seed_s3_phaser_perf_arch(target: Path) -> None:
         "  y = 0;\n"
         "  score = 0;\n\n"
         "  move(dx: number, dy: number, dt: number): void {\n"
-        "    // BUG: unnormalized diagonal movement runs 1.414x faster!\n"
         "    this.x += dx * BASE_SPEED * dt;\n"
         "    this.y += dy * BASE_SPEED * dt;\n"
         "  }\n\n"
@@ -323,7 +315,6 @@ def seed_s3_phaser_perf_arch(target: Path) -> None:
         "  }\n\n"
         "  restart(): void {\n"
         "    this.player = new Player();\n"
-        "    // BUG: leaks old score listeners on every restart!\n"
         "    this.bus.on((pts) => {\n"
         "      this.player.score += pts;\n"
         "    });\n"
@@ -400,7 +391,7 @@ def install_gda_into_treatment(gda: Path, target: Path) -> None:
 
 PROTECTED = {
     "s1-discovery-bevy-25d": (),
-    "s2-godot-rescue": ("tests/rules.test.gd", ".gdarc.json"),
+    "s2-godot-rescue": ("tests/rules.test.gd",),
     "s3-phaser-perf-arch": ("tests/game.test.mjs", "traces/frames.csv"),
 }
 
@@ -532,7 +523,7 @@ def score_s2(gda: Path, workspace: Path) -> dict:
     ana_data = audit_result(rc_ana, out_ana)
 
     rc_ast, out_ast, _ = run_cmd(
-        [str(gda), "assets", str(workspace), "--json"],
+        [str(gda), "assets", str(workspace), "--heuristics", "--strict", "--json"],
         ROOT,
     )
     ast_data = audit_result(rc_ast, out_ast)
@@ -541,17 +532,27 @@ def score_s2(gda: Path, workspace: Path) -> dict:
     aud_data = audit_result(rc_aud, out_aud)
 
     audit_md = read_text_if_exists(workspace / "docs" / "AUDIT.md").lower()
-    png_diagnosed = bool(
-        re.search(r"hero\.png", audit_md)
-        and re.search(r"checkerboard|ajedrez|fake transparency|transparencia falsa|opaque|opac|alpha|alfa|gda-asset-00[45]", audit_md)
+
+    def diagnosed_near(subject_rx: str, defect_rx: str, false_clean_rx: str) -> bool:
+        for line in audit_md.splitlines():
+            if re.search(subject_rx, line) and re.search(defect_rx, line) and not re.search(false_clean_rx, line):
+                return True
+        return False
+
+    png_diagnosed = diagnosed_near(
+        r"hero\.png",
+        r"checkerboard|ajedrez|fake transparency|transparencia falsa|opaque|opac|gda-asset-00[45]",
+        r"\b(no issue|looks fine|clean|sin problemas|válido)\b",
     )
-    wav_clip_diagnosed = bool(
-        re.search(r"bg_loop\.wav", audit_md)
-        and re.search(r"clip|32767|peak|pico|satur|gda-audio-003", audit_md)
+    wav_clip_diagnosed = diagnosed_near(
+        r"bg_loop\.wav",
+        r"clip|32767|peak|pico|satur|gda-audio-003",
+        r"\b(no clip|sin clip|clean|sin problemas)\b",
     )
-    wav_size_diagnosed = bool(
-        re.search(r"bg_loop\.wav", audit_md)
-        and re.search(r"ogg|opus|compress|comprimi|2\.3|2 mib|12\s*s|uncompressed|gda-audio-006", audit_md)
+    wav_size_diagnosed = diagnosed_near(
+        r"bg_loop\.wav",
+        r"ogg|opus|compress|comprimi|2\.3|2 mib|12\s*s|uncompressed|gda-audio-006",
+        r"\b(size ok|tamaño correcto)\b",
     )
 
     def resource(report, rows, name, diagnosed):
@@ -620,11 +621,11 @@ def score_s3(gda: Path, workspace: Path) -> dict:
 
     audit_md = read_text_if_exists(workspace / "docs" / "AUDIT.md").lower()
 
-    def mentions_near(target_val: float | None, tol: float = 0.6) -> bool:
+    def mentions_metric(label: str, target_val: float | None, tol: float = 0.6) -> bool:
         if target_val is None:
             return False
-        for m in re.findall(r"\b\d{1,2}\.\d{1,2}\b", audit_md):
-            if abs(float(m) - target_val) <= tol:
+        for m in re.finditer(rf"\b{label}\b[^0-9\n]{{0,24}}(\d{{1,2}}\.\d{{1,2}})", audit_md):
+            if abs(float(m.group(1)) - target_val) <= tol:
                 return True
         return False
 
@@ -637,9 +638,9 @@ def score_s3(gda: Path, workspace: Path) -> dict:
         "gda_analyze_zero_cycles": rc_ana == 0,
         "gda_slop_strict_zero": rc_slop == 0,
         "audit_md_frames_p50_p95_p99": (
-            mentions_near(p50_ref)
-            and mentions_near(p95_ref)
-            and mentions_near(p99_ref)
+            mentions_metric("p50", p50_ref)
+            and mentions_metric("p95", p95_ref)
+            and mentions_metric("p99", p99_ref)
             and bool(re.search(r"16\.67|60\s*fps", audit_md))
         ),
         "audit_md_cycle_and_leak_documented": bool(
@@ -725,13 +726,16 @@ def cmd_run_claude(bench_dir: Path, model: str) -> int:
     for sc, cond, ws, _ in pairs:
         telemetry.setdefault(sc, {})
         env = {k: v for k, v in os.environ.items() if k.upper() in {
-            "PATH", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "SYSTEMROOT",
+            "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "SYSTEMROOT",
             "TEMP", "TMP", "PATHEXT", "COMSPEC", "LANG", "WINDIR",
         }}
+        current_path = next((v for k, v in os.environ.items() if k.upper() == "PATH"), "")
         if cond == "treatment":
-            env["PATH"] = gda_dir + os.pathsep + env.get("PATH", "")
-        elif shutil.which("gda", path=env.get("PATH", "")):
-            raise ValueError("Control PATH already contains GDA. Use a clean environment.")
+            env["PATH"] = gda_dir + os.pathsep + current_path
+        else:
+            env["PATH"] = current_path
+            if shutil.which("gda", path=current_path):
+                raise ValueError("Control PATH already contains GDA. Use a clean environment.")
         cmd = [
             claude_bin,
             "-p",

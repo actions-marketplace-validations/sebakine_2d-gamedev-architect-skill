@@ -1,6 +1,6 @@
 # First Session
 
-Install GDA with **one** method: the [Claude Official Directory](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory), the [standalone ZIP](installation.md), `gda install --host cursor --root ../game`, `npx skills add sebakine/2d-gamedev-architect-skill --list`, or `python scripts/install.py --host antigravity --root ../game`.
+Install GDA with **one** method: the [Claude Official Directory](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory), the [standalone ZIP](installation.md), `gda install --host cursor --root ../game`, or `npx skills add sebakine/2d-gamedev-architect-skill --list`.
 
 Open a new session in your game root and describe your idea in plain language:
 
@@ -8,4 +8,4 @@ Open a new session in your game root and describe your idea in plain language:
 
 GDA brainstorms 2–3 options, recommends an engine and visual/audio track with evidence, and waits for your explicit approval before writing `docs/GDD.md`, `docs/STATE.md`, and `docs/LESSONS.md`. From there, move step by step through `/plan`, `/arch`, `/prototype` (graybox proof), `/art` (production art/lighting/audio pass), `/juice`, and `/qa` (automated tests + real rendered screenshot inspection).
 
-On an **existing game**, start read-only with `/doctor` or run the local Rust CLI (`gda doctor .`, `gda analyze . --strict`, `gda slop . --strict`, and on development builds `gda init --engine godot --root .`, `gda assets . --json`, `gda audio . --strict`, or `gda next --intent "my game crashes"`).
+On an **existing game**, start read-only with `/doctor` or run the local Rust CLI (`gda doctor . --full` or `--rescue`, `gda analyze . --strict`, `gda slop . --strict`, `gda init --engine godot --root .`, `gda assets . --heuristics --json`, `gda audio . --strict`, or `gda next --intent "my game crashes"`).

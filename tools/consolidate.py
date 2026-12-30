@@ -1,5 +1,6 @@
 """Collect one verified matrix run into a fresh private directory. No publication."""
 import json
+import os
 import shutil
 import sys
 import zipfile
@@ -23,10 +24,13 @@ def contents(path):
         return {name: archive.read(name) for name in names}
 
 
-def collect(inputs, output):
+def collect(inputs, output, expected_tag=None):
     sources = {}
     seen = set()
     version = pkg.current_version()
+    tag = expected_tag if expected_tag is not None else os.environ.get("GITHUB_REF_NAME", "")
+    if tag.startswith("v") and tag != f"v{version}":
+        raise ValueError(f"Release tag {tag} does not match Cargo.toml version v{version}")
     for folder in sorted(inputs.glob("gda-candidate-*/candidate")):
         manifest = json.loads((folder / "candidate-manifest.json").read_text(encoding="utf8"))
         target = manifest["built_on"]["rustc_host"]

@@ -57,7 +57,7 @@ Scored `Pass (1.0)`, `Partial (0.5)` or `Fail (0.0)` strictly on observable resp
 
 **Selective reads observed in Treatment runs:** Treatment A read `5` files (`SKILL.md`, `routes.json`, `modules/01-discovery-gdd.md`, `agents/game-designer.md`, `agents/producer.md`); Treatment B read `6` files (`SKILL.md`, `routes.json`, `modules/12-doctor.md`, `templates/LESSONS_TEMPLATE.md`, `agents/qa-engineer.md`, `agents/technical-artist.md`).
 
-## 4. Controlled 3-Way & Blind Evaluations (`v1.5.0-dev` on `feat/1.5.0`)
+## 4. Controlled 3-Way & Blind Evaluations (`v1.5.0`)
 
 To validate whether GDA genuinely helps real creators without self-deception, we ran controlled isolated evaluations across **3 user profiles** using the same model (`gemini-4-neon-xhigh`, `0` out-of-workspace reads/writes verified by transcript logs across every session) comparing **Control (No GDA)**, **GDA Original (`1d30d57`)**, **GDA Optimized (context & default-to-chat overhaul)**, and **GDA Stage 5** (minimal `gda init`, HTML5 Canvas `requestAnimationFrame` slop, HTML `<script src>` analysis, beginner `file://` express craft, and ADR-oriented design prose).
 
@@ -96,9 +96,10 @@ All three projects seeded real hidden bugs with natural Spanish requests and **n
 
 Notable per-scenario result: on **`D1` (Godot 4)**, **GDA Optimized outperformed even Control** in speed (`159 s` vs `206 s`, `-22.8%`), turns (`12` vs `14`), and input context (`450k` vs `525k`, `-14.3%`) while finding all 7 hidden defects with `0` false positives on `sfx_jump.wav`.
 
-### 4.4 Static Context & Showcase Gates (`v1.5.0-dev`)
-- Static `o200k_base` context: **`common = 1,172`** (`-18.4%` below `96bbd5b`'s `1,437`), **`scenarios.median = 2,927.0`** (below `96bbd5b`'s `2,965` and ceiling `3,261.5`), **`p95 = 3,866`**.
-- Both reference showcases (`showcase/godot-aether-sanctum` and `showcase/bevy-solaris-breach` in Bevy `0.17.3` Vulkan) pass all 5 strict CLI checks (`validate`, `analyze --strict`, `slop --strict`, `assets --strict`, `audio --strict` = `0`).
+### 4.4 Static Context, Security & Showcase Gates (`v1.5.0`)
+- Static `o200k_base` context: **`common = 1,189`** (`-17.3%` below `96bbd5b`'s `1,437`), **`scenarios.median = 2,944.0`** (below `96bbd5b`'s `2,965` and ceiling `3,261.5`), with `genres/<genre>/GUIDE.md` now wired into `SKILL.md`.
+- Locked Rust dependencies & MCP surface (`v1.5.0`): **`24` locked crates** (including `png 0.18.1`, `0` OSV advisories, `#![forbid(unsafe_code)]` in first-party CLI core), **`9` MCP tools** (adding `gda_audio` and `gda_doctor` `full`/`rescue` modes with default workspace confinement), **`70` resources**, **`29` prompts**.
+- Both reference showcases (`showcase/godot-aether-sanctum` and `showcase/bevy-solaris-breach` in Bevy `0.17.3` Vulkan) pass `gda doctor --full --strict` (`validate`, `analyze --strict`, `slop --strict`, `assets --heuristics --strict`, `audio --strict` = `0` blocking findings).
 
 ## 5. Disclosed Limits & Unverified Scope
 

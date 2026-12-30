@@ -49,9 +49,11 @@ class BenchmarkTests(unittest.TestCase):
         except FileNotFoundError:
             self.skipTest("Build GDA first")
         ab.seed_s2_godot_rescue(self.root)
-        for command, rules in (("assets", {"GDA-ASSET-005"}),
-                               ("audio", {"GDA-AUDIO-003", "GDA-AUDIO-006"})):
-            rc, stdout, _ = ab.run_cmd([str(gda), command, str(self.root), "--json"], self.root)
+        self.assertFalse((self.root / ".gdarc.json").exists())
+        self.assertNotIn("# BUG:", (self.root / "scripts/player.gd").read_text(encoding="utf8"))
+        for args, rules in ((["assets", str(self.root), "--heuristics", "--json"], {"GDA-ASSET-005"}),
+                            (["audio", str(self.root), "--json"], {"GDA-AUDIO-003", "GDA-AUDIO-006"})):
+            rc, stdout, _ = ab.run_cmd([str(gda), *args], self.root)
             report = ab.audit_result(rc, stdout)
             self.assertTrue(rules <= {row["rule"] for row in report["findings"]})
 

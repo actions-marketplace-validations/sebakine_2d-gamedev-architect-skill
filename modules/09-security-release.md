@@ -1,6 +1,6 @@
 # /security — decide whether to ship
 
-Document trust boundaries in `docs/RELEASE.md`. Separate casual offline tampering, accidental corruption and adversarial online clients. Binary serialization alone provides no integrity. HMAC-SHA256 authenticates bytes with a shared secret and provides no confidentiality or public signature. Use maintained platform libraries. See [OWASP key storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html).
+Present trust boundaries in chat (write `docs/RELEASE.md` when preparing a release). Separate casual offline tampering, accidental corruption and adversarial online clients. Binary serialization alone provides no integrity. HMAC-SHA256 authenticates bytes with a shared secret and provides no confidentiality or public signature. Use maintained platform libraries. See [OWASP key storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html).
 
 ## Save contract
 

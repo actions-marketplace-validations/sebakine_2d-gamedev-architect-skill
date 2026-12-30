@@ -1,6 +1,6 @@
 # /playtest
 
-Role: qa-engineer. Use agents/qa-engineer.md for the review criteria.
+Role perspective: `qa-engineer` (open `agents/qa-engineer.md` only for a specific gap).
 
 Use `templates/PLAYTEST_TEMPLATE.md` on a clean exported build. Give each tester a clear goal without explaining controls, hidden rules or workarounds. Observe at least three consenting testers independently.
 

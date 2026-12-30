@@ -1,8 +1,10 @@
+use crate::walk;
 use serde_json::{json, Value};
-use std::{collections::BTreeSet, ffi::OsString, fs};
+use std::{collections::BTreeSet, ffi::OsString, path::Path};
 
 const SEVERITY: [&str; 4] = ["critical", "high", "medium", "low"];
 const MAX_REPORT_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_REPORT_FILES: usize = 64;
 
 fn field<'a>(row: &'a Value, key: &str) -> Result<&'a str, String> {
     row[key]
@@ -72,16 +74,13 @@ fn merge(reports: &[Value]) -> Result<Value, String> {
 }
 
 pub fn merge_files(paths: &[String]) -> Result<Value, String> {
+    if paths.len() > MAX_REPORT_FILES {
+        return Err(format!("Exceeds {MAX_REPORT_FILES} report file limit"));
+    }
     let mut reports = Vec::new();
     for file in paths {
-        let meta = fs::symlink_metadata(file).map_err(|e| format!("{file}: {e}"))?;
-        if meta.file_type().is_symlink() || !meta.is_file() {
-            return Err(format!("{file}: refusing symlink or non-regular file"));
-        }
-        if meta.len() > MAX_REPORT_BYTES {
-            return Err(format!("{file}: exceeds 16 MiB report limit"));
-        }
-        let text = fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+        let text = walk::read_bounded_string(Path::new(file), MAX_REPORT_BYTES, file)
+            .map_err(|e| format!("{file}: {e}"))?;
         let parsed = serde_json::from_str(text.trim_start_matches('\u{feff}'))
             .map_err(|e| format!("{file}: {e}"))?;
         reports.push(parsed);
@@ -117,7 +116,11 @@ fn to_sarif(report: &Value) -> Value {
             };
             let loc = item["location"].as_str().unwrap_or("");
             let (raw_uri, line) = match loc.rsplit_once(':') {
-                Some((file, num)) if num.parse::<u64>().is_ok() => (file, num.parse::<u64>().ok()),
+                Some((file, num)) => match num.parse::<u64>() {
+                    Ok(n) if n >= 1 => (file, Some(n)),
+                    Ok(_) => (file, None),
+                    Err(_) => (loc, None),
+                },
                 _ => (loc, None),
             };
             let uri = encode_sarif_uri(raw_uri);

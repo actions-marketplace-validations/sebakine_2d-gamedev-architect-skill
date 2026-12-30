@@ -76,8 +76,12 @@ class Matrix(unittest.TestCase):
             built_on=dict(rustc_host=target), current_cli_version=pkg.current_version(), artifacts=artifacts)))
 
     def test_collect(self):
-        self.assertEqual(len(consolidate.collect(self.root, self.output)), 8)
-        self.assertEqual(len(list(self.output.iterdir())), 9)
+        self.assertEqual(len(consolidate.collect(self.root, self.output, expected_tag=f"v{pkg.current_version()}")), 9)
+        self.assertEqual(len(list(self.output.iterdir())), 10)
+
+    def test_tag_mismatch_rejected(self):
+        with self.assertRaisesRegex(ValueError, "does not match Cargo.toml"):
+            consolidate.collect(self.root, self.output, expected_tag="v9.9.9")
 
     def test_bad_rows(self):
         sums = self.folders[0] / "SHA256SUMS.txt"

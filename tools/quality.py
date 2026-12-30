@@ -36,7 +36,7 @@ def main():
             args[0] = sys.executable
         print(command, flush=True)
         start = time.monotonic()
-        result = subprocess.run(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        result = subprocess.run(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
         (LOG / f"{name}.log").write_bytes(result.stdout)
         results.append(dict(step=name, code=result.returncode, seconds=round(time.monotonic() - start, 3)))
         (LOG / "summary.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf8")
