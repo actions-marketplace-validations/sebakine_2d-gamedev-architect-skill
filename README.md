@@ -110,7 +110,7 @@ gda slop . --strict           # Legacy Godot 3, mixed Unity input, hot-loop Find
 gda graph . --mermaid         # Export script dependency graph (Mermaid, DOT, or JSON)
 ```
 
-**Development build additions** (source build via `cargo install --path . --locked`): `gda assets . --json` audits PNG decode integrity, RGBA8 budgets, and opt-in fake-transparency/alpha-halo/palette heuristics; `gda next --intent "my game crashes"` maps English or Spanish phrases to the state-gated route.
+**Development build additions** (source build via `cargo install --path . --locked`): `gda init --engine <godot|unity|web|bevy>` scaffolds a clean game workspace without Python; `gda assets . --json` audits PNG integrity, RGBA8 budgets, and opt-in fake-transparency/alpha-halo/palette heuristics; `gda audio . --strict` audits WAV headers, clipping, silence, and sample rates; `gda slop` now checks 11 deterministic engine rules; and `gda next --intent "my game crashes"` maps English or Spanish phrases to the state-gated route.
 
 [Engine evidence](docs/VERSION-SUPPORT.md) · [GitHub Actions](docs/action.md) · [Frame pacing](docs/performance.md) · [CLI &amp; MCP](docs/cli.md) · [Troubleshooting](docs/troubleshooting.md) · [FAQ](docs/faq.md) · [Compatibility](docs/compatibility.md) · [Roadmap](ROADMAP.md)
 

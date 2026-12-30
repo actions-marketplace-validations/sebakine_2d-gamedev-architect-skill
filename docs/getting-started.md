@@ -8,4 +8,4 @@ Open a new session in your game root and describe your idea in plain language:
 
 GDA brainstorms 2–3 options, recommends an engine and visual/audio track with evidence, and waits for your explicit approval before writing `docs/GDD.md`, `docs/STATE.md`, and `docs/LESSONS.md`. From there, move step by step through `/plan`, `/arch`, `/prototype` (graybox proof), `/art` (production art/lighting/audio pass), `/juice`, and `/qa` (automated tests + real rendered screenshot inspection).
 
-On an **existing game**, start read-only with `/doctor` or run the local Rust CLI (`gda doctor .`, `gda analyze . --strict`, `gda slop . --strict`, and on development builds `gda assets . --json` or `gda next --intent "my game crashes"`).
+On an **existing game**, start read-only with `/doctor` or run the local Rust CLI (`gda doctor .`, `gda analyze . --strict`, `gda slop . --strict`, and on development builds `gda init --engine godot --root .`, `gda assets . --json`, `gda audio . --strict`, or `gda next --intent "my game crashes"`).

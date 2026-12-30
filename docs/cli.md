@@ -4,6 +4,7 @@ Install from the repository with `cargo install --path . --locked`. Alternativel
 
 | Command | What it checks |
 |---|---|
+| `gda init --engine <godot\|unity\|web\|bevy> [--root DIR] [--json]` | Development build only. Non-destructively scaffold `docs/`, `data/`, and clean `Domain`/`Application`/`Adapters` folders without Python |
 | `gda doctor ../game [--json]` | Identify root markers and check state if present |
 | `gda validate ../game [--json]` | Require state and flag conflicts for CI |
 | `gda next ../game /prototype` | Recommend a phase using state and prerequisites. [Routing guide](plugins.md) |
@@ -11,7 +12,8 @@ Install from the repository with `cargo install --path . --locked`. Alternativel
 | `gda state init\|get\|set ...` | Atomically initialize, read or update `docs/STATE.md` respecting `Locked` keys |
 | `gda analyze ../game [--index] [--strict]` | Static dependency/cycle/God Object/asset scan with explicit coverage (`gd`, `cs`, `js`/`ts`/`mjs`/`tsx`, `rs`; configurable via `.gdarc.json`) |
 | `gda assets ../game [--json\|--sarif] [--strict]` | Development build only. Decode static PNGs and check explicit project budgets and import rules. |
-| `gda slop ../game [--json] [--strict \| --fail-on error\|warning]` | Detect GameDev AI-slop anti-patterns (Godot 3 APIs, mixed Unity input, hot-loop Find/logs, FPS-dependent motion, Bevy Query unwraps, opt-in pixel filter) |
+| `gda audio ../game [--json\|--sarif] [--strict]` | Development build only. Audit WAV headers, size budgets, digital clipping, silence, and sample rates offline (JSON or SARIF 2.1.0). |
+| `gda slop ../game [--json] [--strict \| --fail-on error\|warning]` | Detect 11 GameDev AI-slop anti-patterns across Godot, Unity, Phaser/KAPLAY, and Bevy (legacy APIs, hot-loop loads/lookups/listeners/logs, mixed input, FPS-dependent motion, Bevy unwraps, opt-in pixel filter) |
 | `gda graph ../game [--mermaid\|--dot\|--json]` | Export the local script dependency graph as Mermaid, Graphviz DOT or JSON |
 | `gda watch ../game [--interval MS] [--once]` | Continuously watch and re-analyze using `.gda-index.json` when scripts change |
 | `gda report a.json b.json [--json\|--sarif]` | Consolidate review evidence to Markdown, JSON or SARIF 2.1.0 |
@@ -150,3 +152,16 @@ Exit 0 passes the selected policy. Exit 1 means errors or, with `--strict`, warn
 Only successfully decoded images contribute width × height × 4 bytes each, excluding mipmaps and compression. Equal budgets pass. The existing `analyze` command retains its header-only threshold (16 MiB by default, inclusive). Neither measures actual GPU allocations.
 
 The decoded size check limits both base RGBA8 and expanded output to 64 MiB by default (configurable from 1 byte to 256 MiB). The encoded file cap is 256 MiB and each axis is limited to 65,536 pixels. A separate 16 MiB decoder allocation budget applies. These are per-image safeguards, not a process memory guarantee. Dot entries, build/cache directories shared with analyze, configured ignore_dirs, symlinks and redirected Windows junctions/mount points are skipped (while ordinary local OneDrive cloud entries at their canonical path remain eligible). The walk stops with an error beyond depth 32 or 20,000 non-excluded entries. Other image formats are outside this audit; heuristics (`005`, `006`, `008`) are opt-in per profile directory and never block by default.
+
+## WAV audio audit (unreleased)
+
+Run `gda audio . [--json|--sarif] [--strict]` from a game root to validate uncompressed `.wav` assets offline with zero external dependencies (PCM 8/16/24/32-bit and IEEE float 32/64-bit, up to 64 MiB per file):
+
+| GDA-AUDIO rule | Level | Meaning |
+|---|---|---|
+| 001 / 007 | Error | Corrupt/truncated/unsupported WAV header or file exceeds 64 MiB safety limit |
+| 002 | Error | File exceeds configured `max_audio_mib` in `.gdarc.json` (default 10 MiB) |
+| 003 | Warning | Sustained digital clipping (`>= 4` consecutive samples at full scale `>= 0.999`) |
+| 004 | Warning | Entirely silent WAV (`peak < -80 dBFS`) |
+| 005 | Info | Non-standard game sample rate (not `44100` or `48000` Hz) |
+| 006 | Info | Long uncompressed WAV (`>= 2 MiB` and `>= 10s`) candidate for Ogg/Opus compression |

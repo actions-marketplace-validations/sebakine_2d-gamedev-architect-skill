@@ -110,7 +110,7 @@ gda slop . --strict           # Godot 3 antiguo, input mixto Unity, Find/logs en
 gda graph . --mermaid         # Exporta el grafo de scripts (Mermaid, DOT o JSON)
 ```
 
-**Novedades en rama de desarrollo** (compilando desde fuente con `cargo install --path . --locked`): `gda assets . --json` audita integridad de PNG, presupuestos RGBA8 y heurísticas opcionales de transparencia falsa/halo alfa/paleta; `gda next --intent "el juego se cierra"` mapea frases en español o inglés a la ruta respetando el estado.
+**Novedades en rama de desarrollo** (compilando desde fuente con `cargo install --path . --locked`): `gda init --engine <godot|unity|web|bevy>` crea la estructura limpia de un juego sin Python; `gda assets . --json` audita integridad PNG, presupuestos RGBA8 y heurísticas opcionales de transparencia falsa/halo alfa/paleta; `gda audio . --strict` audita cabeceras WAV, clipping, silencio y frecuencia de muestreo; `gda slop` ya cubre 11 reglas deterministas por motor; y `gda next --intent "el juego se cierra"` mapea frases en español o inglés a la ruta respetando el estado.
 
 [Pruebas por motor](docs/VERSION-SUPPORT.md) · [GitHub Actions](docs/action.md) · [Fluidez FPS](docs/performance.md) · [CLI y MCP](docs/cli.md) · [Solución de problemas](docs/troubleshooting.md) · [FAQ](docs/faq.md) · [Compatibilidad](docs/compatibility.md) · [Hoja de ruta](ROADMAP.md)
 

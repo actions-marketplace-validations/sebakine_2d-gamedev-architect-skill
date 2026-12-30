@@ -8,11 +8,15 @@ use std::{ffi::OsString, fs, io, path::Path};
 pub const RULES: &[&str] = &[
     "godot-legacy-api",
     "godot-pixel-filter",
+    "godot-hot-loop-load",
     "hot-loop-log",
     "fps-dependent-motion",
     "unity-hot-loop-find",
+    "unity-hot-loop-lookup",
     "unity-mixed-input",
+    "web-hot-loop-listener",
     "bevy-hot-unwrap",
+    "bevy-hot-loop-load",
 ];
 const MAX_DEPTH: usize = 32;
 const MAX_FILES: usize = 20_000;
@@ -117,6 +121,16 @@ fn check_gdscript(rel: &str, text: &str, findings: &mut Vec<Value>) {
                 "print() inside _process/_physics_process degrades frame pacing",
             );
         }
+        if (in_process || in_physics) && contains_marker(trimmed, "load(") {
+            push_finding(
+                findings,
+                "godot-hot-loop-load",
+                "error",
+                rel,
+                line_no,
+                "Synchronous load() inside _process/_physics_process causes frame hitches; preload or cache in _ready()",
+            );
+        }
         if in_process
             && (trimmed.contains("position +=") || trimmed.contains("global_position +="))
             && !trimmed.contains("delta")
@@ -182,6 +196,19 @@ fn check_csharp(rel: &str, text: &str, findings: &mut Vec<Value>) {
                     rel,
                     line_no,
                     "Scene lookup (Find/FindObjectOfType) inside Update/FixedUpdate causes spikes",
+                );
+            }
+            if contains_marker(trimmed, "GetComponent<")
+                || contains_marker(trimmed, "GetComponent(")
+                || contains_marker(trimmed, "Camera.main")
+            {
+                push_finding(
+                    findings,
+                    "unity-hot-loop-lookup",
+                    "error",
+                    rel,
+                    line_no,
+                    "GetComponent/Camera.main inside Update/FixedUpdate causes repeated lookup overhead; cache in Awake/Start",
                 );
             }
             if trimmed.contains("Debug.Log(") {
@@ -250,6 +277,16 @@ fn check_web_script(rel: &str, text: &str, findings: &mut Vec<Value>) {
                     "console.log() inside frame update loop degrades browser frame pacing",
                 );
             }
+            if contains_marker(trimmed, "addEventListener(") || trimmed.contains(".on(") {
+                push_finding(
+                    findings,
+                    "web-hot-loop-listener",
+                    "error",
+                    rel,
+                    line_no,
+                    "Registering event listeners inside frame update loop leaks callbacks every frame",
+                );
+            }
             continue;
         }
         if is_update_decl || is_on_update {
@@ -264,6 +301,16 @@ fn check_web_script(rel: &str, text: &str, findings: &mut Vec<Value>) {
                 rel,
                 line_no,
                 "console.log() inside frame update loop degrades browser frame pacing",
+            );
+        }
+        if in_loop && (contains_marker(trimmed, "addEventListener(") || trimmed.contains(".on(")) {
+            push_finding(
+                findings,
+                "web-hot-loop-listener",
+                "error",
+                rel,
+                line_no,
+                "Registering event listeners inside frame update loop leaks callbacks every frame",
             );
         }
         for ch in trimmed.chars() {
@@ -286,10 +333,31 @@ fn check_rust_bevy(rel: &str, text: &str, findings: &mut Vec<Value>) {
     match crate::rust_scan::checks(text) {
         Ok(hits) => {
             for (rule, line) in hits {
-                if rule == "bevy-hot-unwrap" {
-                    push_finding(findings,rule,"error",rel,line,"Query single-result unwrap can panic with zero or multiple entities. Handle the result explicitly.");
-                } else {
-                    push_finding(findings,rule,"warning",rel,line,"println! in a Bevy query system. Check its schedule and gate logging if it runs every frame.");
+                match rule {
+                    "bevy-hot-unwrap" => push_finding(
+                        findings,
+                        rule,
+                        "error",
+                        rel,
+                        line,
+                        "Query single-result unwrap can panic with zero or multiple entities. Handle the result explicitly.",
+                    ),
+                    "bevy-hot-loop-load" => push_finding(
+                        findings,
+                        rule,
+                        "warning",
+                        rel,
+                        line,
+                        "AssetServer::load() inside a Bevy Query system; verify schedule or cache handles on Startup.",
+                    ),
+                    _ => push_finding(
+                        findings,
+                        rule,
+                        "warning",
+                        rel,
+                        line,
+                        "println! in a Bevy query system. Check its schedule and gate logging if it runs every frame.",
+                    ),
                 }
             }
         }

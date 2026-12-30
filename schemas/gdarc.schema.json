@@ -42,11 +42,15 @@
         "enum": [
           "godot-legacy-api",
           "godot-pixel-filter",
+          "godot-hot-loop-load",
           "hot-loop-log",
           "fps-dependent-motion",
           "unity-hot-loop-find",
+          "unity-hot-loop-lookup",
           "unity-mixed-input",
-          "bevy-hot-unwrap"
+          "web-hot-loop-listener",
+          "bevy-hot-unwrap",
+          "bevy-hot-loop-load"
         ]
       },
       "additionalProperties": {

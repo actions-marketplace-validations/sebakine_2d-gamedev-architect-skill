@@ -131,8 +131,29 @@ fn is_test_fn(attrs: &[syn::Attribute]) -> bool {
 #[derive(Default)]
 struct BevyChecks {
     query: BTreeSet<String>,
+    asset_servers: BTreeSet<String>,
     issues: Vec<(&'static str, usize)>,
 }
+
+fn is_asset_server_res(t: &syn::TypePath) -> bool {
+    let Some(last) = t.path.segments.last() else {
+        return false;
+    };
+    if last.ident != "Res" {
+        return false;
+    }
+    let syn::PathArguments::AngleBracketed(args) = &last.arguments else {
+        return false;
+    };
+    args.args.iter().any(|arg| {
+        matches!(
+            arg,
+            syn::GenericArgument::Type(Type::Path(inner))
+                if inner.path.segments.last().is_some_and(|s| s.ident == "AssetServer")
+        )
+    })
+}
+
 impl<'ast> Visit<'ast> for BevyChecks {
     fn visit_item_mod(&mut self, m: &'ast syn::ItemMod) {
         if is_cfg_test(&m.attrs) {
@@ -144,7 +165,8 @@ impl<'ast> Visit<'ast> for BevyChecks {
         if is_test_fn(&f.attrs) || is_cfg_test(&f.attrs) {
             return;
         }
-        let previous = std::mem::take(&mut self.query);
+        let prev_query = std::mem::take(&mut self.query);
+        let prev_assets = std::mem::take(&mut self.asset_servers);
         for input in &f.sig.inputs {
             let FnArg::Typed(arg) = input else { continue };
             let (Pat::Ident(p), Type::Path(t)) = (&*arg.pat, &*arg.ty) else {
@@ -152,10 +174,13 @@ impl<'ast> Visit<'ast> for BevyChecks {
             };
             if t.path.segments.last().is_some_and(|s| s.ident == "Query") {
                 self.query.insert(p.ident.to_string());
+            } else if is_asset_server_res(t) {
+                self.asset_servers.insert(p.ident.to_string());
             }
         }
         visit::visit_item_fn(self, f);
-        self.query = previous;
+        self.query = prev_query;
+        self.asset_servers = prev_assets;
     }
     fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
         if call.method == "unwrap" {
@@ -173,6 +198,17 @@ impl<'ast> Visit<'ast> for BevyChecks {
                                 .push(("bevy-hot-unwrap", call.method.span().start().line));
                         }
                     }
+                }
+            }
+        } else if !self.query.is_empty() && call.method == "load" {
+            if let Expr::Path(srv) = &*call.receiver {
+                if srv
+                    .path
+                    .get_ident()
+                    .is_some_and(|id| self.asset_servers.contains(&id.to_string()))
+                {
+                    self.issues
+                        .push(("bevy-hot-loop-load", call.method.span().start().line));
                 }
             }
         }

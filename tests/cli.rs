@@ -948,3 +948,250 @@ fn hardening_intent_mcp_slop_utf8_and_assets_root() {
 
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn init_command_scaffolds_non_destructively_and_rejects_conflicts() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-init-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+
+    let first = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .args(["init", "--engine", "bevy", "--root"])
+        .arg(&root)
+        .arg("--json")
+        .output()
+        .unwrap();
+    assert!(first.status.success(), "{first:?}");
+    let first_json: serde_json::Value = serde_json::from_slice(&first.stdout).unwrap();
+    assert_eq!(first_json["created_files"], 8);
+    assert!(root.join("src/features/Movement/Domain").is_dir());
+    assert!(root.join("tests").is_dir());
+    let state_txt = fs::read_to_string(root.join("docs/STATE.md")).unwrap();
+    assert!(state_txt.contains("Engine=bevy"));
+    assert!(state_txt.contains("Locked=Engine"));
+
+    // Preserve existing user edits on repeat init.
+    fs::write(root.join("docs/GDD.md"), "my custom gdd\n").unwrap();
+    let second = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .args(["init", "--engine", "bevy", "--root"])
+        .arg(&root)
+        .arg("--json")
+        .output()
+        .unwrap();
+    assert!(second.status.success(), "{second:?}");
+    let second_json: serde_json::Value = serde_json::from_slice(&second.stdout).unwrap();
+    assert_eq!(second_json["created_files"], 0);
+    assert_eq!(second_json["preserved"].as_array().unwrap().len(), 8);
+    assert_eq!(
+        fs::read_to_string(root.join("docs/GDD.md")).unwrap(),
+        "my custom gdd\n"
+    );
+
+    // Reject conflicting engine against existing STATE.md and markers.
+    let conflict = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .args(["init", "--engine", "godot", "--root"])
+        .arg(&root)
+        .output()
+        .unwrap();
+    assert_eq!(conflict.status.code(), Some(2));
+
+    // Reject initializing inside the GDA skill repository itself.
+    let skill_refuse = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .args(["init", "--engine", "godot", "--root", "."])
+        .output()
+        .unwrap();
+    assert_eq!(skill_refuse.status.code(), Some(2));
+
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn slop_new_hot_loop_rules_positive_and_negative_corpus() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-slop-v2-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+
+    // Negative fixtures (must produce 0 findings).
+    fs::write(
+        root.join("clean_godot.gd"),
+        "extends Node2D\nfunc _ready():\n\tvar a = load(\"res://a.tscn\")\nfunc _process(delta):\n\tvar b = preload(\"res://b.tscn\")\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("CleanUnity.cs"),
+        "class CleanUnity {\n  void Awake() {\n    var rb = GetComponent<Rigidbody2D>();\n    var cam = Camera.main;\n  }\n  void Update() {\n    int ok = 1;\n  }\n}\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("clean_web.js"),
+        "function create() {\n  window.addEventListener('click', fn);\n  bus.on('score', fn);\n}\nfunction update() {\n  step();\n}\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("clean_bevy.rs"),
+        "use bevy::prelude::*;\nfn setup(assets: Res<AssetServer>) {\n  let _h: Handle<Image> = assets.load(\"hero.png\");\n}\n",
+    )
+    .unwrap();
+
+    let clean = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["slop", "--json", "--strict"])
+        .output()
+        .unwrap();
+    assert!(clean.status.success(), "{clean:?}");
+
+    // Positive fixtures (all 4 new rules must trigger).
+    fs::write(
+        root.join("bad_godot.gd"),
+        "extends Node2D\nfunc _physics_process(delta):\n\tvar s = load(\"res://bullet.tscn\")\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("BadUnity.cs"),
+        "class BadUnity {\n  void Update() {\n    var rb = GetComponent<Rigidbody2D>();\n    var cam = Camera.main;\n  }\n}\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("bad_web.ts"),
+        "function update() {\n  window.addEventListener('keydown', onKey);\n}\nonUpdate(() => bus.on('hit', onHit));\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("bad_bevy.rs"),
+        "use bevy::prelude::*;\nfn tick(q: Query<&Transform>, assets: Res<AssetServer>) {\n  let _h: Handle<Image> = assets.load(\"hero.png\");\n  let _ = q.iter().count();\n}\n",
+    )
+    .unwrap();
+
+    let bad = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["slop", "--json", "--strict"])
+        .output()
+        .unwrap();
+    assert_eq!(bad.status.code(), Some(1), "{bad:?}");
+    let text = String::from_utf8_lossy(&bad.stdout);
+    for expected in [
+        "godot-hot-loop-load",
+        "unity-hot-loop-lookup",
+        "web-hot-loop-listener",
+        "bevy-hot-loop-load",
+    ] {
+        assert!(text.contains(expected), "missing {expected} in {text}");
+    }
+
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn audio_auditor_detects_corrupt_clipping_silence_and_emits_sarif() {
+    fn make_pcm16_wav(sample_rate: u32, samples: &[i16]) -> Vec<u8> {
+        let data_len = (samples.len() * 2) as u32;
+        let mut out = Vec::with_capacity(44 + data_len as usize);
+        out.extend_from_slice(b"RIFF");
+        out.extend_from_slice(&(36 + data_len).to_le_bytes());
+        out.extend_from_slice(b"WAVE");
+        out.extend_from_slice(b"fmt ");
+        out.extend_from_slice(&16u32.to_le_bytes());
+        out.extend_from_slice(&1u16.to_le_bytes()); // PCM
+        out.extend_from_slice(&1u16.to_le_bytes()); // mono
+        out.extend_from_slice(&sample_rate.to_le_bytes());
+        out.extend_from_slice(&(sample_rate * 2).to_le_bytes());
+        out.extend_from_slice(&2u16.to_le_bytes());
+        out.extend_from_slice(&16u16.to_le_bytes());
+        out.extend_from_slice(b"data");
+        out.extend_from_slice(&data_len.to_le_bytes());
+        for &s in samples {
+            out.extend_from_slice(&s.to_le_bytes());
+        }
+        out
+    }
+
+    let root = std::env::temp_dir().join(format!(
+        "gda-audio-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir_all(root.join("sfx")).unwrap();
+
+    let clean_samples: Vec<i16> = (0..480)
+        .map(|i| ((i as f32 * 0.2).sin() * 14000.0) as i16)
+        .collect();
+    fs::write(
+        root.join("sfx/clean.wav"),
+        make_pcm16_wav(48_000, &clean_samples),
+    )
+    .unwrap();
+    fs::write(
+        root.join("sfx/lowrate.wav"),
+        make_pcm16_wav(22_050, &clean_samples),
+    )
+    .unwrap();
+
+    // Clean + info-only lowrate must pass even under --strict.
+    let ok_run = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["audio", ".", "--json", "--strict"])
+        .output()
+        .unwrap();
+    assert!(ok_run.status.success(), "{ok_run:?}");
+    let ok_json: serde_json::Value = serde_json::from_slice(&ok_run.stdout).unwrap();
+    assert_eq!(ok_json["decoded"], 2);
+    assert_eq!(ok_json["errors"], 0);
+    assert_eq!(ok_json["warnings"], 0);
+    assert!(ok_json["findings"].to_string().contains("GDA-AUDIO-005"));
+
+    // Add clipped, silent, and corrupt WAVs (including space + Unicode path for SARIF encoding).
+    let mut clipped = vec![0i16; 100];
+    for s in &mut clipped[20..30] {
+        *s = i16::MAX;
+    }
+    fs::write(
+        root.join("sfx/café clip.wav"),
+        make_pcm16_wav(48_000, &clipped),
+    )
+    .unwrap();
+    fs::write(
+        root.join("sfx/silent.wav"),
+        make_pcm16_wav(48_000, &[0i16; 100]),
+    )
+    .unwrap();
+    fs::write(root.join("sfx/corrupt.wav"), b"NOT_A_WAV").unwrap();
+
+    let sarif_run = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["audio", ".", "--sarif", "--strict"])
+        .output()
+        .unwrap();
+    assert_eq!(sarif_run.status.code(), Some(1), "{sarif_run:?}");
+    let sarif: serde_json::Value = serde_json::from_slice(&sarif_run.stdout).unwrap();
+    assert_eq!(sarif["version"], "2.1.0");
+    let sarif_str = sarif.to_string();
+    for rule in [
+        "GDA-AUDIO-001",
+        "GDA-AUDIO-003",
+        "GDA-AUDIO-004",
+        "GDA-AUDIO-005",
+    ] {
+        assert!(sarif_str.contains(rule), "missing {rule} in {sarif_str}");
+    }
+    assert!(
+        sarif_str.contains("sfx/caf%C3%A9%20clip.wav"),
+        "missing percent-encoded URI in {sarif_str}"
+    );
+
+    fs::remove_dir_all(root).unwrap();
+}
