@@ -10,20 +10,24 @@ use std::{
 
 /// Returns true if `path` is a symlink or a Windows NTFS reparse point
 /// redirecting outside its own canonical directory entry (e.g. directory junction).
+#[cfg(windows)]
 pub fn is_redirected(path: &Path, meta: &fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
     if meta.file_type().is_symlink() {
         return true;
     }
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        if meta.file_attributes() & 0x0400 != 0 {
-            return path
-                .canonicalize()
-                .map_or(true, |resolved| resolved != path);
-        }
+    if meta.file_attributes() & 0x0400 != 0 {
+        return path
+            .canonicalize()
+            .map_or(true, |resolved| resolved != path);
     }
     false
+}
+
+/// Returns true if `path` is a symlink.
+#[cfg(not(windows))]
+pub fn is_redirected(_path: &Path, meta: &fs::Metadata) -> bool {
+    meta.file_type().is_symlink()
 }
 
 /// Checks `symlink_metadata` on `path` and returns `Err` if it exists and is redirected.
