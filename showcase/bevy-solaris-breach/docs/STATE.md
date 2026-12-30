@@ -1,0 +1,16 @@
+Phase=/qa
+Engine=bevy
+Framework=bevy-0.17
+Target=desktop-1280x720-60fps
+Genre=boomer-shooter-2.5d
+Loop=strafe-shoot-dash-collect-3-seals-unseal-gate
+Slice=solaris-breach-citadel-arena
+Contracts=confirmed
+Language=rust
+Resolution=1280x720
+PPU=64
+Sprint=1
+Task=verified-solaris-breach-2.5d-showcase
+Blocker=none
+Next=ready-for-review
+Locked=Engine,Genre,Language
