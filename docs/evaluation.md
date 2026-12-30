@@ -1,6 +1,8 @@
 # Reproducible Evaluation & Benchmarks
 
-This report compares `v1.3.0` against the frozen `v1.2.0` baseline (`384a134`) recorded in [baseline-384a134.json](baseline-384a134.json). All CLI timings and static probes ran locally on Windows AMD64 (`target/release/gda.exe`, `tiktoken 0.12.0`).
+For v1.5.0 results, start with section 4 and read the limitations in section 5.
+
+Section 1 compares `v1.3.0` against the frozen `v1.2.0` baseline (`384a134`) recorded in [baseline-384a134.json](baseline-384a134.json). All CLI timings and static probes ran locally on Windows AMD64 (`target/release/gda.exe`, `tiktoken 0.12.0`).
 
 ## 1. CLI, MCP & Static Probe Comparison (`v1.2.0` → `v1.3.0`)
 

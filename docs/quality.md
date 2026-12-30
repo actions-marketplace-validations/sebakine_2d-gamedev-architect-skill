@@ -1,6 +1,6 @@
 # Quality & Evaluation Reports
 
-- **Latest evaluation & benchmarks:** See [Reproducible Evaluation & Benchmarks](evaluation.md) for the `v1.2.0` baseline comparison, real Godot 4.7.2 vertical-slice evidence (`showcase/godot-aether-sanctum`), and the replicated `N=2×2` isolated paired agent evaluation.
+- **Latest evaluation and benchmarks** — [Section 4 of the evaluation report](evaluation.md) covers the v1.5.0 blind design review, beginner tasks, hidden bugs and static checks. Earlier sections preserve the v1.2.0 baseline, v1.3.0 measurements and Godot evidence.
 
 ## Windows baseline at 384a134
 

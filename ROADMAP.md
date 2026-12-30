@@ -1,13 +1,15 @@
 # Roadmap
 
-## Shipped (`v1.3.0`)
-- 29 single-phase routes, 12 specialist studio roles, 5 engine guides (Godot 4, Unity, Phaser, KAPLAY, Bevy/Rust), and 12 genre guides.
+## Current release [v1.5.0](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.5.0)
+
+- 29 single-phase routes, 12 specialist studio roles, 5 engine guides (Godot 4, Unity, Phaser, KAPLAY, Bevy/Rust), and 13 genre guides.
 - Persistent `docs/STATE.md` (`<= 30` lines, per-key `Locked` protection) and `docs/LESSONS.md` failure memory.
-- Native Rust CLI (`doctor`, `validate`, `next`, `state`, `analyze`, `slop`, `graph`, `watch`, `report`, `frames`, `install/update/uninstall`, `mcp`) with prebuilt x86-64 archives for Windows, Linux, and Intel macOS + `SHA256SUMS.txt`.
+- Native Rust CLI (`doctor`, `validate`, `next`, `state`, `analyze`, `slop`, `graph`, `watch`, `report`, `frames`, `install/update/uninstall`, `mcp`) with prebuilt archives for Windows x64, Linux x64, macOS Intel and Apple Silicon + `SHA256SUMS.txt`.
 - Reference Godot 4.7.2 vertical slice (`showcase/godot-aether-sanctum`) with 5 headless verification suites.
 - Official Claude Plugin Directory listing (independent review track).
 
-## Ready for release (`v1.5.0` on `feat/1.5.0`)
+### Highlights
+
 - **Security & supply-chain hardening:** `#![forbid(unsafe_code)]`, zero shell spawns (`src/` + `build.rs`), workspace-confined `gda mcp` (`--workspace` / `--allow-any-root`), JSON-RPC framing recovery, shared `src/walk.rs` blocking Windows NTFS junctions (`0x400`) + `.take(LIMIT + 1)` bounded reads, SHA-256 pinned CI dependencies (`requirements-ci.txt --require-hashes`), Dependabot for `cargo`/`pip`/`github-actions`, and `tag == Cargo.toml` validation in `tools/consolidate.py`.
 - **Unified triage (`gda doctor --full` / `--rescue`), 9 MCP tools & Apple Silicon:** Single-pass `gda doctor --full` and `--rescue` (blast-radius strangler extraction order + `.git`/test readiness check), `gda_audio` MCP tool + `audio` GitHub Action inputs, Vanilla HTML5 Canvas detection, `/lite` and `/refactor` unblocked on existing games, `gda mcp config --host windsurf`, and cross-compiled `aarch64-apple-darwin` target in `.github/workflows/release.yml`.
 - **Second playable reference showcase — SOLARIS BREACH (`showcase/bevy-solaris-breach`):** 2.5D DOOM-style boomer shooter in **Bevy 0.17.3 (Rust)** with HDR Bloom, dynamic lighting, zero-halo 2D billboards, 48 kHz audio, 5/5 `MinimalPlugins` + domain tests, and zero findings across `gda doctor --full --strict`.

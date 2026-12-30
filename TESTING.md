@@ -34,7 +34,7 @@ For a manual comparison, use the same game revision and model with fresh session
 
 Run `python tools/evaluate.py` after the release build to regenerate `dist/evaluation.json`. See [benchmarks and evaluation](docs/evaluation.md) and [measurement limits](docs/quality.md). Session replays run under `unittest` discovery.
 
-## Development checks for the 1.4 cycle
+## Intent routing and distribution checks
 
 See the [Windows baseline, measurement limits and asset inventory](docs/baseline-96bbd5b.md). Run `cargo test --locked bilingual_corpus` for fast in-process phrase matching. Python discovery also exercises 120 CLI requests in separate processes, with 52 positive and 8 abstention cases per language. Every route is covered. These are regression examples for the phrase list, not an independent accuracy estimate or evidence of host activation.
 
@@ -63,6 +63,6 @@ Compare local release ZIP sizes against a build from the same OS and toolchain. 
 
 ## Private release rehearsal
 
-Run `python tools/private_rc.py 1.4.0-rc.1 --previous PATH_TO_TRUSTED_GDA` in the checkout. Use a locally trusted prior executable for upgrade tests. The script builds from a temporary snapshot of tracked and non-ignored untracked files, leaves the checkout version alone and never publishes. Check the input inventory before running it. It requires a fresh output directory under dist and the same dependencies as the local quality suite. Use Python 3.11+ for the separate OSV check.
+For a future candidate, for example, run `python tools/private_rc.py 1.6.0-rc.1 --previous PATH_TO_TRUSTED_GDA` in the checkout. Use a locally trusted prior executable for upgrade tests. The script builds from a temporary snapshot of tracked and non-ignored untracked files, leaves the checkout version alone and never publishes. Check the input inventory before running it. It requires a fresh output directory under dist and the same dependencies as the local quality suite. Use Python 3.11+ for the separate OSV check.
 
 Review the generated source hashes, checksums and local evidence. The host-specific CLI, four generic host plugins and standalone ZIP are for private review. The generic Claude ZIP is independent from the frozen Directory submission. Do not use the local checksums as the final matrix manifest. Browser, editor, engine, other OS and hosted provenance checks have separate evidence.

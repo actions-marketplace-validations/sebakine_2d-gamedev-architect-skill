@@ -129,6 +129,10 @@ def check_sources():
         check(manifest.get("license") == "Apache-2.0", f"License mismatch in {path}")
     check(f"{len(roles)} specialist roles" in text("plugin.json"), "Stale role count")
     check("Bevy" in text("SKILL.md").split("---")[1], "Missing Bevy discovery text")
+    if re.fullmatch(r"\d+\.\d+\.\d+", version):
+        for doc in ("README.md", "README.es.md", "docs/action.md"):
+            pins = re.findall(r"uses: sebakine/2d-gamedev-architect-skill@(v[\w.-]+)", text(doc))
+            check(set(pins) == {"v" + version}, f"Missing or stale GitHub Action version in {doc}")
     action = yaml.safe_load(text("action.yml"))
     steps = action["runs"]["steps"]
     expected = {"${{ inputs." + key + " }}" for key in action["inputs"]}

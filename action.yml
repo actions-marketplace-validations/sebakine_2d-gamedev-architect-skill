@@ -1,5 +1,5 @@
 name: "GDA — 2D GameDev Architect Check"
-description: "Run GDA state validation, architecture analysis (--strict), and optional SARIF report generation on a 2D game repository."
+description: "Validate 2D and 2.5D game state, check architecture, scan code, PNG and WAV assets, and generate SARIF from review reports."
 author: "sebakine"
 branding:
   icon: "layers"

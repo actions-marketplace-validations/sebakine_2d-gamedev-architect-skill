@@ -99,11 +99,11 @@ Pass one file per reviewer for a single revision. See the [evidence format](../t
 
 Review coverage manually. A self-review or a partial report can still exit 0. Never publish solely on that basis.
 
-## Local intent suggestions (unreleased)
+## Local intent suggestions
 
 The optional `--intent` flag (and the optional `intent` argument of MCP `gda_next`) matches a small bilingual phrase list with Spanish diacritic folding (for example `"¿Dónde quedamos?"` and `"donde quedamos"` both map to `/resume`). Give it a single task in quotes, up to 4096 UTF-8 bytes (`ROOT` defaults to `.` when omitted). It returns the inferred request and the phase allowed by project state. For example, a prototype request without an agreed loop leads to `/pitch`. Unknown, ambiguous or explicitly negated phrases return exit 2 (or an MCP error). Choose an explicit route in that case. Matching cannot interpret every negation or infer consent. The command only suggests a phase and never executes a request.
 
-## PNG audit (unreleased)
+## PNG audit
 
 Run from the game root. Check `gda --help` for availability. The local Rust command reads one PNG at a time. It never edits assets or writes an index.
 
@@ -153,7 +153,7 @@ Only successfully decoded images contribute width × height × 4 bytes each, exc
 
 The decoded size check limits both base RGBA8 and expanded output to 64 MiB by default (configurable from 1 byte to 256 MiB). The encoded file cap is 256 MiB and each axis is limited to 65,536 pixels. A separate 16 MiB decoder allocation budget applies. These are per-image safeguards, not a process memory guarantee. Dot entries, build/cache directories shared with analyze, configured ignore_dirs, symlinks and redirected Windows junctions/mount points are skipped (while ordinary local OneDrive cloud entries at their canonical path remain eligible). The walk stops with an error beyond depth 32 or 20,000 non-excluded entries. Other image formats are outside this audit; heuristics (`005`, `006`, `008`) are opt-in per profile directory and never block by default.
 
-## WAV audio audit (unreleased)
+## WAV audio audit
 
 Run `gda audio . [--json|--sarif] [--strict]` from a game root to validate uncompressed `.wav` assets offline with zero external dependencies (PCM 8/16/24/32-bit and IEEE float 32/64-bit, up to 64 MiB per file):
 

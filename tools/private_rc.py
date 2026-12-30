@@ -67,7 +67,7 @@ def verify_archives(folder, version):
 
 def build(version, previous):
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-rc\.[1-9][0-9]*", version):
-        raise ValueError("Expected a prerelease version such as 1.4.0-rc.1")
+        raise ValueError("Expected a prerelease version in the format MAJOR.MINOR.PATCH-rc.N")
     dest = ROOT / "dist" / version
     if dest.exists():
         raise FileExistsError(f"Preserving existing {dest}")

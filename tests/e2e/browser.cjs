@@ -38,12 +38,14 @@ const base='http://127.0.0.1:18322/';
  assert.match(await page.evaluate(()=>window.getSelection().toString()),/Usa GDA/);
  await page.waitForFunction(()=>document.querySelector('.snippet button').textContent==='Copiado' || document.querySelector('.snippet button').textContent==='Copia manual');
  assert.equal(await page.locator('a[href*="examples/"]').count(),0);
- for(const width of [320,375,768,850,1280]){
+ // scrollbar-gutter: stable can reserve space even when clientWidth includes it.
+ for(const width of [320,375,768,850,1280,375]){
    await page.setViewportSize({width,height:740});
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+   const [viewport,available,content]=await page.evaluate(()=>
+     [window.innerWidth,document.documentElement.offsetWidth,document.documentElement.scrollWidth]);
+   assert.equal(viewport,width);
+   assert.equal(content,available,`Horizontal overflow at ${width}px`);
  }
- await page.setViewportSize({width:375,height:740});
- assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),375);
  assert.equal(await page.locator('img').evaluateAll(images=>images.every(img=>img.naturalWidth>0)),true);
  const plain=await browser.newPage({javaScriptEnabled:false});
  for(const [path,lang] of [['','en'],['es.html','es']]){

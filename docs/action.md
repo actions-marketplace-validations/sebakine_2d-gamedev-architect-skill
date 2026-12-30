@@ -1,5 +1,7 @@
 # GDA composite GitHub Action
 
+In [GitHub Marketplace](https://github.com/marketplace/actions/gda-2d-gamedev-architect-check), choose **Use latest version** for the current snippet. The adjacent menu can show older releases. For GDA v1.5.0, use `@v1.5.0` or pin [the release commit](https://github.com/sebakine/2d-gamedev-architect-skill/commit/e5c5a42514f7931bdf5e1bb9c9c267622593b6ea) by its full SHA. Existing workflows pinned to older tags need an explicit update.
+
 Run GDA state validation, static architecture checks, AI-slop detection, PNG asset auditing, WAV audio auditing, and optional SARIF report generation in CI. Use a runner with Cargo, Bash, and Python 3.10+ (`python3` or `python` on Windows). Pin releases by commit SHA or tag (`v1.5.0` includes `validate`, `strict`, `index`, `slop`, `assets`, `assets-strict`, `audio`, `audio-strict`, and `review-files`; prior `v1.3.0` supports `validate`, `strict`, `index`, `slop`, and `review-files`).
 
 ```yaml
