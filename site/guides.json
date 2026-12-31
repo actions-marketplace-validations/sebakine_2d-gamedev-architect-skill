@@ -1,4 +1,136 @@
 {
+  "first-play": {
+    "name": "GDA",
+    "partner": "gemini-cli",
+    "study": true,
+    "source": "modules/14-prototype.md",
+    "example": "01  Start → move\n02  Light off → blocked\n03  Light on → win\n04  Retry × 2 → reset",
+    "en": {
+      "topic": "Test your first playable game",
+      "title": "How do I know if my first AI game actually works?",
+      "answer": "Give the player one visible goal and test it from a clean start. A screenshot can show the exit, but you still need to try reaching it, losing and restarting.",
+      "steps": [
+        "Describe one room in a sentence. Choose a lantern that reveals a hidden door. If you are unsure, start with arrow keys to move, Space to light the lantern and a 30-second timer. Ask for one alternative only if the choice changes the game.",
+        "Before building, agree on the first minute in chat. With the light off the door stays locked. With the light on, crossing the door wins. Timeout ends the round. Leave upgrades, inventories and extra rooms for later.",
+        "Play the same sequence twice. Check the timer, spawn point and door state after each restart. If you tune the light radius, keep a working copy and change just that value. Compare the same approach to the door."
+      ],
+      "prompt": "Use GDA /prototype for this agreed loop. Make one locally playable room. Show me how to open it, what to press first and what should happen. For each rule report observed, failed or untested. Keep the report in chat. Do not commit or publish.",
+      "check": "Ask a new player to find the exit without telling them about the lantern. Record the first action and where they hesitate. If they reach the door without ever seeing the light cue, improve the cue and repeat before adding another level.",
+      "note": "Sample test sequence, not an executed result. Keep browser checks and feedback from people separate. When the timer expires, also confirm that movement cannot trigger a late win."
+    },
+    "es": {
+      "topic": "Comprueba tu primera partida",
+      "title": "¿Cómo sé si mi primer juego hecho con IA funciona?",
+      "answer": "Dale al jugador una meta visible y pruébala desde el inicio. Una captura puede mostrar la puerta. Para saber si el juego funciona hay que intentar cruzarla, perder y reiniciar.",
+      "steps": [
+        "Resume la idea en una frase. Una linterna revela la puerta oculta de una habitación. Si dudas, prueba las flechas para moverte, espacio para encender la luz y un límite de 30 segundos. Pide alternativas solo para decisiones que cambien la partida.",
+        "Antes de construir, acuerda el primer minuto en el chat. Sin luz, la puerta está cerrada. Con luz, cruzarla da la victoria. Al terminar el tiempo se pierde. Deja las mejoras, el inventario y otras habitaciones para después.",
+        "Repite la misma secuencia dos veces. Tras cada reinicio comprueba el tiempo, la posición y la puerta. Si ajustas el radio de luz, conserva una copia funcional y cambia solo ese valor. Repite el mismo recorrido."
+      ],
+      "prompt": "Usa GDA /prototype con estas reglas acordadas. Haz una habitación jugable en local. Dime cómo abrirla, qué pulsar primero y qué debería pasar. Para cada regla indica si la comprobaste, falló o quedó sin probar. Responde en el chat. No hagas commits ni publiques.",
+      "check": "Pide a otra persona que busque la salida sin explicarle la linterna. Anota su primera acción y dónde duda. Si llega a la puerta sin reconocer la señal de luz, mejora esa pista y repite antes de crear otro nivel.",
+      "note": "Secuencia propuesta, sin resultados simulados. Separa la prueba automática de la opinión de quien juega. Cuando se agote el tiempo, comprueba que moverse no permita ganar fuera de plazo."
+    }
+  },
+  "beginners": {
+    "name": "GDA",
+    "partner": "gemini-cli",
+    "source": "tools/ab_benchmark.py",
+    "example": "python tools/ab_benchmark.py setup --out dist/practice\ngda assets dist/practice/s2-godot-rescue/control --heuristics\ngda audio dist/practice/s2-godot-rescue/control",
+    "study": true,
+    "en": {
+      "topic": "Fix AI sprites and distorted sound",
+      "title": "Why does my game show squares around a character?",
+      "answer": "A checkerboard can be painted into the sprite itself. Put a bright solid background behind it. If the squares stay the same color, check the PNG before changing your game code.",
+      "steps": [
+        "Open the original PNG in an editor. Put a red layer below it, then turn that layer blue. Real transparent pixels reveal both colors. A preview screenshot saved as a PNG can still contain opaque squares.",
+        "In the GDA 1.5.0 practice project, the hero image triggers GDA-ASSET-005 (suspected painted grid) and GDA-ASSET-004 (all pixels opaque). Confirm by eye. A deliberate checkerboard floor could be legitimate.",
+        "Work on a copy. Remove the unwanted background, export a PNG with transparency, then view the character against light and dark scenes. Check the edge at the size players actually see."
+      ],
+      "prompt": "Use GDA /art. My character has a square border. Show me how to distinguish a painted background from an import issue. Keep my original file and give me one preview test before suggesting changes.",
+      "check": "If the original passes both color tests but the game still shows a border, inspect the imported texture and sprite region. If the music also crackles, test it separately. The sample bg_loop.wav triggers GDA-AUDIO-003 for clipping. Lowering playback volume cannot restore lost peaks.",
+      "note": "Optional practice from a GDA checkout with Python and the GDA CLI on PATH. Setup creates six test folders. Use a fresh output path. No AI account is needed for these checks."
+    },
+    "es": {
+      "topic": "Corrige sprites de IA y audio saturado",
+      "title": "¿Por qué aparecen cuadrados alrededor de mi personaje?",
+      "answer": "El patrón de cuadros puede estar pintado en la imagen. Pon un fondo de color intenso detrás del personaje. Si los cuadros conservan su color, revisa el PNG antes de modificar el juego.",
+      "steps": [
+        "Abre el PNG original en un editor. Coloca una capa roja debajo y cámbiala a azul. Las zonas transparentes dejan ver ambos colores. Una captura de la vista previa puede conservar los cuadros aunque la guardes como PNG.",
+        "En el proyecto de práctica de GDA 1.5.0, el personaje activa GDA-ASSET-005 (posible cuadrícula pintada) y GDA-ASSET-004 (todos los píxeles opacos). Confírmalo a simple vista. Un suelo de tablero podría ser intencional.",
+        "Trabaja con una copia. Quita el fondo sobrante, exporta con transparencia y mira el personaje sobre escenas claras y oscuras. Revisa el borde al tamaño real del juego."
+      ],
+      "prompt": "Usa GDA /art. Mi personaje tiene un borde cuadrado. Enséñame a distinguir un fondo pintado de un problema de importación. Conserva el archivo original y dame una prueba visual antes de proponer cambios.",
+      "check": "Si el original pasa las dos pruebas de color pero el borde persiste, revisa la textura importada y el recorte. Si también cruje la música, analízala por separado. El archivo bg_loop.wav de práctica activa GDA-AUDIO-003 por saturación. Bajar el volumen no recupera los picos perdidos.",
+      "note": "Práctica opcional desde una copia del repositorio con Python y la CLI de GDA en el PATH. El primer comando crea seis carpetas de prueba. Usa una ruta nueva. No necesitas una cuenta de IA."
+    }
+  },
+  "frame-pacing": {
+    "name": "GDA",
+    "partner": "phaser",
+    "source": "tools/ab_benchmark.py",
+    "example": "python tools/ab_benchmark.py setup --out dist/timing\ngda frames dist/timing/s3-phaser-perf-arch/control/traces/frames.csv 60\ngda analyze dist/timing/s3-phaser-perf-arch/control",
+    "study": true,
+    "en": {
+      "topic": "Measure stutter at 60 FPS",
+      "title": "Why does a 2D game stutter even with fast frames?",
+      "answer": "At 60 FPS each frame has about 16.67 ms. In GDA’s synthetic Phaser trace the median is only 11.4 ms, yet 12 of 120 frames miss the budget. The median hides those slow frames.",
+      "steps": [
+        "Run the sample commands with GDA 1.5.0. Check the frame count and the 60 FPS target before comparing runs. The 95th percentile is 24.4 ms and the 99th is 31.5 ms.",
+        "Record the same short movement before and after two scene restarts on one device. Keep resolution, browser and input consistent. Check whether the expensive frames coincide with extra callbacks.",
+        "The static scan also finds a dependency cycle between player.ts and hud.ts. That is a lead, not proof of the cause. Change one suspected callback, then record a fresh trace. The supplied CSV stays fixed."
+      ],
+      "prompt": "Use GDA /optimize. Compare the same movement before and after restart. Report the target, p50, p95, p99 and frames over budget. Name one hypothesis and a measurement that could disprove it.",
+      "check": "The supplied trace should report over_budget=12. For your own game, repeat the run and compare slow frames as well as input response. Editing the example CSV cannot demonstrate a speedup.",
+      "note": "Run from the source repository with Python and the Rust CLI on PATH. Use an unused folder. The trace is a deterministic exercise, not a hardware benchmark."
+    },
+    "es": {
+      "topic": "Mide los tirones a 60 FPS",
+      "title": "¿Por qué mi juego 2D da tirones si casi siempre va rápido?",
+      "answer": "A 60 FPS cada fotograma dispone de unos 16,67 ms. En la traza sintética de Phaser de GDA, la mediana es de 11,4 ms y aun así 12 de 120 fotogramas superan el límite.",
+      "steps": [
+        "Ejecuta los comandos con GDA 1.5.0. Comprueba el total de fotogramas y el objetivo de 60 FPS antes de comparar. El percentil 95 tarda 24,4 ms y el 99 llega a 31,5 ms.",
+        "Graba el mismo movimiento antes y después de dos reinicios en el mismo dispositivo. Conserva resolución, navegador y controles. Comprueba si los fotogramas lentos coinciden con llamadas adicionales.",
+        "El análisis estático detecta una dependencia circular entre player.ts y hud.ts. Es una pista. Para comprobar la causa, cambia una sola suscripción sospechosa y captura una traza nueva. El CSV incluido es fijo."
+      ],
+      "prompt": "Usa GDA /optimize. Compara el mismo movimiento antes y después del reinicio. Informa del objetivo, p50, p95, p99 y fotogramas fuera de presupuesto. Propón una hipótesis y una medición que pueda descartarla.",
+      "check": "La traza incluida debe mostrar over_budget=12. En tu juego, repite el recorrido y compara los picos y la respuesta a los controles. Editar el CSV de ejemplo no demuestra una mejora.",
+      "note": "Ejecuta los comandos desde el repositorio con Python y la CLI de Rust en el PATH. Usa una carpeta nueva. La traza es un ejercicio reproducible y no mide el rendimiento de tu equipo."
+    }
+  },
+  "benchmarks": {
+    "name": "GDA",
+    "partner": "codex",
+    "source": "docs/evaluation.md",
+    "example": "Control       3/3    29 turns    424 s\nGDA original  1/3    46 turns    610 s\nGDA v1.5.0    3/3    34 turns    463 s",
+    "study": true,
+    "en": {
+      "topic": "Game debugging with and without GDA",
+      "title": "Does an AI game development skill always save time?",
+      "answer": "No. In three debugging tasks the unaided agent passed all three in 424 seconds. Optimized GDA also passed all three in 463 seconds. The result depended on the task.",
+      "steps": [
+        "Check the comparison group. Against the original GDA workflow, the optimized version reduced turns from 46 to 34 and produced zero unsolicited documents instead of six. Those savings do not compare GDA with the unaided agent.",
+        "Look at the exception. In the Godot exercise the optimized agent found seven seeded issues in 159 seconds versus 206 seconds without GDA. This small sample cannot predict results on a new game or a different model.",
+        "Run your own pair on two fresh copies of the same revision. Keep the model, prompt, permissions and time limit identical. Only one copy gets GDA. Write down the expected behavior in advance and keep it out of the prompt."
+      ],
+      "prompt": "After restarting my game, the score sometimes doubles. Diagnose it without modifying files. Give me one reproduction, a likely cause with a file reference and a test that could rule it out.",
+      "check": "Check that both runs left the files unchanged. Compare correct findings, false positives and time. If a faster answer cannot reproduce the failure, record that limitation before choosing a workflow.",
+      "note": "Study D1–D3, section 4.3. Three tasks, one model family, isolated sessions. The setup script creates practice fixtures. It does not reproduce the model responses or the timing by itself."
+    },
+    "es": {
+      "topic": "Depuración con y sin GDA",
+      "title": "¿Una skill de IA para videojuegos siempre ahorra tiempo?",
+      "answer": "No. En tres tareas de diagnóstico, el asistente sin GDA resolvió las tres en 424 segundos. Con GDA optimizada también resolvió las tres en 463 segundos. El resultado dependió de la tarea.",
+      "steps": [
+        "Comprueba qué versiones se comparan. Frente a la GDA original, la optimizada bajó de 46 a 34 turnos y pasó de seis documentos no solicitados a cero. Ese ahorro corresponde a dos versiones de GDA.",
+        "Mira la excepción. En el ejercicio de Godot, el agente optimizado encontró siete problemas preparados en 159 segundos frente a 206 sin GDA. Es una muestra pequeña y no predice el resultado de otro juego o modelo.",
+        "Prepara dos copias limpias del mismo proyecto. Usa el mismo modelo, petición, permisos y tiempo límite. Instala GDA solo en una. Escribe antes el comportamiento esperado sin revelarlo en la petición."
+      ],
+      "prompt": "Al reiniciar mi juego a veces se duplica el puntaje. Diagnostica el problema sin modificar archivos. Dame una reproducción, una posible causa con referencia al archivo y una prueba que permita descartarla.",
+      "check": "Comprueba que ambas copias quedaron intactas. Compara aciertos, falsos positivos y tiempo. Si la respuesta más rápida no logra reproducir el fallo, anota esa limitación antes de elegir.",
+      "note": "Estudio D1–D3, sección 4.3. Tres tareas, una familia de modelos y sesiones aisladas. El script prepara ejercicios. Por sí solo no reproduce las respuestas del modelo ni los tiempos."
+    }
+  },
   "godot": {
     "name": "Godot 4",
     "partner": "gemini-cli",

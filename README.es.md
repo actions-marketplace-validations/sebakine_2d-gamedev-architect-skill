@@ -8,6 +8,8 @@
 
 [![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![macOS](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/macos.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/macos.yml) [![Security Audit](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/security.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/security.yml) [![Claude Directory](https://img.shields.io/badge/Claude_Directory-Official-d97757)](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-51d9be)](LICENSE) [![v1.5.0](https://img.shields.io/badge/descargar-v1.5.0-7568df)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.5.0/gda-skills-standalone.zip)
 
+<a href="https://ko-fi.com/sebakinedev"><img src="assets/branding/kofi.svg" width="185" height="28" alt="Apoya GDA en Ko-fi"></a>
+
 </div>
 
 ![Ilustración pixel-art de GameDev Architect: un desarrollador indie frente a dos monitores creando videojuegos 2D y 2.5D junto a un dron compañero de inteligencia artificial bajo un cielo nocturno.](assets/branding/hero-studio.jpg)
@@ -17,6 +19,8 @@
 ```bash
 npx skills add sebakine/2d-gamedev-architect-skill
 ```
+
+**¿Tu primer juego?** Prueba «Ayúdame a crear un juego de una habitación donde una luz revele una salida oculta. Propón un control, una forma de ganar y cómo reiniciar. Pregunta solo lo que cambie el juego». [Comprueba la primera partida](https://sebakine.github.io/2d-gamedev-architect-skill/es/first-play/) · [Compara resultados con y sin GDA](https://sebakine.github.io/2d-gamedev-architect-skill/es/benchmarks/)
 
 <a id="workflow"></a>
 ## Qué hace bien GDA (en desarrollo constante y mejora continua)

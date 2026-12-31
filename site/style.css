@@ -65,6 +65,12 @@ h1 em{font-style:italic;color:var(--gold)}
 .copy-gold[data-copied]{background:var(--sea);border-color:#93f2de;color:#051514}
 
 .hero-actions{gap:12px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.coffee{display:inline-flex;align-items:stretch;overflow:hidden;background:#ffdc53;color:#201b12;border-radius:9px;font-size:15px;font-weight:700;padding-right:15px;gap:12px;line-height:44px;white-space:nowrap}
+.coffee span{background:#303441;color:white;padding:0 12px}
+.coffee span::before{content:"♥";color:#ff8995;margin-right:7px}
+.coffee:hover{background:#ffe990;color:#201b12;text-decoration:underline}
+.handbook footer{justify-content:space-between}
+@media(max-width:600px){.coffee{font-size:14px}}
 .primary{border-radius:9px;background:var(--sea);color:#061d1b;padding:11px 20px;font-weight:700;font-size:15px;box-shadow:0 10px 26px rgba(6,24,22,.45)}
 .primary:hover{background:#8cf0dc;color:#051514;text-decoration:none}
 .ghost{border-radius:9px;background:rgba(14,18,34,.8);border:1px solid rgba(246,243,238,.28);color:#fffdf9;padding:10px 18px;font-weight:600;font-size:15px;backdrop-filter:blur(6px)}
@@ -158,6 +164,11 @@ input::placeholder{color:#9ca7c4}
 footer{flex-wrap:wrap;padding:36px 0;color:var(--dim)}
 .trademark-note{width:100%;margin:4px 0 0;font-size:12.5px;color:#8c96b2;max-width:none}
 
+.studies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:16px;margin:26px 0}
+.studies a{padding:20px;border-top:2px solid var(--gold);background:var(--surface);border-radius:0 0 12px 12px}
+.studies strong{display:block;color:var(--gold);margin-bottom:10px}
+.studies span{color:var(--fg);font:600 21px/1.3 var(--serif)}
+.studies a:hover{background:var(--surface-hi)}
 .guide-columns,.guide-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 6%}
 .guide-columns h3{margin:20px 0 10px;font:700 23px var(--serif)}
 .guide-link{display:grid;grid-template-columns:28px 1fr auto;gap:16px;align-items:center;padding:16px 4px;border-top:1px solid var(--line);color:var(--dim);font-size:15px}

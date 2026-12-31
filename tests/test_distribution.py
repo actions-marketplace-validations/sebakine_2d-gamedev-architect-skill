@@ -5,6 +5,8 @@ import unittest
 from pathlib import Path
 from xml.etree import ElementTree
 
+from scripts.indexnow import BASE, changed, local_file
+
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "dist/public"
 REPO = "https://github.com/sebakine/2d-gamedev-architect-skill"
@@ -19,6 +21,7 @@ class DistributionPages(unittest.TestCase):
             return {path for path in targets(text) if not path[0].startswith("https://")}
         self.assertEqual(local(pages[0]), local(pages[1]))
         for text in pages:
+            self.assertIn('href="https://ko-fi.com/sebakinedev"', text)
             for name in ("Claude Code", "Codex", "Antigravity", "Cursor", "gda-skills-standalone.zip"):
                 self.assertIn(name, text)
             for href, src in targets(text):
@@ -48,12 +51,28 @@ class DistributionPages(unittest.TestCase):
                 for key in ("google-site-verification", "msvalidate.01"):
                     self.assertRegex(head, rf'name="{re.escape(key)}" content="[\w-]+"')
 
+    def test_indexnow_changes(self):
+        before = {BASE: "same", BASE + "old/": "removed", BASE + "es.html": "changed"}
+        after = {BASE: "same", BASE + "new/": "added", BASE + "es.html": "new"}
+        self.assertEqual(changed(before, after), [BASE + p for p in ("es.html", "new/", "old/")])
+        self.assertEqual(changed(after, after), [])
+        for bad in ("../", "https://example.org/", "%2e%2e/", "es.html?x=1"):
+            with self.assertRaises(ValueError):
+                changed({}, {BASE + bad: "changed"})
+        with self.assertRaises(ValueError):
+            local_file("https://sebakine.github.io/another-project/")
+
     def test_static_discovery(self):
         routes = json.loads((ROOT / "routes.json").read_text())
         links = (WEB / "llms.txt").read_text(encoding="utf8")
         urls = {item.text for item in ElementTree.parse(WEB / "sitemap.xml").iterfind(".//{*}loc")}
         base = "https://sebakine.github.io/2d-gamedev-architect-skill/"
         slugs = "godot unity phaser kaplay bevy gemini-cli claude-code codex antigravity cursor windsurf".split()
+        slugs.extend(["first-play", "beginners", "frame-pacing", "benchmarks"])
+        plain = (WEB / "sitemap.txt").read_text(encoding="utf8").splitlines()
+        self.assertEqual(sorted(plain), sorted(urls))
+        for loc in plain:
+            self.assertTrue((WEB / local_file(loc)).is_file())
         paths = {prefix + slug + "/" for prefix in ("", "es/") for slug in slugs}
         self.assertEqual(urls, {base + p for p in paths | {"", "es.html"}})
         titles = set()
@@ -63,9 +82,11 @@ class DistributionPages(unittest.TestCase):
             lang = "es" if es else "en"
             home = (WEB / ("es.html" if es else "index.html")).read_text(encoding="utf8")
             self.assertIn(f'href="{path}"', home)
+            self.assertIn('href="https://ko-fi.com/sebakinedev"', home)
             page = (WEB / path / "index.html").read_text(encoding="utf8")
             self.assertNotIn("noindex", page.lower())
             self.assertIn(base + path, links)
+            self.assertIn('href="https://ko-fi.com/sebakinedev"', page)
             self.assertIn(f'rel="canonical" href="{base}{path}"', page)
             self.assertEqual(page.count("<h1>"), 1)
             titles.add(re.search(r"<title>(.*?)</title>", page)[1])

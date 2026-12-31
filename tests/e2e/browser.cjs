@@ -60,8 +60,8 @@ const base='http://127.0.0.1:18322/';
    assert.equal(meta.image,await plain.locator('meta[property="og:image"]').getAttribute('content'));
    assert.equal(meta.downloadUrl,await plain.locator('.primary').getAttribute('href'));
    assert.equal(await plain.locator('link[hreflang]').count(),3);
-   const paths=await plain.locator('#guides .guide-link').evaluateAll(links=>links.map(a=>a.href));
-   assert.equal(paths.length,11);
+   const paths=await plain.locator('#guides .guide-link, #guides .studies a').evaluateAll(links=>links.map(a=>a.href));
+   assert.equal(paths.length,15);
    for(const url of paths){
      const response=await plain.goto(url);
      assert.equal(response.status(),200);

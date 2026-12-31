@@ -17,14 +17,19 @@ def directory(lang):
                           (True, 'Por asistente de IA' if es else 'AI coding agents')]:
         cards = []
         for slug, item in GUIDES.items():
-            if ('destination' in item) != agents:
+            if item.get('study') or ('destination' in item) != agents:
                 continue
             icon = {'gemini-cli': 'gemini', 'claude-code': 'claude'}.get(slug, slug)
             cards.append(f"""<a class="guide-link brand-{icon}" href="{route(slug, lang)}">
 <svg aria-hidden="true" class="brand-icon" width="24" height="24"><use href="#logo-{icon}"/></svg>
 <span><strong>{escape(item['name'])}</strong>{escape(item[lang]['topic'])}</span><span aria-hidden="true">→</span></a>""")
         columns.append(f'<div><h3>{label}</h3>{"".join(cards)}</div>')
-    return '<div class="guide-columns">' + ''.join(columns) + '</div>'
+    studies = ''.join(
+        f'<a href="{route(slug, lang)}"><strong>{escape(item[lang]["topic"])}</strong>'
+        f'<span>{escape(item[lang]["title"])} →</span></a>'
+        for slug, item in GUIDES.items() if item.get('study')
+    )
+    return f'<div class="studies">{studies}</div>' + '<div class="guide-columns">' + ''.join(columns) + '</div>'
 
 
 def write_guides(out, url, repo, download, image):
@@ -67,7 +72,11 @@ def render(slug, item, lang, url, repo, download, image):
         'citation': source, 'isPartOf': {'@type': 'WebSite', 'name': '2D GameDev Architect', 'url': url},
     }
     steps = ''.join(f'<li>{escape(text)}</li>' for text in info['steps'])
-    if 'destination' in item:
+    if item.get('study'):
+        kind = tr('Field test', 'Prueba práctica')
+        detail = f'<pre><code>{escape(item["example"])}</code></pre><p>{escape(info["note"])}</p>'
+        reference = tr('Study and limitations', 'Estudio y límites') if slug == 'benchmarks' else tr('Fixture source', 'Código de la prueba')
+    elif 'destination' in item:
         kind = tr('AI coding agent', 'Asistente de IA')
         setup = tr('From the standalone ZIP, place all 13 folders side by side in the project directory below. Open a fresh session. Check for this file before asking for changes.',
                    'Copia las 13 carpetas del ZIP independiente al mismo nivel en la ruta del proyecto indicada abajo. Abre una sesión nueva. Comprueba este archivo antes de pedir cambios.')
@@ -131,10 +140,10 @@ def render(slug, item, lang, url, repo, download, image):
 </header>
 <div class="guide-layout">
 <div>
-<h2>{tr('Try it in','Pruébalo en')} {escape(name)}</h2>
+<h2>{tr('How to reproduce the comparison', 'Cómo repetir la comparación') if slug == 'benchmarks' else tr('Step by step', 'Paso a paso')}</h2>
 <ol>{steps}</ol>
 <div class="guide-prompt">
-<h2>{tr('Ask GDA','Pídeselo a GDA')}</h2>
+<h2>{tr('Prompt for both trials','Prompt para ambas pruebas') if slug == 'benchmarks' else tr('Ask GDA','Pídeselo a GDA')}</h2>
 <blockquote>{escape(info['prompt'])}</blockquote>
 <button class="ghost" id="copy" hidden>{tr('Copy prompt','Copiar prompt')}</button>
 <span role="status"></span>
@@ -143,18 +152,19 @@ def render(slug, item, lang, url, repo, download, image):
 <p>{escape(info['check'])}</p>
 </div>
 <aside>
-<h2>{tr('Project setup','Preparación') if 'destination' in item else tr('Reference example','Ejemplo de referencia')}</h2>
+<h2>{tr('Project setup','Preparación') if 'destination' in item else tr('Results in seconds and turns','Resultados en segundos y turnos') if slug == 'benchmarks' else tr('Reference example','Ejemplo de referencia')}</h2>
 {detail}
 <p><a class="link" href="{source}">{reference} ↗</a></p>
 <hr>
-<p>{introduction}</p>
+<p>{tr('Use the same prompt with and without GDA. Keep the control workspace free of skills.', 'Usa el mismo prompt con y sin GDA. Mantén el proyecto de control libre de skills.') if slug == 'benchmarks' else introduction}</p>
+<p><a class="link" href="{root}{route('beginners' if slug == 'benchmarks' else 'benchmarks', lang)}">{tr('Try a PNG and WAV check','Prueba con PNG y WAV') if slug == 'benchmarks' else tr('Compare debugging with and without GDA','Compara la depuración con y sin GDA')}</a></p>
 <p><a class="link" href="{home}#install">{tr('Install GDA','Instala GDA')}</a> · <a class="link" href="{download}">{tr('Download ZIP','Descargar ZIP')}</a></p>
 <p><a class="link" href="{repo}/blob/main/docs/VERSION-SUPPORT.md">{tr('Tested versions and limits','Versiones probadas y límites')}</a></p>
 </aside></div>
 <a class="guide-next" href="{root}{route(related, lang)}"><span class="eyebrow">{tr('Related guide','Guía relacionada')} / {target['name']}</span><strong>{escape(target[lang]['title'])} →</strong></a>
 </article>
 </main>
-<footer class="wrap"><a href="{repo}">2D GameDev Architect · sebakine / GitHub ↗</a></footer>
+<footer class="wrap"><a href="{repo}">2D GameDev Architect · sebakine / GitHub ↗</a><a class="coffee" href="https://ko-fi.com/sebakinedev" rel="noopener noreferrer"><span>Ko-fi</span>{tr('Support GDA','Apoya GDA')}</a></footer>
 <script>
 const button = document.querySelector('#copy');
 const quote = document.querySelector('blockquote');

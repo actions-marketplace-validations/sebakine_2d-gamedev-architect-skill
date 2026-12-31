@@ -113,9 +113,12 @@ def build_page(lang: str, filename: str) -> None:
 build_page('en', 'index.html')
 build_page('es', 'es.html')
 guides = write_guides(out, url, repo, download, image)
-locations = '\n'.join(f'<url><loc>{loc}</loc></url>' for loc in (url, url + 'es.html', *guides))
+addresses = (url, url + 'es.html', *guides)
+locations = '\n'.join(f'  <url><loc>{loc}</loc></url>' for loc in addresses)
+(out / 'sitemap.txt').write_text('\n'.join(addresses) + '\n', encoding='utf8', newline='\n')
 guide_links = '\n'.join(f'- [{title}]({loc})' for loc, title in guides.items())
-(out / 'sitemap.xml').write_text(f"""<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+(out / 'sitemap.xml').write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 {locations}
 </urlset>""", encoding='utf8')
 (out / 'llms.txt').write_text(f"""# 2D GameDev Architect (GDA) by sebakine
