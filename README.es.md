@@ -68,6 +68,16 @@ Elige **un solo método** por proyecto y abre una sesión nueva de tu asistente 
 
 Codex y Antigravity comparten `.agents/skills/` (y `skills.sh` también instala Cursor en `.agents/skills/`). Las rutas con barra como `/pitch` son guías internas; también puedes escribir en lenguaje natural en español o inglés. Consulta la [guía completa de instalación](docs/installation.md), [paquetes de plugins](docs/plugins.md), [economía de tokens](docs/token-economy.md) y [primera sesión](docs/getting-started.md).
 
+## Elige por dónde empezar
+
+Prueba estos mensajes con la skill de este repositorio. La CLI local sugiere una ruta. El asistente realiza la sesión con las herramientas que tenga disponibles.
+
+| Objetivo | Mensaje para tu asistente |
+|---|---|
+| **First Game** · `/pitch` | «Quiero crear mi primer juego sobre atrapar estrellas. Propón una pantalla y un botón. Espera mi aprobación, hazlo jugable sin conexión y enséñame a reiniciar». |
+| **Playtest** · `/playtest` | «Prueba mi juego desde cero. Gana, pierde y reinicia dos veces. Dime qué falló y qué quedó sin probar. Deja el código intacto». |
+| **Game Doctor** · `/doctor` | «Cada moneda puntúa dos veces al reiniciar. Busca la forma más corta de reproducirlo y dime qué revisarías antes de editar». |
+
 ## Tu primera revisión
 
 Pega este mensaje en tu asistente de IA dentro de cualquier juego existente:

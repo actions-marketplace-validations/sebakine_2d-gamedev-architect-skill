@@ -1,6 +1,6 @@
 //! Opt-in bilingual hints. Never execute the requested action or infer approval.
 const HINTS: &[(&str, &str)] = &[
-    ("/pitch","game idea|brainstorm|idea de juego|idea para un juego|crear un juego|hacer mi primer juego|mi primer videojuego|make my first game|build my first game|hacer un videojuego|hacer un juego|make a game|create a game"),
+    ("/pitch","make my first game|build my first game|create my first game|my first videogame|hacer mi primer juego|crear mi primer juego|mi primer videojuego|game idea|brainstorm|idea de juego|idea para un juego|crear un juego|hacer un videojuego|hacer un juego|make a game|create a game"),
     ("/plan","roadmap|milestones|choose an engine|hoja de ruta|hitos|motor elegir"),
     ("/art","art direction|looks flat|looks plastic|dirección artística|se ve plano|parece de plástico"),
     ("/arch","architecture|state machine|arquitectura|máquina de estados"),
@@ -11,14 +11,14 @@ const HINTS: &[(&str, &str)] = &[
     ("/security","security review|secret leaks|revisión de seguridad|filtración de secretos"),
     ("/start","initialize gda|set up gda|inicializa gda|configura gda"),
     ("/resume","where we left off|resume work|donde quedamos|retoma el trabajo"),
-    ("/doctor","existing project|diagnose my project|proyecto existente|diagnostica mi proyecto"),
+    ("/doctor","game doctor|diagnose my game|diagnostica mi juego|revisa qué falla en mi juego|existing project|diagnose my project|proyecto existente|diagnostica mi proyecto"),
     ("/review","code review|review my code|revisión de código|revisa mi código"),
     ("/prototype","prototype|greybox|prototipo|caja gris"),
     ("/level","level design|design a level|diseño de niveles|diseña un nivel"),
     ("/balance","difficulty curve|balance the economy|curva de dificultad|equilibra la economía"),
     ("/optimize","fps|stuttering|frame pacing|tirones|rendimiento|va lento|runs slowly"),
     ("/debug","crashes|through walls|debug|se cierra|atraviesa las paredes|depura|atraviesa el suelo|se cae por el suelo|falls through the floor|falls through the ground|se duplica el daño al reiniciar|damage doubles after restart|se queda pegado a la pared|gets stuck on walls|reinicio gano el doble de puntos|score doubles when i restart|se me borró la partida|progress disappears"),
-    ("/playtest","playtest|player feedback|prueba con jugadores|opiniones de jugadores"),
+    ("/playtest","playtest|test my first game|prueba mi primer juego|test my game|try my game|prueba mi juego|probar mi juego|prueba mi videojuego|player feedback|prueba con jugadores|opiniones de jugadores"),
     ("/refactor","refactor|split this script|refactoriza|divide este script"),
     ("/save","save game|save system|save files|partida guardada|sistema de guardado"),
     ("/export","export|build for android|exportar|exporta|compilar para android"),
@@ -61,6 +61,9 @@ pub fn suggest(text: &str) -> Result<&'static str, String> {
         ["no", "se", "programar", "y", "quiero", rest @ ..] => rest,
         ["i", "can", "t", "code", "and", "want", "to", rest @ ..]
         | ["i", "cannot", "code", "and", "want", "to", rest @ ..] => rest,
+        ["first", "game"] | ["my", "first", "game"] | ["mi", "primer", "juego"] => {
+            return Ok("/pitch")
+        }
         ["mi", "personaje", "no", "salta"] | ["my", "character", "cannot", "jump"] => {
             return Ok("/debug")
         }

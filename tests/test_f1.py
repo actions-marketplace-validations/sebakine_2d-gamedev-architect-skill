@@ -41,6 +41,27 @@ class Intent(unittest.TestCase):
         self.assertEqual(self.state.read_text(), self.ready)
         self.assertEqual(list(self.root.rglob("*.*")), [self.state])
 
+    def test_first_game_playtest_and_doctor(self):
+        self.state.unlink()
+        for route, prompts in [
+            ("/pitch", ("First Game", "Quiero crear mi primer juego", "Create my first game")),
+            ("/playtest", ("Test my first game", "Prueba mi juego", "Playtest")),
+            ("/doctor", ("Game Doctor", "Diagnostica mi juego", "Revisa que falla en mi juego")),
+        ]:
+            for prompt in prompts:
+                with self.subTest(prompt=prompt):
+                    data = evaluate.invoke(self.root, "next", ".", "--intent", prompt)
+                    self.assertEqual(data["route"], route)
+                    self.assertEqual(data["module"], evaluate.ROUTES[route])
+        for prompt in ("No pruebes mi juego", "Do not test my game", "Game Doctor or playtest?"):
+            evaluate.invoke(self.root, "next", ".", "--intent", prompt, expected=2)
+        self.assertEqual(list(self.root.iterdir()), [self.state.parent])
+        self.assertFalse(list(self.state.parent.iterdir()))
+        (self.root / "project.godot").touch()
+        (self.root / "ProjectSettings").mkdir()
+        (self.root / "ProjectSettings/ProjectVersion.txt").touch()
+        self.assertEqual(evaluate.invoke(self.root, "next", ".", "--intent", "First Game")["route"], "/doctor")
+
     def test_gates(self):
         self.state.unlink()
         self.assertEqual(evaluate.invoke(self.root, "next", ".", "--intent", "prototipo")["route"], "/pitch")

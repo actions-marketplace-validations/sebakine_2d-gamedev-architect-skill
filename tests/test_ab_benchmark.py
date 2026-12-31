@@ -57,6 +57,22 @@ class BenchmarkTests(unittest.TestCase):
             report = ab.audit_result(rc, stdout)
             self.assertTrue(rules <= {row["rule"] for row in report["findings"]})
 
+    def test_game_doctor_finds_hidden_defects_without_writes(self):
+        gda = ab.find_gda_binary()
+        ab.seed_s2_godot_rescue(self.root)
+
+        def snapshot():
+            return {p: p.read_bytes() if p.is_file() else None for p in self.root.rglob("*")}
+
+        before = snapshot()
+        rc, out, _ = ab.run_cmd([str(gda), "doctor", str(self.root), "--full", "--json"], self.root)
+        self.assertEqual(snapshot(), before)
+        self.assertEqual(rc, 1)
+        report = ab.audit_result(rc, out)
+        self.assertFalse(report["ok"])
+        rules = {row["rule"] for area in ("assets", "audio") for row in report[area]["findings"]}
+        self.assertTrue({"GDA-ASSET-005", "GDA-AUDIO-003", "GDA-AUDIO-006"} <= rules)
+
     def test_missing_files_never_count_as_repairs(self):
         def fake(cmd, cwd):
             if "--headless" in cmd:

@@ -1,11 +1,11 @@
 ---
 name: 2d-gamedev-architect-skill
-description: Guide a 2D or 2.5D game from idea co-creation to release in Godot 4, Unity, Bevy (Rust) or HTML5 (Phaser, KAPLAY), including mobile. Use for game design, engine choice, art/lighting/audio craft, planning, coding, visual/code QA or shipping. Not for non-game apps or AAA 3D.
+description: Guide a 2D or 2.5D game from idea co-creation to release in Godot 4, Unity, Bevy (Rust) or HTML5 (Phaser, KAPLAY), including mobile. Use for a first game, playtesting, diagnosing broken games, design, engine choice, art/lighting/audio craft, planning, coding, visual/code QA or shipping. Not for non-game apps or AAA 3D.
 ---
 
 # Route one phase
 
-Resolve engine conflicts first. `gda next ROOT` suggests a route. Prefer explicit route, then intent, then saved `Phase`. `/resume` continues it. Without these, choose `/doctor` for engine markers or GDD, otherwise `/pitch`. Never require slash commands. Read only the matching module in `routes.json`.
+Resolve engine conflicts first. `gda next ROOT` suggests a route. Prefer explicit route, then intent, then saved `Phase`. `/resume` continues it. First Game → `/pitch`, Playtest → `/playtest`, Game Doctor → `/doctor`. Without these, choose `/doctor` for engine markers or GDD, otherwise `/pitch`. Never require slash commands. Read only the matching module in `routes.json`.
 
 ## Working rules
 

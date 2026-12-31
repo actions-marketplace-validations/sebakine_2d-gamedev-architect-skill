@@ -68,6 +68,16 @@ Choose **one** method per project, then open a fresh AI coding session in your g
 
 Codex and Antigravity share `.agents/skills/` (and `skills.sh` also places Cursor under `.agents/skills/`). Slash routes like `/pitch` are internal routing cues; you can also just write in plain English or Spanish. See [full installation](docs/installation.md), [plugin archives](docs/plugins.md), [token economy](docs/token-economy.md), and [first session](docs/getting-started.md).
 
+## Pick a starting point
+
+Use these prompts with the skill from this repository. The offline CLI suggests a route. Your assistant runs the actual session with the tools it has.
+
+| Goal | Try this |
+|---|---|
+| **First Game** · `/pitch` | “I want a first game about catching stars. Suggest one screen and one button. Wait for my approval, then make it playable offline and show me how to retry.” |
+| **Playtest** · `/playtest` | “Test my game from a clean start. Win, lose and restart twice. Tell me what failed and what you couldn't test. Leave the code alone.” |
+| **Game Doctor** · `/doctor` | “Each coin scores twice after a retry. Check the smallest reproduction, find evidence and tell me what to check before editing.” |
+
 ## Try your first review
 
 Paste this into your AI coding agent on any existing game:
