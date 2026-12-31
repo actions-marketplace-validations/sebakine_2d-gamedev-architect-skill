@@ -1,0 +1,20 @@
+/playtest	Antes de la demo, prueba mi juego sin modificar archivos.
+/review	Without editing files, review my screenshots at phone size.
+/review	¿Puedes hacer una revisión visual del HUD en la pantalla pequeña?
+/review	Can you review my HUD on a narrow phone?
+/lite	I need a small patch for the HUD.
+/pitch	Quiero un juego de cartas con un HUD sencillo.
+/pitch	I want to make a game with a HUD for tablets.
+/juice	En el segundo salto los controles se sienten pesados.
+/resume	Ya regresé, ¿cómo seguimos?
+/resume	I am back. What should I do next?
+/level	Ahora quiero agregar un nivel de hielo.
+/level	Please add another level in the forest.
+/plan	Con poco tiempo, ¿qué falta para terminar mi juego?
+/doctor	En mi proyecto existente, ¿qué falla en mi juego?
+-	No quiero una revisión visual del HUD.
+-	Do not test my game without editing files.
+-	Sin probar mi juego
+-	Review my screenshots and export for Linux.
+-	Quiero un prototipo o una revisión visual del HUD.
+-	Never change the HUD.

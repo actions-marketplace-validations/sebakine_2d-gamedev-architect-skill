@@ -11,15 +11,19 @@ use std::{
 
 const INDEX_FILE: &str = ".gda-index.json";
 const INDEX_SCHEMA: &str = "gda-v2";
-const MAX_DEPTH: usize = 32;
-const MAX_FILES: usize = 20_000;
+pub(crate) const MAX_DEPTH: usize = 32;
+pub(crate) const MAX_FILES: usize = 20_000;
 
 fn load_index(cache: &Path) -> io::Result<Option<BTreeMap<String, ScriptFacts>>> {
     if !cache.try_exists()? {
         return Ok(None);
     }
-    if cache.symlink_metadata()?.is_symlink() || !cache.is_file() {
+    let meta = cache.symlink_metadata()?;
+    if meta.is_symlink() || !meta.is_file() {
         return Err(io::Error::other("Invalid index path"));
+    }
+    if meta.len() > 32 * 1024 * 1024 {
+        return Ok(None);
     }
     let Ok(data) = serde_json::from_slice::<Value>(&fs::read(cache)?) else {
         return Ok(None);
@@ -45,6 +49,60 @@ pub fn analyze_project(root: &Path, index: bool) -> io::Result<Value> {
         return Err(io::Error::other("Expected a game directory"));
     }
     scan(&root, index)
+}
+
+fn extract_html_scripts(html_rel: &str, text: &str, referenced: &mut BTreeSet<String>) {
+    let base_dir = html_rel.rsplit_once('/').map_or("", |(dir, _)| dir);
+    let lower = text.to_ascii_lowercase();
+    let mut pos = 0usize;
+    while let Some(rel_idx) = lower[pos..].find("<script") {
+        let start = pos + rel_idx + 7;
+        let Some(end_rel) = lower[start..].find('>') else {
+            break;
+        };
+        let tag_lower = &lower[start..start + end_rel];
+        let tag_orig = &text[start..start + end_rel];
+        if let Some(src_idx) = tag_lower.find("src=") {
+            let after = tag_orig[src_idx + 4..].trim_start();
+            let raw = if let Some(rest) = after.strip_prefix('"') {
+                rest.split_once('"').map(|(v, _)| v)
+            } else if let Some(rest) = after.strip_prefix('\'') {
+                rest.split_once('\'').map(|(v, _)| v)
+            } else {
+                None
+            };
+            if let Some(raw) = raw {
+                let cleaned = raw.split(['?', '#']).next().unwrap_or("").trim();
+                if !cleaned.is_empty()
+                    && !cleaned.contains("://")
+                    && !cleaned.starts_with("//")
+                    && !cleaned.starts_with("data:")
+                {
+                    let mut parts: Vec<&str> = Vec::new();
+                    if !cleaned.starts_with('/') && !base_dir.is_empty() {
+                        parts.extend(base_dir.split('/').filter(|s| !s.is_empty()));
+                    }
+                    let mut escaped = false;
+                    for seg in cleaned.trim_start_matches('/').split('/') {
+                        match seg {
+                            "" | "." => {}
+                            ".." => {
+                                if parts.pop().is_none() {
+                                    escaped = true;
+                                    break;
+                                }
+                            }
+                            _ => parts.push(seg),
+                        }
+                    }
+                    if !escaped && !parts.is_empty() {
+                        referenced.insert(parts.join("/"));
+                    }
+                }
+            }
+        }
+        pos = start + end_rel + 1;
+    }
 }
 
 fn extract_attr<'a>(line: &'a str, key: &str) -> Option<&'a str> {
@@ -94,27 +152,15 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             let path = entry.path();
-            let kind = entry.file_type()?;
+            let meta = fs::symlink_metadata(&path)?;
             let name = entry.file_name();
             let name = name.to_string_lossy();
-            if kind.is_symlink() || name.starts_with('.') {
+            if crate::walk::is_redirected(&path, &meta) || name.starts_with('.') {
                 continue;
             }
+            let kind = meta.file_type();
             if kind.is_dir() {
-                if !matches!(
-                    &*name,
-                    "Library"
-                        | "Temp"
-                        | "Logs"
-                        | "node_modules"
-                        | "target"
-                        | "build"
-                        | "dist"
-                        | "obj"
-                        | "bin"
-                        | "2d-gamedev-architect-skill"
-                ) && !cfg.ignore_dirs.contains(name.as_ref())
-                {
+                if !excluded_dir(&name) && !cfg.ignore_dirs.contains(name.as_ref()) {
                     let rel_dir = path
                         .strip_prefix(root)
                         .unwrap()
@@ -167,13 +213,12 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                 meta_files.push(rel.clone());
                 continue;
             }
-            if rel.starts_with("docs/")
-                && rel.ends_with(".md")
-                && entry.metadata()?.len() <= 4_000_000
-            {
-                for (i, line) in fs::read_to_string(&path)?.lines().enumerate() {
-                    if let Some(reference) = line.trim().strip_prefix("GDA-Requires: ") {
-                        promises.push((rel.clone(), i + 1, reference.trim().to_owned()));
+            if rel.starts_with("docs/") && rel.ends_with(".md") && meta.len() <= 4_000_000 {
+                if let Ok(doc_text) = crate::walk::read_bounded_lossy(&path, 4_000_000, &rel) {
+                    for (i, line) in doc_text.lines().enumerate() {
+                        if let Some(reference) = line.trim().strip_prefix("GDA-Requires: ") {
+                            promises.push((rel.clone(), i + 1, reference.trim().to_owned()));
+                        }
                     }
                 }
             }
@@ -199,6 +244,13 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                     textures.insert(rel, bytes);
                 } else {
                     findings.push(format!("{rel}: invalid PNG header"))
+                }
+                continue;
+            }
+            if ext.eq_ignore_ascii_case("html") || ext.eq_ignore_ascii_case("htm") {
+                if entry.metadata()?.len() <= 4_000_000 {
+                    let (text, _) = architecture::read_text_lossy(&path)?;
+                    extract_html_scripts(&rel, &text, &mut referenced_scripts);
                 }
                 continue;
             }
@@ -233,7 +285,11 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
                     reused += 1;
                     old
                 } else {
-                    architecture::facts(&rel, &fs::read_to_string(&path)?, file_len, mtime)
+                    let (text, lossy) = architecture::read_text_lossy(&path)?;
+                    if lossy {
+                        findings.push(format!("{rel}: non-UTF-8 bytes decoded lossily"));
+                    }
+                    architecture::facts(&rel, &text, file_len, mtime)
                 };
                 files.insert(rel, facts);
                 continue;
@@ -241,14 +297,17 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
             if !manifest && !matches!(ext, "tscn" | "unity" | "prefab") {
                 continue;
             }
-            let text = fs::read_to_string(&path)?;
+            let text = crate::walk::read_bounded_lossy(&path, 4_000_000, &rel)?;
             if manifest {
-                let pkg: Value = serde_json::from_str(text.trim_start_matches('\u{feff}'))
-                    .map_err(io::Error::other)?;
-                for key in ["dependencies", "devDependencies"] {
-                    if let Some(map) = pkg[key].as_object() {
-                        dependencies.extend(map.keys().cloned());
+                if let Ok(pkg) = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}'))
+                {
+                    for key in ["dependencies", "devDependencies"] {
+                        if let Some(map) = pkg[key].as_object() {
+                            dependencies.extend(map.keys().cloned());
+                        }
                     }
+                } else {
+                    findings.push(format!("{rel}: invalid JSON manifest"));
                 }
             }
 
@@ -388,17 +447,28 @@ fn scan(root: &Path, index: bool) -> io::Result<Value> {
         for (rel, facts) in &files {
             serialized.insert(rel.clone(), facts.to_value());
         }
-        let temp = root.join(format!(".gda-stage-{}.tmp", std::process::id()));
+        let nonce = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let temp = root.join(format!(".gda-stage-{}-{nonce}.tmp", std::process::id()));
         let file = fs::OpenOptions::new()
             .create_new(true)
             .write(true)
             .open(&temp)?;
-        let mut out = BufWriter::new(file);
-        serde_json::to_writer(&mut out, &json!({"schema":INDEX_SCHEMA,"files":serialized}))
-            .map_err(io::Error::other)?;
-        out.flush()?;
-        drop(out);
-        fs::rename(temp, cache)?;
+        let write_result = (|| -> io::Result<()> {
+            let mut out = BufWriter::new(file);
+            serde_json::to_writer(&mut out, &json!({"schema":INDEX_SCHEMA,"files":serialized}))
+                .map_err(io::Error::other)?;
+            out.flush()?;
+            out.get_ref().sync_all()?;
+            drop(out);
+            architecture::rename_with_retry(&temp, &cache)
+        })();
+        if let Err(err) = write_result {
+            let _ = fs::remove_file(&temp);
+            return Err(err);
+        }
     }
     findings.sort();
     let coverage = coverage(&files, scripts - files.len());
@@ -493,7 +563,7 @@ fn coverage(files: &BTreeMap<String, ScriptFacts>, oversized: usize) -> Value {
     json!({"status":status,"by_extension":by_extension,"oversized":oversized,"unparsed":unparsed})
 }
 
-fn collect_scripts(
+pub(crate) fn collect_scripts(
     root: &Path,
     oversized: &mut usize,
 ) -> io::Result<BTreeMap<String, ScriptFacts>> {
@@ -508,27 +578,15 @@ fn collect_scripts(
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             let path = entry.path();
-            let kind = entry.file_type()?;
+            let meta = fs::symlink_metadata(&path)?;
             let name = entry.file_name();
             let name = name.to_string_lossy();
-            if kind.is_symlink() || name.starts_with('.') {
+            if crate::walk::is_redirected(&path, &meta) || name.starts_with('.') {
                 continue;
             }
+            let kind = meta.file_type();
             if kind.is_dir() {
-                if !matches!(
-                    &*name,
-                    "Library"
-                        | "Temp"
-                        | "Logs"
-                        | "node_modules"
-                        | "target"
-                        | "build"
-                        | "dist"
-                        | "obj"
-                        | "bin"
-                        | "2d-gamedev-architect-skill"
-                ) && !cfg.ignore_dirs.contains(name.as_ref())
-                {
+                if !excluded_dir(&name) && !cfg.ignore_dirs.contains(name.as_ref()) {
                     pending.push((path, depth + 1));
                 }
                 continue;
@@ -554,7 +612,8 @@ fn collect_scripts(
                 .unwrap()
                 .to_string_lossy()
                 .replace('\\', "/");
-            let facts = architecture::facts(&rel, &fs::read_to_string(&path)?, meta.len(), None);
+            let (text, _) = architecture::read_text_lossy(&path)?;
+            let facts = architecture::facts(&rel, &text, meta.len(), None);
             files.insert(rel, facts);
         }
     }
@@ -712,7 +771,15 @@ pub fn run_watch(args: &[OsString]) -> Result<bool, String> {
     let root = root.unwrap_or(Path::new("."));
     let mut last_snapshot: Option<String> = None;
     loop {
-        let data = analyze_project(root, true).map_err(|e| e.to_string())?;
+        let data = match analyze_project(root, true) {
+            Ok(data) => data,
+            Err(err) if !once => {
+                eprintln!("[gda watch] transient scan error (retrying): {err}");
+                std::thread::sleep(std::time::Duration::from_millis(interval_ms));
+                continue;
+            }
+            Err(err) => return Err(err.to_string()),
+        };
         let findings = data["findings"].as_array().unwrap();
         let snapshot = json!({
             "scripts": data["scripts"],
@@ -738,4 +805,20 @@ pub fn run_watch(args: &[OsString]) -> Result<bool, String> {
         }
         std::thread::sleep(std::time::Duration::from_millis(interval_ms));
     }
+}
+
+pub(crate) fn excluded_dir(name: &str) -> bool {
+    matches!(
+        name,
+        "Library"
+            | "Temp"
+            | "Logs"
+            | "node_modules"
+            | "target"
+            | "build"
+            | "dist"
+            | "obj"
+            | "bin"
+            | "2d-gamedev-architect-skill"
+    )
 }

@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import struct
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,6 +14,72 @@ TEMPLATE = (BASE / "templates/STATE_TEMPLATE.md").read_text(encoding="utf8")
 
 
 class ParityTests(unittest.TestCase):
+    @unittest.skipUnless(RUST_BIN.is_file(), "Build the release CLI first")
+    def test_init_checks_web_markers_before_writing(self):
+        cases = [
+            ({"dependencies": {"phaser": "3"}}, "godot", False),
+            ({"devDependencies": {"kaplay": "3"}}, "bevy", False),
+            ({"dependencies": {"kaplay": "3", "phaser": "3"}}, "web", False),
+            ({"dependencies": {"phaser": "3"}}, "web", True),
+            ({"devDependencies": {"eslint": "9"}}, "unity", True),
+        ]
+        for cmd in ([RUST_BIN, "init"], [sys.executable, BASE / "scripts/init_project.py"]):
+            for package, engine, valid in cases:
+                with self.subTest(cmd=cmd, package=package), tempfile.TemporaryDirectory() as tmp:
+                    path = Path(tmp) / "package.json"
+                    path.write_text(json.dumps(package), encoding="utf8")
+                    result = subprocess.run([*cmd, "--engine", engine, "--root", tmp], capture_output=True)
+                    self.assertEqual(result.returncode, 0 if valid else 2, result.stderr)
+                    if not valid:
+                        self.assertEqual(list(Path(tmp).iterdir()), [path])
+
+    @unittest.skipUnless(RUST_BIN.is_file(), "Build the release CLI first")
+    def test_audio_rejects_isolated_nonfinite_samples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for fmt, width in (("f", 4), ("d", 8)):
+                for value in (0.25, float("nan"), float("inf"), -float("inf")):
+                    data = struct.pack("<" + fmt * 2, 0.5, value)
+                    header = struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(data),
+                                         b"WAVE", b"fmt ", 16, 3, 1, 48000, 48000 * width,
+                                         width, width * 8, b"data", len(data))
+                    (Path(tmp) / "test.wav").write_bytes(header + data)
+                    result = subprocess.run([RUST_BIN, "audio", tmp, "--strict", "--json"],
+                                            capture_output=True)
+                    self.assertEqual(result.returncode, 0 if value == 0.25 else 1, result.stderr)
+                    if value != 0.25:
+                        self.assertEqual(json.loads(result.stdout)["findings"][0]["rule"], "GDA-AUDIO-001")
+
+    @unittest.skipUnless(RUST_BIN.is_file(), "Build the release CLI first")
+    def test_bevy_marker_is_a_dependency(self):
+        cases = [('[package]\nname="bevy-notes"\n# bevy', 0),
+                 ('[dependencies]\nbevy_utils="0.17"', 0),
+                 ('[dependencies]\nbevy="0.17"', 2),
+                 ('[workspace.dependencies]\nbevy = "0.17"', 2)]
+        for cmd in ([RUST_BIN, "init"], [sys.executable, BASE / "scripts/init_project.py"]):
+            for cargo, expected in cases:
+                with self.subTest(cmd=cmd, cargo=cargo), tempfile.TemporaryDirectory() as tmp:
+                    (Path(tmp) / "Cargo.toml").write_text(cargo, encoding="utf8")
+                    result = subprocess.run([*cmd, "--engine", "godot", "--root", tmp], capture_output=True)
+                    self.assertEqual(result.returncode, expected, result.stderr)
+
+    @unittest.skipUnless(RUST_BIN.is_file(), "Build the release CLI first")
+    def test_init_minimal_and_layered_parity(self):
+        for layered in (False, True):
+            with self.subTest(layered=layered), tempfile.TemporaryDirectory() as tmp:
+                rs_dir = Path(tmp) / "rs"
+                py_dir = Path(tmp) / "py"
+                rs_dir.mkdir()
+                py_dir.mkdir()
+                extra = ["--layered"] if layered else []
+                subprocess.run([RUST_BIN, "init", "--engine", "web", "--root", str(rs_dir), *extra],
+                               check=True, capture_output=True)
+                subprocess.run([sys.executable, BASE / "scripts/init_project.py", "--engine", "web", "--root", str(py_dir), *extra],
+                               check=True, capture_output=True)
+                rs_tree = sorted(p.relative_to(rs_dir).as_posix() for p in rs_dir.rglob("*"))
+                py_tree = sorted(p.relative_to(py_dir).as_posix() for p in py_dir.rglob("*"))
+                self.assertEqual(rs_tree, py_tree)
+                self.assertEqual((rs_dir / "src/features/Movement/Domain").is_dir(), layered)
+
     def test_schemas_are_valid_json(self):
         for name in ("state.schema.json", "review.schema.json", "gdarc.schema.json"):
             data = json.loads((BASE / "schemas" / name).read_text(encoding="utf8"))

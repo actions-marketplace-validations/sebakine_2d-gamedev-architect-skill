@@ -4,18 +4,22 @@ Install from the repository with `cargo install --path . --locked`. Alternativel
 
 | Command | What it checks |
 |---|---|
-| `gda doctor ../game [--json]` | Identify root markers and check state if present |
+| `gda init --engine <godot\|unity\|web\|bevy> [--root DIR] [--layered] [--json]` | Non-destructively scaffold minimal `docs/`, feature root, and test folders without Python (pass `--layered` for full `Domain`/`Application`/`Adapters` + `data/` templates) |
+| `gda doctor ../game [--full \| --rescue] [--strict] [--json]` | Identify root markers & state, run unified `analyze + slop + assets + audio` triage (`--full`), or add blast-radius extraction order (`--rescue`) |
 | `gda validate ../game [--json]` | Require state and flag conflicts for CI |
 | `gda next ../game /prototype` | Recommend a phase using state and prerequisites. [Routing guide](plugins.md) |
+| `gda next [ROOT] --intent "Mi personaje atraviesa las paredes"` | Suggest a phase using English or Spanish phrases (diacritic-insensitive; also supported via MCP `gda_next.intent`). Uses the same prerequisites as explicit routes. |
 | `gda state init\|get\|set ...` | Atomically initialize, read or update `docs/STATE.md` respecting `Locked` keys |
 | `gda analyze ../game [--index] [--strict]` | Static dependency/cycle/God Object/asset scan with explicit coverage (`gd`, `cs`, `js`/`ts`/`mjs`/`tsx`, `rs`; configurable via `.gdarc.json`) |
-| `gda slop ../game [--json] [--strict \| --fail-on error\|warning]` | Detect GameDev AI-slop anti-patterns (Godot 3 APIs, mixed Unity input, hot-loop Find/logs, FPS-dependent motion, Bevy Query unwraps, opt-in pixel filter) |
+| `gda assets ../game [--heuristics] [--json\|--sarif] [--strict]` | Decode static PNGs and check explicit project budgets, import rules, and optional fake-transparency/alpha-halo heuristics. |
+| `gda audio ../game [--json\|--sarif] [--strict]` | Audit WAV headers, size budgets, digital clipping, silence, and sample rates offline (JSON or SARIF 2.1.0). |
+| `gda slop ../game [--json] [--strict \| --fail-on error\|warning]` | Detect 12 GameDev AI-slop anti-patterns across Godot, Unity, Phaser/KAPLAY/HTML5 Canvas, and Bevy (legacy APIs, hot-loop loads/lookups/listeners/logs/allocations, mixed input, FPS-dependent motion, Bevy unwraps, opt-in pixel filter) |
 | `gda graph ../game [--mermaid\|--dot\|--json]` | Export the local script dependency graph as Mermaid, Graphviz DOT or JSON |
 | `gda watch ../game [--interval MS] [--once]` | Continuously watch and re-analyze using `.gda-index.json` when scripts change |
 | `gda report a.json b.json [--json\|--sarif]` | Consolidate review evidence to Markdown, JSON or SARIF 2.1.0 |
 | `gda frames frames.csv 60 [--json] [--column NAME]` | Check the [frame pacing budget](performance.md) (supports multi-column CSV) |
-| `gda mcp` | Start a local JSON-RPC 2.0 MCP server over stdio exposing 7 tools, 69 resources (8 bundled templates) and 29 phase prompts |
-| `gda mcp config --host NAME` | Print ready-to-paste MCP server config for `claude`, `cursor`, `antigravity`, `codex` or `generic` |
+| `gda mcp [--workspace DIR \| --allow-any-root]` | Start a local JSON-RPC 2.0 MCP server over stdio (confined to workspace root by default) exposing 9 tools (`gda_assets` and `gda_audio` included), 70 resources (13 genres + 8 bundled templates) and 29 phase prompts |
+| `gda mcp config --host NAME` | Print ready-to-paste MCP server config for `claude`, `cursor`, `antigravity`, `windsurf`, `codex` or `generic` |
 | `gda completions <bash\|zsh\|powershell>` | Generate shell completion scripts |
 | `gda routes` | Print embedded routes and module paths |
 
@@ -37,7 +41,7 @@ Existing state files from `1.2.0` need no migration. Run commands in the game di
 
 Each row starts from the same original state. Every removed lock needs its own authorization. An unlock applies only to that call. Adding protection requires no unlock unless `Locked` itself is protected. Duplicate assignments, unknown unlocks and invalid fields reject the whole update. GDA checks explicit key names. The client remains responsible for obtaining consent.
 
-GDA stages writes beside the state file and rechecks the original before replacing it. Initialization uses a hard link to avoid overwriting an existing state and requires filesystem support for hard links. If interrupted, stop all writers, compare `docs/.STATE.md.pending` with `docs/STATE.md` and preserve both before moving the pending file aside. Read the current state again before retrying. External editors do not participate in this write protocol.
+GDA stages writes beside the state file and rechecks the original before replacing it. Initialization uses exclusive file creation (`create_new`) so it works across FAT32/exFAT/FUSE filesystems without overwriting an existing state. If interrupted, stop all writers, compare `docs/.STATE.md.pending` with `docs/STATE.md` and preserve both before moving the pending file aside. Read the current state again before retrying. External editors do not participate in this write protocol.
 
 `prompts/get` accepts both `prototype` and `/prototype`. It uses the same state snapshot and prerequisites as `gda next` and `gda_next`. With no confirmed loop it returns the pitch module. Missing scope or contracts selects plan or architecture respectively. Conflicting engine evidence selects doctor. The response keeps one user text message and reports the selected route and reason. Invalid state produces a request error. Use `resources/read` with `gda://module/prototype` to inspect the original instructions without routing.
 
@@ -94,3 +98,76 @@ Pass one file per reviewer for a single revision. See the [evidence format](../t
 | 2 | Invalid input, duplicate reviewer or finding ID, or mixed revisions |
 
 Review coverage manually. A self-review or a partial report can still exit 0. Never publish solely on that basis.
+
+## Local intent suggestions
+
+The optional `--intent` flag (and the optional `intent` argument of MCP `gda_next`) matches a small bilingual phrase list with Spanish diacritic folding (for example `"¿Dónde quedamos?"` and `"donde quedamos"` both map to `/resume`). Give it a single task in quotes, up to 4096 UTF-8 bytes (`ROOT` defaults to `.` when omitted). It returns the inferred request and the phase allowed by project state. In builds from `main`, “What can I finish this weekend?” and “Planifica el prototipo” suggest `/plan`. A build request such as “Build the prototype from the approved Game Brief” still needs a recorded loop, slice and confirmed contracts. Missing decisions lead to `/pitch`, `/plan` or `/arch` respectively. The CLI cannot see approval in chat. Unknown, ambiguous or explicitly negated phrases return exit 2 (or an MCP error). Choose an explicit route in that case. Matching cannot interpret every negation or infer consent. The command only suggests a phase and never executes a request.
+
+When a single game is detected without saved state, `/resume` recovers context from the project in chat. `/juice`, `/ui` and `/level` start with inspection. Existing state gates and engine conflicts still take precedence. A plain `gda next` on an untracked game still suggests `/doctor`.
+
+An explicit read-only phrase at either end, such as “without edits” or “sin cambiar archivos”, adds `"read_only": true` to the CLI and MCP routing result. Keep this restriction when passing the original goal to the assistant. This flag is advisory. Its absence never grants write access. A HUD can be the subject of a visual review or small patch. For separate actions choose one phase first.
+
+For a pitch, try `gda next . --intent "Game brief for a puzzle without writing code"`. The optional `genre_guide` field points to one bundled guide. Saved Genre takes priority. An unfamiliar or mixed genre can leave the field absent. The assistant can read the opening section via `gda://genre/puzzle` or the skill folder. This hint never sets a genre, starts a build or writes a brief.
+
+## PNG audit
+
+Run from the game root. Check `gda --help` for availability. The local Rust command reads one PNG at a time. It never edits assets or writes an index.
+
+```sh
+gda assets .
+gda assets . --json
+gda assets . --strict --sarif
+```
+
+For example, merge these optional properties into the project's `.gdarc.json` if the sprite pipeline requires transparency and the atlas compressor requires four-pixel blocks.
+
+```json
+{
+  "max_texture_mib": 16,
+  "ignore_dirs": ["vendor"],
+  "assets": {
+    "max_decode_bytes": 67108864,
+    "max_total_mib": 128,
+    "profiles": {
+      "sprites": {"require_transparency": true, "detect_fake_transparency": true, "detect_alpha_halo": true},
+      "sprites/backgrounds": {},
+      "pixel": {"max_colors": 32},
+      "atlases": {"multiple_of": 4},
+      "legacy": {"power_of_two": true}
+    }
+  }
+}
+```
+
+Profiles use exact, case-sensitive directory names relative to the root, separated by forward slashes. Use `.` for the root default. The closest ancestor replaces its parent entirely. No power-of-two, alignment or transparency requirement applies by default. Each pixel counts once, including Adam7 passes. JSON distinguishes a physical alpha channel, tRNS metadata, fully transparent pixels and partial coverage. A used transparent palette entry counts even without a dedicated alpha channel.
+
+| GDA-ASSET rule | Level | Meaning |
+|---|---|---|
+| 001 | Error | Unreadable or invalid PNG |
+| 002 / 010 | Error | Individual / accumulated base RGBA8 estimate exceeds an explicitly set budget |
+| 003 | Error | All pixels opaque despite required transparency |
+| 004 / 009 | Info | Opaque alpha channel / fully transparent image |
+| 005 | Warning | Opt-in (`detect_fake_transparency`): painted neutral checkerboard or uncut white/chroma backdrop on opaque image |
+| 006 | Warning | Opt-in (`detect_alpha_halo`): white matte fringe or magenta/green chroma spill along semi-transparent silhouette edge |
+| 007 | Warning | Dimensions violate the selected profile |
+| 008 | Warning | Opt-in (`max_colors`): distinct visible RGB colors exceed profile pixel-art palette cap |
+| 011 / 012 | Error | Decoder limit reached / animated PNG unsupported |
+
+Exit 0 passes the selected policy. Exit 1 means errors or, with `--strict`, warnings. Information never blocks. Exit 2 indicates usage, traversal or configuration failure. JSON includes a per-image list and counts. SARIF 2.1.0 maps information to notes. Check decoded versus discovered files and skipped links. Zero PNGs means no coverage.
+
+Only successfully decoded images contribute width × height × 4 bytes each, excluding mipmaps and compression. Equal budgets pass. The existing `analyze` command retains its header-only threshold (16 MiB by default, inclusive). Neither measures actual GPU allocations.
+
+The decoded size check limits both base RGBA8 and expanded output to 64 MiB by default (configurable from 1 byte to 256 MiB). The encoded file cap is 256 MiB and each axis is limited to 65,536 pixels. A separate 16 MiB decoder allocation budget applies. These are per-image safeguards, not a process memory guarantee. Dot entries, build/cache directories shared with analyze, configured ignore_dirs, symlinks and redirected Windows junctions/mount points are skipped (while ordinary local OneDrive cloud entries at their canonical path remain eligible). The walk stops with an error beyond depth 32 or 20,000 non-excluded entries. Other image formats are outside this audit; heuristics (`005`, `006`, `008`) are opt-in per profile directory and never block by default.
+
+## WAV audio audit
+
+Run `gda audio . [--json|--sarif] [--strict]` from a game root to validate uncompressed `.wav` assets offline with zero external dependencies (PCM 8/16/24/32-bit and IEEE float 32/64-bit, up to 64 MiB per file):
+
+| GDA-AUDIO rule | Level | Meaning |
+|---|---|---|
+| 001 / 007 | Error | Corrupt/truncated/unsupported WAV header or file exceeds 64 MiB safety limit |
+| 002 | Error | File exceeds configured `max_audio_mib` in `.gdarc.json` (default 10 MiB) |
+| 003 | Warning | Sustained digital clipping (`>= 4` consecutive samples at full scale `>= 0.999`) |
+| 004 | Warning | Entirely silent WAV (`peak < -80 dBFS`) |
+| 005 | Info | Non-standard game sample rate (not `44100` or `48000` Hz) |
+| 006 | Info | Long uncompressed WAV (`>= 2 MiB` and `>= 10s`) candidate for Ogg/Opus compression |

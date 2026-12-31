@@ -34,6 +34,12 @@ impl Default for AnalyzeConfig {
 
 fn load_tsconfig_aliases(root: &Path) -> Vec<(String, String)> {
     let path = root.join("tsconfig.json");
+    let Ok(meta) = std::fs::symlink_metadata(&path) else {
+        return Vec::new();
+    };
+    if meta.file_type().is_symlink() || !meta.is_file() || meta.len() > 4_000_000 {
+        return Vec::new();
+    }
     let Ok(text) = std::fs::read_to_string(&path) else {
         return Vec::new();
     };
@@ -73,22 +79,54 @@ fn load_tsconfig_aliases(root: &Path) -> Vec<(String, String)> {
     aliases
 }
 
+pub fn read_text_lossy(path: &Path) -> io::Result<(String, bool)> {
+    let bytes = std::fs::read(path)?;
+    match String::from_utf8(bytes) {
+        Ok(text) => Ok((text, false)),
+        Err(err) => Ok((String::from_utf8_lossy(err.as_bytes()).into_owned(), true)),
+    }
+}
+
+pub fn rename_with_retry(from: &Path, to: &Path) -> io::Result<()> {
+    let mut last_err = None;
+    for wait_ms in [0u64, 10, 25, 50, 100, 150, 250] {
+        if wait_ms > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(wait_ms));
+        }
+        match std::fs::rename(from, to) {
+            Ok(()) => return Ok(()),
+            Err(e) if e.kind() == io::ErrorKind::PermissionDenied => last_err = Some(e),
+            Err(e) => return Err(e),
+        }
+    }
+    Err(last_err.unwrap())
+}
+
+pub fn project_config(root: &Path) -> io::Result<Value> {
+    let path = root.join(".gdarc.json");
+    if !path.try_exists()? {
+        return Ok(json!({}));
+    }
+    let meta = path.symlink_metadata()?;
+    if meta.is_symlink() || !meta.is_file() {
+        return Err(io::Error::other("Invalid .gdarc.json path"));
+    }
+    if meta.len() > 1_048_576 {
+        return Err(io::Error::other(".gdarc.json exceeds 1 MiB limit"));
+    }
+    let text = std::fs::read_to_string(&path)?;
+    let data: Value =
+        serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(io::Error::other)?;
+    Ok(data)
+}
+
 impl AnalyzeConfig {
     pub fn load(root: &Path) -> io::Result<Self> {
         let mut cfg = Self {
             ts_aliases: load_tsconfig_aliases(root),
             ..Self::default()
         };
-        let path = root.join(".gdarc.json");
-        if !path.try_exists()? {
-            return Ok(cfg);
-        }
-        if path.symlink_metadata()?.is_symlink() || !path.is_file() {
-            return Err(io::Error::other("Invalid .gdarc.json path"));
-        }
-        let text = std::fs::read_to_string(&path)?;
-        let data: Value =
-            serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(io::Error::other)?;
+        let data = project_config(root)?;
         if let Some(pixel) = data.get("pixel_art") {
             cfg.pixel_art = pixel
                 .as_bool()
@@ -301,6 +339,35 @@ pub fn lex_strip(text: &str, hash_comments: bool) -> (String, String) {
             }
             continue;
         }
+        // C# verbatim strings: @"..." with "" escapes
+        if !hash_comments && b == b'@' && i + 1 < len && bytes[i + 1] == b'"' {
+            no_comments.push_str("@\"");
+            code_only.push(' ');
+            i += 2;
+            while i < len {
+                let c = bytes[i];
+                if c == b'"' {
+                    no_comments.push('"');
+                    i += 1;
+                    if i < len && bytes[i] == b'"' {
+                        no_comments.push('"');
+                        i += 1;
+                        continue;
+                    }
+                    break;
+                }
+                if c == b'\n' {
+                    no_comments.push('\n');
+                    code_only.push('\n');
+                    i += 1;
+                    continue;
+                }
+                let ch = text[i..].chars().next().unwrap();
+                no_comments.push(ch);
+                i += ch.len_utf8();
+            }
+            continue;
+        }
         if matches!(b, b'"' | b'\'' | b'`') {
             let quote = b;
             if hash_comments && bytes[i..].starts_with(&[quote; 3]) {
@@ -394,7 +461,11 @@ fn extract_dependencies(
                 let rest = rest.strip_prefix("static ").unwrap_or(rest).trim();
                 if !rest.contains('=') {
                     let ns = rest.trim_end_matches(';').trim();
-                    if !ns.is_empty() && !ns.starts_with("System") && !ns.starts_with("UnityEngine")
+                    if !ns.is_empty()
+                        && ns != "System"
+                        && !ns.starts_with("System.")
+                        && ns != "UnityEngine"
+                        && !ns.starts_with("UnityEngine.")
                     {
                         links.insert(format!("cs:{ns}"));
                     }
@@ -420,23 +491,49 @@ fn extract_dependencies(
     }
 
     // Multiline `import ... from '...'` and `export ... from '...'`
-    let mut rest = no_comments;
-    while let Some((before, tail)) = rest.split_once("from") {
-        let prev_ok = before.as_bytes().last().is_none_or(|b| !is_ident_byte(*b));
-        let next_ok = tail
-            .as_bytes()
-            .first()
-            .is_some_and(|b| b.is_ascii_whitespace() || matches!(*b, b'\'' | b'"'));
-        if prev_ok && next_ok {
-            if let Some(raw) = extract_quoted_after(tail) {
-                if let Some(target) = resolve(file, raw) {
-                    links.insert(target);
-                } else if !raw.is_empty() {
-                    links.insert(format!("alias:{raw}"));
+    // Only inspect statements that start with import/export to avoid matching "from '...'" inside string literals.
+    let mut stmt_buf = String::new();
+    let mut in_import_export = false;
+    for line in no_comments.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("import ")
+            || trimmed.starts_with("import{")
+            || trimmed.starts_with("import*")
+            || trimmed.starts_with("export ")
+            || trimmed.starts_with("export{")
+            || trimmed.starts_with("export*")
+        {
+            in_import_export = true;
+            stmt_buf.clear();
+        }
+        if in_import_export {
+            stmt_buf.push_str(trimmed);
+            stmt_buf.push(' ');
+            let mut rest = stmt_buf.as_str();
+            let mut matched = false;
+            while let Some((before, tail)) = rest.split_once("from") {
+                let prev_ok = before.as_bytes().last().is_none_or(|b| !is_ident_byte(*b));
+                let next_ok = tail
+                    .as_bytes()
+                    .first()
+                    .is_some_and(|b| b.is_ascii_whitespace() || matches!(*b, b'\'' | b'"'));
+                if prev_ok && next_ok {
+                    if let Some(raw) = extract_quoted_after(tail) {
+                        if let Some(target) = resolve(file, raw) {
+                            links.insert(target);
+                        } else if !raw.is_empty() {
+                            links.insert(format!("alias:{raw}"));
+                        }
+                        matched = true;
+                    }
                 }
+                rest = tail;
+            }
+            if matched || trimmed.ends_with(';') {
+                in_import_export = false;
+                stmt_buf.clear();
             }
         }
-        rest = tail;
     }
 
     // Side-effect imports: `import './b';`
@@ -489,9 +586,12 @@ pub fn facts(file: &str, text: &str, len: u64, mtime: Option<u128>) -> ScriptFac
         {
             continue;
         }
-        if line
-            .split_whitespace()
-            .any(|w| matches!(w, "class" | "struct" | "interface"))
+        if !line.starts_with("where ")
+            && line
+                .split_whitespace()
+                .any(|w| matches!(w, "class" | "struct" | "interface"))
+            && !line.contains(" : class")
+            && !line.contains(" : struct")
         {
             groups.push(BTreeMap::new());
         }
@@ -667,7 +767,9 @@ pub fn build_graph(
 }
 
 fn is_entrypoint(file: &str) -> bool {
-    let base = file.rsplit('/').next().unwrap_or(file).to_ascii_lowercase();
+    let lower = file.to_ascii_lowercase();
+    let base = lower.rsplit('/').next().unwrap_or(&lower);
+    let first_dir = lower.split('/').next().unwrap_or("");
     base.starts_with("main.")
         || base.starts_with("index.")
         || base.starts_with("app.")
@@ -675,6 +777,8 @@ fn is_entrypoint(file: &str) -> bool {
         || base.starts_with("entry.")
         || base.contains(".test.")
         || base.contains(".spec.")
+        || base.contains(".config.")
+        || matches!(first_dir, "tests" | "test" | "__tests__")
 }
 
 pub fn review(
@@ -761,8 +865,15 @@ pub fn review(
 }
 
 pub fn png(path: &Path) -> io::Result<Option<u64>> {
+    Ok(png_header(&mut File::open(path)?)?.map(|(w, h)| rgba8_bytes(w, h)))
+}
+
+pub fn rgba8_bytes(w: u32, h: u32) -> u64 {
+    u64::from(w) * u64::from(h) * 4
+}
+
+pub fn png_header(file: &mut impl Read) -> io::Result<Option<(u32, u32)>> {
     let mut bytes = [0u8; 24];
-    let mut file = File::open(path)?;
     if let Err(e) = file.read_exact(&mut bytes) {
         if e.kind() == io::ErrorKind::UnexpectedEof {
             return Ok(None);
@@ -774,6 +885,5 @@ pub fn png(path: &Path) -> io::Result<Option<u64>> {
     }
     let w = u32::from_be_bytes(bytes[16..20].try_into().unwrap());
     let h = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
-    Ok((w > 0 && h > 0 && w <= 0x7fffffff && h <= 0x7fffffff)
-        .then(|| u64::from(w) * u64::from(h) * 4))
+    Ok((w > 0 && h > 0 && w <= 0x7fffffff && h <= 0x7fffffff).then_some((w, h)))
 }

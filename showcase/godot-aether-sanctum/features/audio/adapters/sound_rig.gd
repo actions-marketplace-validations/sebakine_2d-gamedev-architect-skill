@@ -28,6 +28,10 @@ var _last_cue_ms: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 
+func _can_output_audio() -> bool:
+	return AudioServer.get_driver_name() != "Dummy"
+
+
 func _ready() -> void:
 	_rng.seed = 20261229
 	_setup_buses()
@@ -88,7 +92,8 @@ func _setup_players() -> void:
 	_ambience.bus = "Ambience"
 	_ambience.volume_db = -4.0
 	add_child(_ambience)
-	_ambience.play()
+	if _can_output_audio():
+		_ambience.play()
 
 	for _i in range(10):
 		var p := AudioStreamPlayer.new()
@@ -111,7 +116,8 @@ func play_cue(cue: String, vol_db: float = 0.0, pitch_jitter: float = 0.07, bus_
 	p.bus = bus_name
 	p.volume_db = vol_db
 	p.pitch_scale = 1.0 + _rng.randf_range(-pitch_jitter, pitch_jitter)
-	p.play()
+	if _can_output_audio():
+		p.play()
 
 
 func set_muted(is_muted: bool) -> void:

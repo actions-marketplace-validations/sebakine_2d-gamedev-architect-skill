@@ -51,7 +51,10 @@ fn safe_dir(root: &Path, rel: &str, create: bool) -> io::Result<PathBuf> {
     for part in rel.split('/') {
         dir.push(part);
         if let Ok(meta) = dir.symlink_metadata() {
-            if !meta.is_dir() || meta.is_symlink() || dir.canonicalize()? != dir {
+            if !meta.is_dir()
+                || crate::walk::is_redirected(&dir, &meta)
+                || dir.canonicalize()? != dir
+            {
                 return Err(io::Error::other(format!(
                     "Refusing redirected path {}",
                     dir.display()
@@ -64,6 +67,27 @@ fn safe_dir(root: &Path, rel: &str, create: bool) -> io::Result<PathBuf> {
     Ok(dir)
 }
 
+fn count_files(root: &Path) -> io::Result<usize> {
+    let mut count = 0usize;
+    let mut stack = vec![root.to_owned()];
+    while let Some(dir) = stack.pop() {
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            let meta = fs::symlink_metadata(&path)?;
+            if crate::walk::is_redirected(&path, &meta) {
+                return Err(io::Error::other("Unexpected symlink in installed skill"));
+            }
+            if meta.is_dir() {
+                stack.push(path);
+            } else {
+                count += 1;
+            }
+        }
+    }
+    Ok(count)
+}
+
 fn apply(action: &str, root: &Path, folder: &str, dry: bool) -> io::Result<()> {
     let root = root.canonicalize()?;
     let target = format!("{folder}/{NAME}");
@@ -71,16 +95,20 @@ fn apply(action: &str, root: &Path, folder: &str, dry: bool) -> io::Result<()> {
     let exists = dest.try_exists()?;
     if exists {
         let marker = dest.join("SKILL.md");
-        if marker.symlink_metadata()?.is_symlink()
-            || !marker.is_file()
-            || !fs::read_to_string(marker)?
-                .lines()
-                .take(6)
-                .any(|l| l == "name: 2d-gamedev-architect-skill")
-        {
+        let valid_marker = fs::symlink_metadata(&marker)
+            .ok()
+            .filter(|m| !crate::walk::is_redirected(&marker, m) && m.is_file())
+            .and_then(|_| crate::walk::read_bounded_string(&marker, 65_536, "SKILL.md").ok())
+            .is_some_and(|text| {
+                text.lines()
+                    .take(6)
+                    .any(|l| l == "name: 2d-gamedev-architect-skill")
+            });
+        if !valid_marker {
             return Err(io::Error::other("Unrecognized skill. No changes made."));
         }
         if action != "uninstall"
+            && count_files(&dest).is_ok_and(|n| n == BUNDLE.len())
             && BUNDLE.iter().all(|(name, data)| {
                 let file = dest.join(name);
                 file.canonicalize().is_ok_and(|p| p == file)
@@ -103,30 +131,51 @@ fn apply(action: &str, root: &Path, folder: &str, dry: bool) -> io::Result<()> {
         println!("Preview only. Existing installations are moved to .gda-backups.");
         return Ok(());
     }
-    let id = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    let stage = root.join(format!(".gda-stage-{id}"));
+    let id = format!(
+        "{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos()
+    );
+    let parent_dir = if action != "uninstall" {
+        safe_dir(&root, folder, true)?
+    } else {
+        root.clone()
+    };
+    let stage = parent_dir.join(format!(".gda-stage-{id}"));
     if action != "uninstall" {
-        safe_dir(&root, folder, true)?;
         fs::create_dir(&stage)?;
-        for (name, data) in BUNDLE {
-            let file = stage.join(name);
-            fs::create_dir_all(file.parent().unwrap())?;
-            fs::write(file, data)?;
+        let staged = (|| -> io::Result<()> {
+            for (name, data) in BUNDLE {
+                let file = stage.join(name);
+                fs::create_dir_all(file.parent().unwrap())?;
+                fs::write(file, data)?;
+            }
+            Ok(())
+        })();
+        if let Err(err) = staged {
+            let _ = fs::remove_dir_all(&stage);
+            return Err(err);
         }
     }
     let backup = root.join(".gda-backups").join(format!("{NAME}-{id}"));
     if exists {
         safe_dir(&root, ".gda-backups", true)?;
-        fs::rename(&dest, &backup)?;
+        if let Err(err) = crate::architecture::rename_with_retry(&dest, &backup) {
+            if action != "uninstall" {
+                let _ = fs::remove_dir_all(&stage);
+            }
+            return Err(err);
+        }
         println!("Backup: {}", backup.display());
     }
     if action != "uninstall" {
-        if let Err(e) = fs::rename(&stage, &dest) {
+        if let Err(e) = crate::architecture::rename_with_retry(&stage, &dest) {
+            let _ = fs::remove_dir_all(&stage);
             if exists {
-                fs::rename(&backup, &dest)?;
+                let _ = crate::architecture::rename_with_retry(&backup, &dest);
             }
             return Err(e);
         }
@@ -135,16 +184,26 @@ fn apply(action: &str, root: &Path, folder: &str, dry: bool) -> io::Result<()> {
 }
 
 pub fn run(args: &[OsString]) -> Result<bool, String> {
+    let cmd = args[0].to_str().unwrap_or("install");
+    let usage = if cmd == "hosts" {
+        "Usage: gda hosts [--root DIR]"
+    } else {
+        "Usage: gda install|update|uninstall --host <claude|codex|antigravity|cursor|windsurf|generic> [--root DIR] [--dry-run]"
+    };
     let mut root = PathBuf::from(".");
     let mut host = None;
     let mut dry = false;
     let mut iter = args[1..].iter();
     while let Some(opt) = iter.next() {
         match opt.to_str() {
+            Some("-h" | "--help") => {
+                println!("{usage}");
+                return Ok(true);
+            }
             Some("--root") => root = PathBuf::from(iter.next().ok_or("Missing root")?),
             Some("--host") => host = iter.next().and_then(|v| v.to_str()),
             Some("--dry-run") => dry = true,
-            _ => return Err("Expected --host NAME [--root DIR] [--dry-run]".into()),
+            _ => return Err(usage.into()),
         }
     }
     if !root.is_dir() {

@@ -1,0 +1,464 @@
+{
+  "first-play": {
+    "name": "GDA",
+    "partner": "gemini-cli",
+    "study": true,
+    "source": "modules/14-prototype.md",
+    "example": "01  Start → move\n02  Light off → blocked\n03  Light on → win\n04  Retry × 2 → reset",
+    "en": {
+      "topic": "Test your first playable game",
+      "title": "How do I know if my first AI game actually works?",
+      "answer": "Give the player one visible goal and test it from a clean start. A screenshot can show the exit, but you still need to try reaching it, losing and restarting.",
+      "steps": [
+        "Describe one room in a sentence. Choose a lantern that reveals a hidden door. If you are unsure, start with arrow keys to move, Space to light the lantern and a 30-second timer. Ask for one alternative only if the choice changes the game.",
+        "Before building, agree on the first minute in chat. With the light off the door stays locked. With the light on, crossing the door wins. Timeout ends the round. Leave upgrades, inventories and extra rooms for later.",
+        "Play the same sequence twice. Check the timer, spawn point and door state after each restart. If you tune the light radius, keep a working copy and change just that value. Compare the same approach to the door."
+      ],
+      "prompt": "Use GDA /prototype for this agreed loop. Make one locally playable room. Show me how to open it, what to press first and what should happen. For each rule report observed, failed or untested. Keep the report in chat. Do not commit or publish.",
+      "check": "Ask a new player to find the exit without telling them about the lantern. Record the first action and where they hesitate. If they reach the door without ever seeing the light cue, improve the cue and repeat before adding another level.",
+      "note": "Sample test sequence, not an executed result. Keep browser checks and feedback from people separate. When the timer expires, also confirm that movement cannot trigger a late win."
+    },
+    "es": {
+      "topic": "Comprueba tu primera partida",
+      "title": "¿Cómo sé si mi primer juego hecho con IA funciona?",
+      "answer": "Dale al jugador una meta visible y pruébala desde el inicio. Una captura puede mostrar la puerta. Para saber si el juego funciona hay que intentar cruzarla, perder y reiniciar.",
+      "steps": [
+        "Resume la idea en una frase. Una linterna revela la puerta oculta de una habitación. Si dudas, prueba las flechas para moverte, espacio para encender la luz y un límite de 30 segundos. Pide alternativas solo para decisiones que cambien la partida.",
+        "Antes de construir, acuerda el primer minuto en el chat. Sin luz, la puerta está cerrada. Con luz, cruzarla da la victoria. Al terminar el tiempo se pierde. Deja las mejoras, el inventario y otras habitaciones para después.",
+        "Repite la misma secuencia dos veces. Tras cada reinicio comprueba el tiempo, la posición y la puerta. Si ajustas el radio de luz, conserva una copia funcional y cambia solo ese valor. Repite el mismo recorrido."
+      ],
+      "prompt": "Usa GDA /prototype con estas reglas acordadas. Haz una habitación jugable en local. Dime cómo abrirla, qué pulsar primero y qué debería pasar. Para cada regla indica si la comprobaste, falló o quedó sin probar. Responde en el chat. No hagas commits ni publiques.",
+      "check": "Pide a otra persona que busque la salida sin explicarle la linterna. Anota su primera acción y dónde duda. Si llega a la puerta sin reconocer la señal de luz, mejora esa pista y repite antes de crear otro nivel.",
+      "note": "Secuencia propuesta, sin resultados simulados. Separa la prueba automática de la opinión de quien juega. Cuando se agote el tiempo, comprueba que moverse no permita ganar fuera de plazo."
+    }
+  },
+  "beginners": {
+    "name": "GDA",
+    "partner": "gemini-cli",
+    "source": "tools/ab_benchmark.py",
+    "example": "python tools/ab_benchmark.py setup --out dist/practice\ngda assets dist/practice/s2-godot-rescue/control --heuristics\ngda audio dist/practice/s2-godot-rescue/control",
+    "study": true,
+    "en": {
+      "topic": "Fix AI sprites and distorted sound",
+      "title": "Why does my game show squares around a character?",
+      "answer": "A checkerboard can be painted into the sprite itself. Put a bright solid background behind it. If the squares stay the same color, check the PNG before changing your game code.",
+      "steps": [
+        "Open the original PNG in an editor. Put a red layer below it, then turn that layer blue. Real transparent pixels reveal both colors. A preview screenshot saved as a PNG can still contain opaque squares.",
+        "In the GDA 1.5.0 practice project, the hero image triggers GDA-ASSET-005 (suspected painted grid) and GDA-ASSET-004 (all pixels opaque). Confirm by eye. A deliberate checkerboard floor could be legitimate.",
+        "Work on a copy. Remove the unwanted background, export a PNG with transparency, then view the character against light and dark scenes. Check the edge at the size players actually see."
+      ],
+      "prompt": "Use GDA /art. My character has a square border. Show me how to distinguish a painted background from an import issue. Keep my original file and give me one preview test before suggesting changes.",
+      "check": "If the original passes both color tests but the game still shows a border, inspect the imported texture and sprite region. If the music also crackles, test it separately. The sample bg_loop.wav triggers GDA-AUDIO-003 for clipping. Lowering playback volume cannot restore lost peaks.",
+      "note": "Optional practice from a GDA checkout with Python and the GDA CLI on PATH. Setup creates six test folders. Use a fresh output path. No AI account is needed for these checks."
+    },
+    "es": {
+      "topic": "Corrige sprites de IA y audio saturado",
+      "title": "¿Por qué aparecen cuadrados alrededor de mi personaje?",
+      "answer": "El patrón de cuadros puede estar pintado en la imagen. Pon un fondo de color intenso detrás del personaje. Si los cuadros conservan su color, revisa el PNG antes de modificar el juego.",
+      "steps": [
+        "Abre el PNG original en un editor. Coloca una capa roja debajo y cámbiala a azul. Las zonas transparentes dejan ver ambos colores. Una captura de la vista previa puede conservar los cuadros aunque la guardes como PNG.",
+        "En el proyecto de práctica de GDA 1.5.0, el personaje activa GDA-ASSET-005 (posible cuadrícula pintada) y GDA-ASSET-004 (todos los píxeles opacos). Confírmalo a simple vista. Un suelo de tablero podría ser intencional.",
+        "Trabaja con una copia. Quita el fondo sobrante, exporta con transparencia y mira el personaje sobre escenas claras y oscuras. Revisa el borde al tamaño real del juego."
+      ],
+      "prompt": "Usa GDA /art. Mi personaje tiene un borde cuadrado. Enséñame a distinguir un fondo pintado de un problema de importación. Conserva el archivo original y dame una prueba visual antes de proponer cambios.",
+      "check": "Si el original pasa las dos pruebas de color pero el borde persiste, revisa la textura importada y el recorte. Si también cruje la música, analízala por separado. El archivo bg_loop.wav de práctica activa GDA-AUDIO-003 por saturación. Bajar el volumen no recupera los picos perdidos.",
+      "note": "Práctica opcional desde una copia del repositorio con Python y la CLI de GDA en el PATH. El primer comando crea seis carpetas de prueba. Usa una ruta nueva. No necesitas una cuenta de IA."
+    }
+  },
+  "frame-pacing": {
+    "name": "GDA",
+    "partner": "phaser",
+    "source": "tools/ab_benchmark.py",
+    "example": "python tools/ab_benchmark.py setup --out dist/timing\ngda frames dist/timing/s3-phaser-perf-arch/control/traces/frames.csv 60\ngda analyze dist/timing/s3-phaser-perf-arch/control",
+    "study": true,
+    "en": {
+      "topic": "Measure stutter at 60 FPS",
+      "title": "Why does a 2D game stutter even with fast frames?",
+      "answer": "At 60 FPS each frame has about 16.67 ms. In GDA’s synthetic Phaser trace the median is only 11.4 ms, yet 12 of 120 frames miss the budget. The median hides those slow frames.",
+      "steps": [
+        "Run the sample commands with GDA 1.5.0. Check the frame count and the 60 FPS target before comparing runs. The 95th percentile is 24.4 ms and the 99th is 31.5 ms.",
+        "Record the same short movement before and after two scene restarts on one device. Keep resolution, browser and input consistent. Check whether the expensive frames coincide with extra callbacks.",
+        "The static scan also finds a dependency cycle between player.ts and hud.ts. That is a lead, not proof of the cause. Change one suspected callback, then record a fresh trace. The supplied CSV stays fixed."
+      ],
+      "prompt": "Use GDA /optimize. Compare the same movement before and after restart. Report the target, p50, p95, p99 and frames over budget. Name one hypothesis and a measurement that could disprove it.",
+      "check": "The supplied trace should report over_budget=12. For your own game, repeat the run and compare slow frames as well as input response. Editing the example CSV cannot demonstrate a speedup.",
+      "note": "Run from the source repository with Python and the Rust CLI on PATH. Use an unused folder. The trace is a deterministic exercise, not a hardware benchmark."
+    },
+    "es": {
+      "topic": "Mide los tirones a 60 FPS",
+      "title": "¿Por qué mi juego 2D da tirones si casi siempre va rápido?",
+      "answer": "A 60 FPS cada fotograma dispone de unos 16,67 ms. En la traza sintética de Phaser de GDA, la mediana es de 11,4 ms y aun así 12 de 120 fotogramas superan el límite.",
+      "steps": [
+        "Ejecuta los comandos con GDA 1.5.0. Comprueba el total de fotogramas y el objetivo de 60 FPS antes de comparar. El percentil 95 tarda 24,4 ms y el 99 llega a 31,5 ms.",
+        "Graba el mismo movimiento antes y después de dos reinicios en el mismo dispositivo. Conserva resolución, navegador y controles. Comprueba si los fotogramas lentos coinciden con llamadas adicionales.",
+        "El análisis estático detecta una dependencia circular entre player.ts y hud.ts. Es una pista. Para comprobar la causa, cambia una sola suscripción sospechosa y captura una traza nueva. El CSV incluido es fijo."
+      ],
+      "prompt": "Usa GDA /optimize. Compara el mismo movimiento antes y después del reinicio. Informa del objetivo, p50, p95, p99 y fotogramas fuera de presupuesto. Propón una hipótesis y una medición que pueda descartarla.",
+      "check": "La traza incluida debe mostrar over_budget=12. En tu juego, repite el recorrido y compara los picos y la respuesta a los controles. Editar el CSV de ejemplo no demuestra una mejora.",
+      "note": "Ejecuta los comandos desde el repositorio con Python y la CLI de Rust en el PATH. Usa una carpeta nueva. La traza es un ejercicio reproducible y no mide el rendimiento de tu equipo."
+    }
+  },
+  "benchmarks": {
+    "name": "GDA",
+    "partner": "codex",
+    "source": "docs/evaluation.md",
+    "example": "Control       3/3    29 turns    424 s\nGDA original  1/3    46 turns    610 s\nGDA v1.5.0    3/3    34 turns    463 s",
+    "study": true,
+    "en": {
+      "topic": "Game debugging with and without GDA",
+      "title": "Does an AI game development skill always save time?",
+      "answer": "No. In three debugging tasks the unaided agent passed all three in 424 seconds. Optimized GDA also passed all three in 463 seconds. The result depended on the task.",
+      "steps": [
+        "Check the comparison group. Against the original GDA workflow, the optimized version reduced turns from 46 to 34 and produced zero unsolicited documents instead of six. Those savings do not compare GDA with the unaided agent.",
+        "Look at the exception. In the Godot exercise the optimized agent found seven seeded issues in 159 seconds versus 206 seconds without GDA. This small sample cannot predict results on a new game or a different model.",
+        "Run your own pair on two fresh copies of the same revision. Keep the model, prompt, permissions and time limit identical. Only one copy gets GDA. Write down the expected behavior in advance and keep it out of the prompt."
+      ],
+      "prompt": "After restarting my game, the score sometimes doubles. Diagnose it without modifying files. Give me one reproduction, a likely cause with a file reference and a test that could rule it out.",
+      "check": "Check that both runs left the files unchanged. Compare correct findings, false positives and time. If a faster answer cannot reproduce the failure, record that limitation before choosing a workflow.",
+      "note": "Study D1–D3, section 4.3. Three tasks, one model family, isolated sessions. The setup script creates practice fixtures. It does not reproduce the model responses or the timing by itself."
+    },
+    "es": {
+      "topic": "Depuración con y sin GDA",
+      "title": "¿Una skill de IA para videojuegos siempre ahorra tiempo?",
+      "answer": "No. En tres tareas de diagnóstico, el asistente sin GDA resolvió las tres en 424 segundos. Con GDA optimizada también resolvió las tres en 463 segundos. El resultado dependió de la tarea.",
+      "steps": [
+        "Comprueba qué versiones se comparan. Frente a la GDA original, la optimizada bajó de 46 a 34 turnos y pasó de seis documentos no solicitados a cero. Ese ahorro corresponde a dos versiones de GDA.",
+        "Mira la excepción. En el ejercicio de Godot, el agente optimizado encontró siete problemas preparados en 159 segundos frente a 206 sin GDA. Es una muestra pequeña y no predice el resultado de otro juego o modelo.",
+        "Prepara dos copias limpias del mismo proyecto. Usa el mismo modelo, petición, permisos y tiempo límite. Instala GDA solo en una. Escribe antes el comportamiento esperado sin revelarlo en la petición."
+      ],
+      "prompt": "Al reiniciar mi juego a veces se duplica el puntaje. Diagnostica el problema sin modificar archivos. Dame una reproducción, una posible causa con referencia al archivo y una prueba que permita descartarla.",
+      "check": "Comprueba que ambas copias quedaron intactas. Compara aciertos, falsos positivos y tiempo. Si la respuesta más rápida no logra reproducir el fallo, anota esa limitación antes de elegir.",
+      "note": "Estudio D1–D3, sección 4.3. Tres tareas, una familia de modelos y sesiones aisladas. El script prepara ejercicios. Por sí solo no reproduce las respuestas del modelo ni los tiempos."
+    }
+  },
+  "godot": {
+    "name": "Godot 4",
+    "partner": "gemini-cli",
+    "source": "showcase/godot-aether-sanctum/tests/run_tests.gd",
+    "en": {
+      "topic": "Jump buffering and coyote time",
+      "title": "Why does my jump fail at the edge of a platform?",
+      "answer": "In Godot 4, a jump can miss by a single physics tick. Track when you left the floor separately from when you pressed jump.",
+      "steps": [
+        "Walk off a flat ledge without jumping. In the physics loop, record the tick of the last grounded contact and the jump press. Compare floor state before and after move_and_slide().",
+        "Try 80 ms of grace after leaving the ledge (coyote time). Separately, remember a press up to 100 ms before landing (input buffering). These are starting values to tune.",
+        "When a jump fires, clear the pending press and spend the grace window together. Restore eligibility on actual ground contact. Keep any double jump on its own counter."
+      ],
+      "prompt": "Use GDA /debug on my Godot 4 controller. Trace a jump one tick after leaving a ledge and one tick before landing. Show where the input gets lost, then propose the smallest change without altering gravity.",
+      "check": "Try a late press inside and outside the grace window. Only the first should launch. A buffered press should launch once on landing even if the button stays down."
+    },
+    "es": {
+      "topic": "Margen de salto y pulsación anticipada",
+      "title": "¿Por qué falla el salto al borde de una plataforma?",
+      "answer": "En Godot 4, un solo paso de física puede separar el salto del último contacto con el suelo. Mide por separado cuándo saliste del borde y cuándo pulsaste el botón.",
+      "steps": [
+        "Camina hasta caer de una plataforma plana. En el ciclo de física registra el último contacto con el suelo y la pulsación. Compara el estado antes y después de move_and_slide().",
+        "Prueba un margen de 80 ms después de salir del borde (coyote time). Guarda también la pulsación durante 100 ms antes de aterrizar (input buffer). Ajusta ambos valores al jugar.",
+        "Al saltar, consume tanto la pulsación como el margen de salida. Recupera el permiso al tocar el suelo de nuevo. Si hay doble salto, usa un contador independiente."
+      ],
+      "prompt": "Usa GDA /debug en mi controlador de Godot 4. Sigue una pulsación un paso después de dejar el borde y otra un paso antes de aterrizar. Identifica dónde se pierde y propone el cambio mínimo sin alterar la gravedad.",
+      "check": "Pulsa dentro y fuera del margen de salida. Solo el primer intento debe producir un salto. La pulsación anticipada debe lanzar al personaje una sola vez al aterrizar, aunque mantengas el botón."
+    },
+    "example": "godot --headless --path showcase/godot-aether-sanctum --script res://tests/run_tests.gd"
+  },
+  "unity": {
+    "name": "Unity 2D",
+    "partner": "claude-code",
+    "source": "examples/unity-tile-puzzle/docs/REVIEW.md",
+    "en": {
+      "topic": "Fix duplicate touch input",
+      "title": "Why does one tap move a tile twice?",
+      "answer": "Count input events and accepted moves separately in Unity. Two callbacks for one tap suggest duplicate subscriptions or two input paths feeding the same action.",
+      "steps": [
+        "Check ProjectSettings/ProjectVersion.txt and the Input System version in Packages/packages-lock.json. Record the active input handling setting before editing anything.",
+        "Log the frame number, object instance ID and input source at the move entry point. Test one tap, disable and enable the board, then repeat. A rising callback count suggests a listener leak.",
+        "Match each event subscription to its lifetime. Pair OnEnable with OnDisable for a component listener. If polling and an action callback both send moves, choose one owner for that command."
+      ],
+      "prompt": "Use GDA /debug. Trace one move from Unity input to the board. Compare the callback count before and after toggling the board. Keep keyboard and touch support. Do not change project settings.",
+      "check": "Try five taps on legal moves after two reloads. Expect five accepted moves and five undo steps. Repeat on a touch device before claiming mobile support."
+    },
+    "es": {
+      "topic": "Corregir toques duplicados",
+      "title": "¿Por qué una pulsación mueve la ficha dos veces?",
+      "answer": "En Unity, cuenta por separado los eventos de entrada y los movimientos aceptados. Dos avisos por toque pueden indicar suscripciones duplicadas o dos rutas para la misma acción.",
+      "steps": [
+        "Comprueba ProjectSettings/ProjectVersion.txt y la versión de Input System en Packages/packages-lock.json. Anota el modo de entrada activo antes de modificarlo.",
+        "Registra el fotograma, el identificador de instancia y el origen de la entrada al mover la ficha. Toca una vez, desactiva el tablero, actívalo y repite. Si aumenta la cuenta, revisa las suscripciones.",
+        "Si un componente se suscribe en OnEnable, elimina esa suscripción en OnDisable. Si tanto la lectura por fotograma como el evento envían movimientos, asigna un único responsable a la orden."
+      ],
+      "prompt": "Usa GDA /debug. Sigue un movimiento desde la entrada de Unity hasta el tablero. Compara la cantidad de eventos antes y después de reactivarlo. Conserva teclado y pantalla táctil. No cambies ajustes del proyecto.",
+      "check": "Haz cinco movimientos válidos después de dos recargas. Debes poder deshacer exactamente cinco. Repite en una pantalla táctil antes de dar por probado el control móvil."
+    },
+    "example": "gda analyze examples/unity-tile-puzzle --json"
+  },
+  "phaser": {
+    "name": "Phaser 3",
+    "partner": "cursor",
+    "source": "tests/e2e/engine-guides.cjs",
+    "en": {
+      "topic": "Fix double scoring on restart",
+      "title": "Why does the score double after restarting a scene?",
+      "answer": "A Phaser scene can restart while a game-wide event emitter keeps its old listeners. Count how many times a single coin event reaches the score handler.",
+      "steps": [
+        "In the scene’s create method, log each registration. Log the coin ID at emission and when awarding points. A single emission with multiple awards narrows the fault to subscribers.",
+        "For this.game.events.on(\"coin\", onCoin, this), remove the same function and context on scene shutdown. Keep a reference if you used bind. Avoid clearing listeners owned by the HUD.",
+        "Restart twice without reloading the browser. Collect a fresh coin once per run. Compare emissions, awards and the displayed total before considering a collision fix."
+      ],
+      "prompt": "Use GDA /debug on my Phaser 3 scene. Trace one coin across two restarts. Distinguish duplicate overlaps from stale listeners. Show a targeted cleanup and a test that keeps the HUD working.",
+      "check": "Expect three emissions and three awards across three runs. If the award count is correct but the label doubles, inspect how the HUD renders the total."
+    },
+    "es": {
+      "topic": "Corregir el puntaje duplicado",
+      "title": "¿Por qué se duplica el puntaje al reiniciar la escena?",
+      "answer": "En Phaser, la escena puede reiniciarse mientras el emisor global conserva sus antiguos oyentes. Cuenta cuántas veces llega un evento de moneda al marcador.",
+      "steps": [
+        "En create, registra cada suscripción. Anota el identificador de la moneda al emitir el evento y al sumar puntos. Una emisión con varios premios apunta a los suscriptores.",
+        "Si usas this.game.events.on(\"coin\", onCoin, this), quita la misma función y el mismo contexto al cerrar la escena. Guarda la referencia si usas bind. Conserva los oyentes de la interfaz.",
+        "Reinicia dos veces sin recargar el navegador. Recoge una moneda nueva en cada partida. Compara emisiones, premios y el número en pantalla antes de cambiar las colisiones."
+      ],
+      "prompt": "Usa GDA /debug en mi escena Phaser 3. Sigue una moneda durante dos reinicios. Distingue colisiones repetidas de oyentes antiguos. Propón una limpieza selectiva y una prueba que conserve la interfaz.",
+      "check": "En tres partidas deben aparecer tres emisiones y tres premios. Si se suma bien pero la cifra se duplica, revisa cómo la interfaz muestra el total."
+    },
+    "example": "this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {\\n  this.game.events.off(\"coin\", onCoin, this);\\n});"
+  },
+  "kaplay": {
+    "name": "KAPLAY",
+    "partner": "antigravity",
+    "source": "tests/e2e/engine-guides.cjs",
+    "en": {
+      "topic": "Clean up scene listeners",
+      "title": "How do I stop old scenes reacting to window events?",
+      "answer": "A browser listener registered inside a KAPLAY scene can outlive that scene. Remove it when leaving so a resize only updates the current interface.",
+      "steps": [
+        "Use a scene ID in the resize handler. Enter the menu, start a round and return to the menu. Dispatch one resize event in the browser console and inspect which IDs respond.",
+        "Inside each scene, save the callback reference and remove it with k.onSceneLeave. The example assumes k is the KAPLAY context and layoutHUD updates the active interface.",
+        "Keep permanent browser listeners outside the scene factory. If you also use a browser timer, save its handle and clear it on exit. Test these resources separately."
+      ],
+      "prompt": "Use GDA /debug. Map every window listener and timer created by my KAPLAY menu. Show which ones survive the menu → game → menu transition and how to release just those.",
+      "check": "Run window.dispatchEvent(new Event(\"resize\")) once after each transition. Only the active scene should respond. Then resize the actual window to check the layout visually."
+    },
+    "es": {
+      "topic": "Limpiar eventos al cambiar de escena",
+      "title": "¿Cómo evito que una escena antigua responda al navegador?",
+      "answer": "En KAPLAY, un evento registrado en el navegador puede sobrevivir al cambio de escena. Elimina la suscripción al salir para que solo se actualice la interfaz actual.",
+      "steps": [
+        "Identifica cada escena en el registro del evento resize. Entra al menú, juega una ronda y vuelve al menú. Emite un evento de cambio de tamaño desde la consola y mira qué escenas responden.",
+        "Guarda la referencia de la función dentro de la escena y quítala con k.onSceneLeave. El ejemplo supone que k es el contexto de KAPLAY y layoutHUD actualiza la interfaz activa.",
+        "Registra los eventos permanentes fuera de la función que crea la escena. Si usas un temporizador del navegador, conserva su identificador y cancélalo al salir. Prueba cada recurso por separado."
+      ],
+      "prompt": "Usa GDA /debug. Localiza los eventos de window y temporizadores que crea mi menú de KAPLAY. Indica cuáles sobreviven al pasar de menú a partida y volver. Libera solo esos recursos.",
+      "check": "Ejecuta window.dispatchEvent(new Event(\"resize\")) una vez tras cada transición. Solo debe responder la escena activa. Después cambia el tamaño real de la ventana y comprueba la interfaz."
+    },
+    "example": "const onResize = () => layoutHUD();\\nwindow.addEventListener(\"resize\", onResize);\\nk.onSceneLeave(() => window.removeEventListener(\"resize\", onResize));"
+  },
+  "bevy": {
+    "name": "Bevy (Rust)",
+    "partner": "codex",
+    "source": "showcase/bevy-solaris-breach/tests/domain_tests.rs",
+    "en": {
+      "topic": "Test game rules without graphics",
+      "title": "How do I test a locked exit without rendering the game?",
+      "answer": "In Bevy, separate the exit rule from the animation. A Rust test can check whether the player wins before a camera, mesh or audio device exists.",
+      "steps": [
+        "Read the Bevy version from Cargo.lock. In Solaris Breach the gate requires three seals. Start a fresh simulation at the gate with zero seals and try to exit.",
+        "Repeat with two seals. Record the rejection event and confirm the run is still active. Advance past any retry cooldown before the next attempt so it cannot mask the rule.",
+        "Collect the third seal through normal simulation. Try the exit again. Then reset the run and confirm the original locked state returns. Test the visual cue separately in the running game."
+      ],
+      "prompt": "Use GDA /qa. Find the exit rule in my Bevy game and design a headless test for zero, two and three seals. Include a reset and explain which result still requires a rendered frame.",
+      "check": "The exit must reject zero and two seals, accept three and lock again on reset. A passing simulation cannot prove that a player can see the unlocked door."
+    },
+    "es": {
+      "topic": "Probar reglas sin gráficos",
+      "title": "¿Cómo pruebo una salida bloqueada sin renderizar el juego?",
+      "answer": "En Bevy puedes separar la regla de salida de la animación. Una prueba de Rust puede confirmar si el jugador gana sin cargar cámara, modelos ni audio.",
+      "steps": [
+        "Consulta la versión de Bevy en Cargo.lock. En Solaris Breach la puerta requiere tres sellos. Inicia una simulación junto a la salida sin sellos e intenta cruzar.",
+        "Repite con dos sellos. Comprueba el evento de rechazo y que la partida siga activa. Deja pasar el tiempo de espera antes del siguiente intento para que no oculte un error en la regla.",
+        "Recoge el tercer sello mediante la simulación normal. Vuelve a probar la salida. Reinicia y comprueba que regresa el bloqueo original. Verifica la señal visual por separado dentro del juego."
+      ],
+      "prompt": "Usa GDA /qa. Encuentra la regla de salida de mi juego en Bevy y diseña una prueba sin gráficos con cero, dos y tres sellos. Incluye un reinicio y explica qué falta comprobar en pantalla.",
+      "check": "La puerta debe rechazar cero y dos sellos, aceptar tres y volver a cerrarse al reiniciar. Una simulación correcta no confirma que el jugador pueda reconocer la puerta abierta."
+    },
+    "example": "cargo test --locked --manifest-path showcase/bevy-solaris-breach/Cargo.toml --test domain_tests"
+  },
+  "gemini-cli": {
+    "name": "Gemini CLI",
+    "partner": "godot",
+    "source": "https://geminicli.com/docs/cli/using-agent-skills/",
+    "en": {
+      "topic": "Make your first 2D game with AI",
+      "title": "How do I make a first 2D game with Gemini CLI?",
+      "answer": "Use Gemini CLI in a project folder to turn a simple idea into one playable room. A Gemini search or web chat can help plan the game, but it cannot activate the skill on your computer just by showing this guide.",
+      "steps": [
+        "Run /skills list inside Gemini CLI and look for gda. Untrusted projects can skip local skills. Review the folder contents before deciding whether to trust it. If it is missing, check the project root and ZIP nesting. Check .agents/skills for an existing shared copy before installing another.",
+        "Start with one action and a finish line. For example, a cat jumps between three rooftops to reach a lantern. Ask for the simplest playable loop before choosing art or adding enemies.",
+        "In a new session, use GDA /prototype with the agreed loop. For a browser game, ask for one local HTML file, no remote assets, a jump key and a restart button. Review the file before opening it."
+      ],
+      "prompt": "Use GDA /pitch. I have never built a game. A cat jumps across three rooftops to reach a lantern. Give me one control, one way to lose and a ten-second playtest. Explain what I should see. Do not write files yet.",
+      "check": "Open the prototype offline. Can you jump, miss, restart and reach the lantern without refreshing? If the game is blank, give Gemini CLI the first console error and the filename."
+    },
+    "es": {
+      "topic": "Crea tu primer juego 2D con IA",
+      "title": "¿Cómo hago mi primer videojuego 2D con Gemini CLI?",
+      "answer": "Abre Gemini CLI en la carpeta del proyecto para convertir una idea en una escena jugable. Una búsqueda o un chat web con Gemini puede ayudarte a planificar, pero ver esta guía no activa la skill en tu equipo.",
+      "steps": [
+        "Ejecuta /skills list dentro de Gemini CLI y busca gda. Si la carpeta no es de confianza, Gemini puede omitir las skills locales. Revisa el contenido antes de decidir si confías en ella. Si falta, comprueba la raíz del proyecto y las carpetas del ZIP. Revisa si ya tienes una copia compartida en .agents/skills antes de instalar otra.",
+        "Empieza con una acción y una meta. Por ejemplo, un gato salta entre tres tejados hasta alcanzar un farol. Define la partida más sencilla antes de elegir el arte o añadir enemigos.",
+        "En otra sesión usa GDA /prototype con la idea acordada. Para un juego web pide un solo archivo HTML local, sin recursos externos, una tecla para saltar y un botón de reinicio. Revisa el archivo antes de abrirlo."
+      ],
+      "prompt": "Usa GDA /pitch. Nunca hice un videojuego. Un gato salta entre tres tejados hasta un farol. Dame un control, una forma de perder y una prueba de diez segundos. Explica qué debo ver. Todavía no escribas archivos.",
+      "check": "Abre el prototipo sin conexión. ¿Puedes saltar, caer, reiniciar y llegar al farol sin recargar? Si ves una pantalla vacía, pasa a Gemini CLI el primer error de consola y el nombre del archivo."
+    },
+    "destination": ".gemini/skills"
+  },
+  "claude-code": {
+    "name": "Claude Code",
+    "partner": "unity",
+    "source": "https://code.claude.com/docs/en/skills",
+    "en": {
+      "topic": "Review a 2D game with GDA",
+      "title": "How do I review a 2D game in Claude Code before editing?",
+      "answer": "Start with a read-only GDA review of one player action. For a pause menu, follow the pause key from input to simulation, UI and resume. A short trace makes the first fix easier to review.",
+      "steps": [
+        "If the Directory plugin is already active, use that copy. For the standalone ZIP, look for /gda in a new Claude Code session. Check which copy is active before comparing results.",
+        "Ask for the file and function that change the pause flag. Identify which systems consume it. A menu can cover the screen while enemies still update underneath.",
+        "Pause just before an enemy attacks. Wait longer than its attack delay and resume. Decide whether the timer should freeze or expire. Give that decision to Claude Code before requesting a patch."
+      ],
+      "prompt": "Use GDA /review in read-only mode. Trace pause and resume in this game. Cite the code that governs enemy timers, input and menu focus. Separate observed behavior from predictions. Give one manual test.",
+      "check": "Pause twice in a row, then resume once. Check for stray attacks, a stuck overlay and duplicate input. If the agent only read code, mark the playtest as pending."
+    },
+    "es": {
+      "topic": "Revisa tu juego 2D con GDA",
+      "title": "¿Cómo reviso un juego 2D en Claude Code antes de editarlo?",
+      "answer": "Pide a GDA una revisión de solo lectura centrada en una acción. Para un menú de pausa, sigue la tecla desde la entrada hasta la simulación, la interfaz y la reanudación.",
+      "steps": [
+        "Si ya usas el plugin del Directorio, conserva esa copia. Con el ZIP independiente, busca /gda en una sesión nueva de Claude Code. Identifica la copia activa antes de comparar resultados.",
+        "Localiza el archivo y la función que cambian el estado de pausa. Comprueba qué sistemas lo consultan. El menú puede tapar la pantalla mientras los enemigos siguen actuando.",
+        "Pausa justo antes de un ataque. Espera más que el tiempo de preparación y reanuda. Decide si el contador debe congelarse o vencer. Comunica esa decisión antes de pedir un cambio."
+      ],
+      "prompt": "Usa GDA /review en modo de solo lectura. Sigue la pausa y la reanudación. Cita el código que controla los temporizadores enemigos, la entrada y el foco del menú. Separa lo observado de lo supuesto y dame una prueba manual.",
+      "check": "Activa la pausa dos veces seguidas y reanuda una vez. Busca ataques inesperados, menús bloqueados y entradas duplicadas. Si el agente solo leyó código, deja la prueba jugable pendiente."
+    },
+    "destination": ".claude/skills"
+  },
+  "codex": {
+    "name": "Codex",
+    "partner": "bevy",
+    "source": "https://developers.openai.com/codex/skills/",
+    "en": {
+      "topic": "Test a game bug before fixing it",
+      "title": "How can Codex test a game bug before fixing it?",
+      "answer": "Give Codex a repeatable failure and the expected result. Use GDA to isolate a game rule, then compare the same test before and after a small patch.",
+      "steps": [
+        "Select $gda in the project session. If you also use Antigravity, confirm the shared skill path. Ask Codex to identify the active game and the test runner from the repository.",
+        "Choose a failure you can count. Example: a player with three hearts takes one hit, restarts and appears with two. Check whether the saved run, the player model or just the HUD retained damage.",
+        "Keep existing tests intact. Ask for a separate regression test, run it against the original code, then authorize a targeted fix. A missing dependency is not a reproduction of lost health."
+      ],
+      "prompt": "Use GDA /qa. Reproduce retained damage after restart with one isolated test. Preserve all existing tests. Show the failing assertion and command before changing gameplay code. Stop if the runner is unavailable.",
+      "check": "Confirm the new test fails on the health value, passes after the patch and still passes after a second restart. Review the diff for changed fixtures or relaxed assertions."
+    },
+    "es": {
+      "topic": "Prueba un fallo antes de corregirlo",
+      "title": "¿Cómo puede Codex probar un error antes de corregirlo?",
+      "answer": "Dale a Codex un fallo repetible y el resultado esperado. Usa GDA para aislar una regla del juego y comparar la misma prueba antes y después de un cambio pequeño.",
+      "steps": [
+        "Elige $gda en la sesión del proyecto. Si también usas Antigravity, comprueba la ruta compartida. Pide a Codex que identifique el juego activo y el comando de pruebas del repositorio.",
+        "Elige un fallo medible. Por ejemplo, el personaje empieza con tres corazones, recibe un golpe y al reiniciar aparece con dos. Comprueba si el daño persiste en el guardado, en el personaje o solo en el indicador.",
+        "Conserva las pruebas existentes. Pide una prueba de regresión separada y ejecútala sobre el código original. Autoriza después una corrección puntual. Si falta una dependencia, el fallo de vida sigue sin reproducirse."
+      ],
+      "prompt": "Usa GDA /qa. Reproduce el daño que persiste tras reiniciar con una prueba aislada. Conserva las pruebas existentes. Muéstrame la comparación que falla y el comando antes de cambiar el juego. Detente si no puedes ejecutar las pruebas.",
+      "check": "Confirma que falla el valor de vida, que pasa con el cambio y que sigue pasando tras otro reinicio. Revisa que no se hayan alterado los datos de prueba ni relajado las comprobaciones."
+    },
+    "destination": ".agents/skills"
+  },
+  "antigravity": {
+    "name": "Antigravity",
+    "partner": "kaplay",
+    "source": "https://antigravity.google/docs/skills/",
+    "en": {
+      "topic": "Design a playable 2D level",
+      "title": "How do I plan a small playable level in Antigravity?",
+      "answer": "Use GDA to turn a level idea into a sequence you can play and verify. Start with a safe place to learn, one obstacle and a clear goal.",
+      "steps": [
+        "Open the game folder in Antigravity and ask it to identify the GDA skill path. If Codex already uses that project copy, keep it. State your target screen size and controls.",
+        "Sketch three beats. Let the player practice a dash safely, cross one gap and reach a beacon. At 240 pixels per second for 0.2 seconds a constant-speed dash covers 48 pixels.",
+        "Try a 32-pixel gap first. Account for acceleration, collision shapes and the takeoff position before widening it. Ask for a simple blockout before commissioning final art."
+      ],
+      "prompt": "Use GDA /level in Antigravity. Plan a one-screen dash tutorial for touch controls. Mark start, safe practice, gap, retry point and exit. Show the distance math and what to cut if I have one evening. No edits.",
+      "check": "Give the level to someone without explaining the dash. Note where they hesitate, whether the landing is visible and how long a retry takes. Change one variable and repeat."
+    },
+    "es": {
+      "topic": "Diseña un nivel jugable en 2D",
+      "title": "¿Cómo diseño un nivel pequeño y jugable en Antigravity?",
+      "answer": "Usa GDA para convertir una idea en una secuencia fácil de probar. Empieza por un lugar seguro para aprender, un obstáculo y una meta reconocible.",
+      "steps": [
+        "Abre la carpeta del juego en Antigravity y pide la ruta de la skill GDA. Si Codex ya usa esa copia, consérvala. Indica el tamaño de pantalla y los controles previstos.",
+        "Dibuja tres momentos. Practica un impulso sin peligro, cruza un hueco y llega a una baliza. A 240 píxeles por segundo durante 0,2 segundos, un impulso constante recorre 48 píxeles.",
+        "Empieza con un hueco de 32 píxeles. Considera la aceleración, los límites de colisión y el punto de despegue antes de ampliarlo. Pide una maqueta de bloques antes del arte definitivo."
+      ],
+      "prompt": "Usa GDA /level en Antigravity. Diseña un tutorial de impulso táctil de una pantalla. Marca inicio, práctica segura, hueco, reinicio y salida. Calcula la distancia y dime qué recortar si tengo una tarde. No edites archivos.",
+      "check": "Entrega el nivel a alguien sin explicarle el impulso. Observa dónde duda, si ve el aterrizaje y cuánto tarda en reintentar. Cambia una variable y repite."
+    },
+    "destination": ".agents/skills"
+  },
+  "cursor": {
+    "name": "Cursor",
+    "partner": "phaser",
+    "source": "https://cursor.com/docs/context/skills",
+    "en": {
+      "topic": "Debug a 2D game with GDA",
+      "title": "How do I fix a game bug in Cursor without rewriting the scene?",
+      "answer": "Give Cursor the smallest set of files that can explain the bug. For a pickup that awards points twice, start with the collision handler, score store and scene setup.",
+      "steps": [
+        "In Cursor, attach the relevant files to the conversation. Ask the agent to identify its GDA instructions. If skills.sh installed a shared copy, check .agents/skills before adding a second one.",
+        "Trace a single pickup ID through detection, removal, score change and display. Repeat after restarting the scene. Ask for a trace with file references before generating a diff.",
+        "Use the trace to choose the owner of the fix. Two detections suggest checking pickup consumption. One detection and two writes suggest checking subscriptions. Review only the affected function first."
+      ],
+      "prompt": "Use GDA /debug in Cursor. A coin worth 10 gives 20 after restart. Follow one ID through the attached scene and score store. Rank two causes and propose one observation that distinguishes them. Keep unrelated files unchanged.",
+      "check": "Start at zero and collect two different coins. Expect 10 then 20. Restart and repeat. A global cooldown might hide the duplicate while incorrectly suppressing the second coin."
+    },
+    "es": {
+      "topic": "Depura un videojuego 2D con GDA",
+      "title": "¿Cómo corrijo un error en Cursor sin reescribir la escena?",
+      "answer": "Adjunta a Cursor los archivos mínimos que explican el fallo. Si un objeto suma puntos dos veces, empieza por la colisión, el marcador y el inicio de la escena.",
+      "steps": [
+        "Adjunta los archivos al chat y pide al agente que identifique las instrucciones de GDA. Si usaste skills.sh, busca una copia compartida en .agents/skills antes de añadir otra.",
+        "Sigue el identificador de un objeto desde la detección hasta su eliminación, la suma y la pantalla. Repite después de reiniciar. Pide referencias a archivos antes de generar cambios.",
+        "Decide dónde corregir según la evidencia. Dos detecciones sugieren revisar cuándo se consume el objeto. Una detección y dos escrituras sugieren revisar las suscripciones. Empieza por la función afectada."
+      ],
+      "prompt": "Usa GDA /debug en Cursor. Una moneda de 10 puntos da 20 tras reiniciar. Sigue un identificador por la escena y el marcador adjuntos. Ordena dos causas y propón una observación que las distinga. Conserva los demás archivos.",
+      "check": "Desde cero, recoge dos monedas distintas. Espera 10 y luego 20 puntos. Reinicia y repite. Un bloqueo temporal global podría esconder el duplicado e impedir recoger la segunda moneda."
+    },
+    "destination": ".cursor/skills"
+  },
+  "windsurf": {
+    "name": "Windsurf",
+    "partner": "godot",
+    "source": "docs/installation.md",
+    "en": {
+      "topic": "Resume your game with GDA",
+      "title": "How do I resume a 2D game in Windsurf after a new chat?",
+      "answer": "Give Cascade a short record of the last playable state. GDA can compare those notes with the project and suggest one next test without rebuilding the entire conversation.",
+      "steps": [
+        "Open the same workspace and locate docs/STATE.md if it exists. If you have no notes, paste the last working behavior, the current problem and one decision you want to preserve.",
+        "Example handoff: the player can jump, late presses fail at ledges, and the team wants to keep the current gravity. Ask Cascade to compare that claim with the movement script.",
+        "If the notes conflict with the project, ask for the exact mismatch and keep locked decisions unchanged. Update the notes only after testing and deciding what changed."
+      ],
+      "prompt": "Use GDA /resume in Windsurf. Read existing state if available and compare it with the controller. Keep gravity unchanged. Return one confirmed fact, one uncertainty and the next five-minute test. Do not create files.",
+      "check": "Start a fresh chat with the same notes. A useful handoff should recover the same constraint and a repeatable test. If it invents a successful playtest, supply the missing observation."
+    },
+    "es": {
+      "topic": "Retoma tu videojuego con GDA",
+      "title": "¿Cómo retomo mi videojuego en Windsurf al cambiar de chat?",
+      "answer": "Entrega a Cascade un resumen breve de la última versión jugable. GDA puede contrastarlo con el proyecto y proponer una prueba sin reconstruir toda la conversación.",
+      "steps": [
+        "Abre el mismo espacio de trabajo y busca docs/STATE.md si existe. Sin notas, pega el último comportamiento que funcionaba, el problema actual y una decisión que quieras conservar.",
+        "Por ejemplo, el personaje salta, las pulsaciones tardías fallan al borde y el equipo quiere conservar la gravedad. Pide a Cascade que contraste esas tres afirmaciones con el código de movimiento.",
+        "Si las notas contradicen al proyecto, pide la diferencia exacta y conserva las decisiones bloqueadas. Actualiza las notas solo después de probar y decidir qué cambió."
+      ],
+      "prompt": "Usa GDA /resume en Windsurf. Lee el estado si existe y compáralo con el controlador. Conserva la gravedad. Devuelve un hecho confirmado, una duda y la siguiente prueba de cinco minutos. No crees archivos.",
+      "check": "Abre un chat nuevo con las mismas notas. Debería recuperar la misma restricción y una prueba repetible. Si inventa un resultado satisfactorio, aporta la observación que falta."
+    },
+    "destination": ".windsurf/skills"
+  }
+}

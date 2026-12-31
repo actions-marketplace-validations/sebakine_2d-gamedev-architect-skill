@@ -1,25 +1,19 @@
-# /plan — playable milestones with studio gates
+# /plan — what can I finish?
 
-Roles: `producer` + `game-designer`. Use the approved `docs/GDD.md` acceptance, cadence, visual/audio direction and capacity budget. Read `docs/LESSONS.md` so known technical traps are budgeted up front.
+Use the approved Game Brief, chat or existing game. Keep the target, controls, accessibility and creative direction. Ask only for a missing constraint that changes what fits. When time is unknown, offer a smallest playable goal without a deadline. For engine choice alone, compare fit and one cost, then stop.
 
-Write `docs/ROADMAP.md` structured to match the agreed cadence (**jam** daily blocks, **slice** two 7-day sprints, **milestone** multi-week iterations, or **maintenance** targeted patch). Keep work in progress to one active item per owner and split any task larger than half the iteration's usable capacity. Reserve 25% of hours for integration, visual/audio craft and verification.
+## One playable milestone
 
-Explicitly separate three milestone gates in the plan so graybox code is never mistaken for a finished game:
-1. **Graybox Mechanics Proof (`/prototype`)**: Decoupled domain contracts + playable loop, win/loss, negative prerequisite gate and clean restarts.
-2. **Production Art, Lighting & Audio Pass (`/art` + `/juice`)**: Real sprites/textures (zero placeholder coder-art), normal maps/lighting/shaders matching the approved art track, layered 48 kHz audio buses and game feel.
-3. **Cross-Discipline Studio Gate (`/review` + `/qa`)**: Automated tests + `gda analyze --strict` + `gda slop --strict` + **live rendered screenshot inspection** across key chambers/states before presenting the build as complete.
+Answer in chat. Start with what the player can do by the end. For beginners use plain language and one next action. For developers include the risky dependency and a repeatable check.
 
-Example for a 15-hour vertical slice (replace with actual game tests):
+- Keep one scene, one meaningful decision, readable feedback, an ending or open-play milestone and a way back. Name the feature to postpone first. Respect locked scope.
+- Estimate using available hours after other commitments. Reserve 25% for integration, fixes and verification. Fit the remaining estimates inside 75%, including setup and essential art and sound. Label estimates and assumptions. If the loop still cannot fit, offer a smaller experiment or more time. Never silently drop testing or promise a finished game.
+- Test the riskiest assumption first on the intended device. State what would make you simplify, and how. Define observable success, an invalid or boundary action and two retries. Keep expected results separate from evidence.
 
-| ID | Milestone | Depends on | h | Status | Acceptance |
-|---|---|---|---:|---|---|
-| A1 | Graybox | none | 2 | Ready | Domain contracts documented; blank room boots cleanly on target |
-| A2 | Graybox | A1 | 3 | Backlog | Core movement/combat + negative gate verified by headless tests |
-| A3 | Graybox | A2 | 2 | Backlog | Win, loss and two consecutive restarts preserve clean state |
-| B1 | Art & Audio | A3 | 3 | Backlog | Approved art track, lighting/shaders, layered audio buses & HUD wired |
-| B2 | Polish | B1 | 2 | Backlog | Feedback respects mute (`M`) and reduced motion (`V`) |
-| B3 | Studio Gate | B2 | 3 | Backlog | Real engine screenshots inspected + strict GDA/QA gates pass on target |
+Example for four hours with a mobile fishing scene already running. Can the player spot a bite with sound off? Budget 45 minutes for visible ripples and touch, 90 for timing and catch, 45 for return and feedback, 60 for integration and checks. Keep one pond. Defer the shop. If ripples are hard to see, add a contrasting float dip before adding more fish. An early tap gives feedback without a catch. A timed tap scores once. Returning twice must never duplicate the reward.
 
-Move tasks `Backlog -> Ready -> Doing -> Verify (build/evidence) -> Done`. Return failed checks to `Doing` and log resolved defects in `docs/LESSONS.md`.
+## Larger projects only
 
-Present the complete milestone plan to the user for **explicit approval** before advancing to `/arch` or writing gameplay code. Set `Sprint`, `Task` and `Next` to the first actionable item once approved.
+Match the agreed cadence (jam, slice, milestone or maintenance). Keep one task active per owner. Split tasks above half the usable iteration. Identify dependencies and acceptance before starting. Separate mechanics proof (`/prototype`), production art and sound (`/art`, `/juice`), and release evidence (`/review`, `/qa`, strict analysis, real rendered frames and target checks). Reopen failed tasks.
+
+Stop for approval. Planning never authorizes code. Give a short handoff in chat with the agreed loop, scope, cuts, time, test and next action. Confirm missing contracts in `/arch` before implementation. Save `docs/ROADMAP.md` only on request or with agreed tracking. Update Sprint, Task and Next only with tracking.

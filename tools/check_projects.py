@@ -23,13 +23,19 @@ def check(engine, source, names):
             file = root / name
             file.parent.mkdir(parents=True, exist_ok=True)
             with urlopen(f"https://raw.githubusercontent.com/{source}/{name}", timeout=30) as response:
-                file.write_text(response.read(4_000_001).decode("utf-8-sig"), encoding="utf8")
+                raw = response.read(4_000_001)
+                if len(raw) > 4_000_000:
+                    raise ValueError(f"Sample file exceeded 4 MB cap: {name}")
+                file.write_text(raw.decode("utf-8-sig"), encoding="utf8")
         before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
         doctor, scan = [json.loads(subprocess.check_output([BIN, cmd, root, "--json"], timeout=20))
                         for cmd in ("doctor", "analyze")]
-        assert doctor["markers"][0][0] == engine
-        assert scan["scripts"] == scan["scene_assets"] == 1
-        assert before == {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+        if doctor["markers"][0][0] != engine:
+            raise ValueError(f"Expected {engine}, got {doctor['markers']}")
+        if scan["scripts"] != 1 or scan["scene_assets"] != 1:
+            raise ValueError(f"Unexpected scan counts: {scan}")
+        if before != {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}:
+            raise ValueError("Read-only smoke check mutated project files")
         print(engine, "recognized one script and one scene, files unchanged")
 
 

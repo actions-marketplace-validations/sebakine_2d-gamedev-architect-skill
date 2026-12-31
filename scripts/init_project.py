@@ -1,9 +1,10 @@
 """Create a non-destructive 2D game workspace using only Python 3.10+."""
 import argparse
+import json
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
-ROOTS = {"godot": "features", "unity": "Assets/Game/Features", "web": "src/features"}
+ROOTS = {"godot": "features", "unity": "Assets/Game/Features", "web": "src/features", "bevy": "src/features"}
 DOMAINS = ("Movement", "Combat", "Level", "Feedback", "HUD")
 LAYERS = ("Domain", "Application", "Adapters")
 
@@ -20,6 +21,27 @@ def validate_engine(root: Path, engine: str) -> None:
     for detected, marker in markers.items():
         if detected != engine and (root / marker).is_file():
             raise ValueError(f"Found {marker}, refusing mixed engines")
+    package = root / "package.json"
+    if package.is_file():
+        if package.resolve() != package:
+            raise ValueError("Expected a local package.json")
+        pkg = json.loads(package.read_text(encoding="utf-8-sig"))
+        if not isinstance(pkg, dict):
+            raise ValueError("Expected an object in package.json")
+        web = {name for key in ("dependencies", "devDependencies")
+               if isinstance(pkg.get(key), dict) for name in ("phaser", "kaplay")
+               if isinstance(pkg[key].get(name), str)}
+        if len(web) > 1 or (web and engine != "web"):
+            raise ValueError("Conflicting game engines in package.json")
+    cargo = root / "Cargo.toml"
+    if engine != "bevy" and cargo.is_file():
+        in_deps = False
+        for line in cargo.read_text(encoding="utf-8-sig").splitlines():
+            text = line.strip()
+            if text.startswith("["):
+                in_deps = text in {"[dependencies]", "[workspace.dependencies]"}
+            elif in_deps and text.startswith(("bevy ", "bevy=", "bevy.")):
+                raise ValueError("Found Cargo.toml with bevy, refusing mixed engines")
     state = root / "docs/STATE.md"
     if state.is_file():
         lines = state.read_text(encoding="utf-8-sig").splitlines()
@@ -30,8 +52,8 @@ def validate_engine(root: Path, engine: str) -> None:
             raise ValueError("Resolve Engine in existing docs/STATE.md before initialization")
 
 
-def starter_files(engine: str) -> dict[str, str]:
-    return {
+def starter_files(engine: str, layered: bool = False) -> dict[str, str]:
+    files = {
         "docs/STATE.md": initial_state(engine),
         "docs/GDD.md": "# Game design\n\nDiscovery is open. Co-create options, recommend "
                        "engine and visual direction with evidence, and get user approval before coding.\n",
@@ -39,24 +61,29 @@ def starter_files(engine: str) -> dict[str, str]:
                            "|---|---|---|\n| 1 | Discovery | Play through win and loss |\n"
                            "| 2 | Backlog | Verify exported level and visual quality on target hardware |\n",
         "docs/LESSONS.md": (SKILL / "templates/LESSONS_TEMPLATE.md").read_text(encoding="utf-8"),
-        "data/dialogues.json": '{"version":1,"nodes":[]}\n',
-        "data/quests.csv": "id,kind,requires,dialogue,event,count,reward\n",
-        "data/balance.csv": "enemy,hp,raw,armor,interval_s,hits,ttk_s,reward,cost,price,runs\n",
-        f"{ROOTS[engine]}/README.md": "# Gameplay boundaries\n\nDomain owns deterministic "
-        "rules. Application defines commands and ports. Adapters wire engine input, "
-        "physics and presentation. Publish state changes to HUD and Feedback.\n",
+        f"{ROOTS[engine]}/README.md": "# Gameplay boundaries\n\nKeep deterministic simulation "
+        "rules separate from engine input, physics, rendering and HUD. Add layered subdirectories "
+        "only when a feature grows.\n",
     }
+    if layered:
+        files.update({
+            "data/dialogues.json": '{"version":1,"nodes":[]}\n',
+            "data/quests.csv": "id,kind,requires,dialogue,event,count,reward\n",
+            "data/balance.csv": "enemy,hp,raw,armor,interval_s,hits,ttk_s,reward,cost,price,runs\n",
+        })
+    return files
 
 
-def initialize(root: Path, engine: str) -> int:
+def initialize(root: Path, engine: str, layered: bool = False) -> int:
     if root == SKILL:
         raise ValueError("Choose a game directory outside the skill root")
-    files = starter_files(engine)
+    files = starter_files(engine, layered=layered)
     directories = {Path(name).parent for name in files}
-    directories.update(Path(ROOTS[engine], domain, layer)
-                       for domain in DOMAINS for layer in LAYERS)
+    if layered:
+        directories.update(Path(ROOTS[engine], domain, layer)
+                           for domain in DOMAINS for layer in LAYERS)
     directories.add(Path({"godot": "test/unit", "unity": "Assets/Tests/EditMode",
-                          "web": "tests"}[engine]))
+                          "web": "tests", "bevy": "tests"}[engine]))
     for relative in [*directories, *map(Path, files)]:
         target = root / relative
         if target.resolve() != target:
@@ -87,10 +114,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", required=True, choices=sorted(ROOTS))
     parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument("--layered", action="store_true", help="Also create Domain/Application/Adapters folders and data templates")
     args = parser.parse_args()
     try:
         root = args.root.expanduser().resolve()
-        count = initialize(root, args.engine)
+        count = initialize(root, args.engine, layered=args.layered)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     print(f"{args.engine} at {root}: created {count} files, preserved existing files.")

@@ -1,5 +1,14 @@
 # platformer
 
+## First play
+
+- Choice — Tap for a fixed jump or hold to jump higher?
+- Default — Start with one forgiving gap and a tap that clears it. Teach held jumps later.
+- Watch for — Landing beyond the camera edge.
+- Check — See the landing before takeoff, clear it with one tap and retry a miss at the same ledge.
+
+## Implementation reference
+
 Slice: Cross three distinct ledges and reach the exit. Separate ground/wall sensors, jump buffer/coyote timers and kinematic resolution from sprite animation.
 
 - **Feel & boundary invariants:** Start with 90 ms coyote time, 120 ms jump buffer, 1.5–1.8× fall gravity multiplier and terminal velocity cap. Require variable jump cut on early button release and corner-correction nudges on ceiling clips.

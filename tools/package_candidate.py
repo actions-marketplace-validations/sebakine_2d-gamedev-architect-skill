@@ -1,4 +1,5 @@
 """Assemble and verify a private/local distribution candidate under dist/candidate."""
+import argparse
 import hashlib
 import json
 import platform
@@ -9,7 +10,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CANDIDATE = ROOT / "dist/candidate"
-TENTATIVE_NEXT_VERSION = "1.3.0"
+TARGETS = (
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+)
+
 
 
 def sha256_file(path: Path) -> str:
@@ -21,7 +28,7 @@ def sha256_file(path: Path) -> str:
 
 
 def rustc_host() -> str:
-    output = subprocess.check_output(["rustc", "-vV"], cwd=ROOT, text=True)
+    output = subprocess.check_output(["rustc", "-vV"], cwd=ROOT, text=True, timeout=15)
     for line in output.splitlines():
         if line.startswith("host:"):
             return line.split()[1]
@@ -41,7 +48,13 @@ def verify_checksums(candidate_dir: Path) -> list[dict]:
         if not raw.strip():
             continue
         expected, name = raw.split("  ", 1)
+        if not re.fullmatch(r"[0-9a-f]{64}", expected) or not re.fullmatch(r"gda-[a-z0-9_-]+\.zip", name):
+            raise ValueError("Invalid checksum entry")
+        if any(row["name"] == name for row in rows):
+            raise ValueError("Repeated checksum entry")
         target = candidate_dir / name
+        if target.is_symlink():
+            raise ValueError("Unexpected archive link")
         if not target.is_file():
             raise ValueError(f"Checksum target missing: {name}")
         actual = sha256_file(target)
@@ -50,11 +63,13 @@ def verify_checksums(candidate_dir: Path) -> list[dict]:
         rows.append({"name": name, "sha256": actual, "bytes": target.stat().st_size})
     if not rows:
         raise ValueError("Empty SHA256SUMS.txt")
+    if {p.name for p in candidate_dir.glob("*.zip")} != {row["name"] for row in rows}:
+        raise ValueError("Unexpected ZIP inventory")
     return rows
 
 
-def assemble() -> dict:
-    host = rustc_host()
+def assemble(target_triple: str | None = None) -> dict:
+    host = target_triple or rustc_host()
     version = current_version()
     cli_archive = ROOT / f"dist/gda-{host}.zip"
     if not cli_archive.is_file():
@@ -95,7 +110,7 @@ def assemble() -> dict:
             }
         )
 
-    (CANDIDATE / "SHA256SUMS.txt").write_text("\n".join(checksum_lines) + "\n", encoding="utf8")
+    (CANDIDATE / "SHA256SUMS.txt").write_text("\n".join(checksum_lines) + "\n", encoding="utf8", newline="\n")
     verify_checksums(CANDIDATE)
 
     # Render a local Scoop candidate manifest using the real Windows archive SHA-256
@@ -105,29 +120,26 @@ def assemble() -> dict:
         win_entry = next(a for a in artifact_records if a["name"] == f"gda-{host}.zip")
         tmpl = (ROOT / "packaging/scoop/gda.json.tmpl").read_text(encoding="utf8")
         rendered = (
-            tmpl.replace("{{VERSION}}", TENTATIVE_NEXT_VERSION)
-            .replace("{{TAG}}", f"v{TENTATIVE_NEXT_VERSION}")
+            tmpl.replace("{{VERSION}}", version)
+            .replace("{{TAG}}", f"v{version}")
             .replace("{{ASSET}}", win_entry["name"])
             .replace("{{SHA256}}", win_entry["sha256"])
         )
         if "{{" in rendered or "REPLACE_WITH" in rendered:
             raise ValueError("Unresolved placeholder in local Scoop candidate")
         parsed = json.loads(rendered)
-        assert parsed["architecture"]["64bit"]["hash"] == win_entry["sha256"]
+        if parsed["architecture"]["64bit"]["hash"] != win_entry["sha256"]:
+            raise ValueError("Scoop manifest hash mismatch")
         out_scoop = CANDIDATE / "scoop-gda.local.json"
-        out_scoop.write_text(json.dumps(parsed, indent=2) + "\n", encoding="utf8")
+        out_scoop.write_text(json.dumps(parsed, indent=2) + "\n", encoding="utf8", newline="\n")
         local_manifests.append(out_scoop.name)
 
     manifest = {
         "status": "private_local_candidate",
         "published": False,
         "current_cli_version": version,
-        "tentative_next_version": TENTATIVE_NEXT_VERSION,
-        "tentative_semver_rationale": (
-            "Minor bump (1.3.0) once approved: additive CLI flags, Rust/Bevy analysis, "
-            "unified CLI/MCP routing, template resources, and hardened composite action "
-            "with backward-compatible state and JSON v1 contracts."
-        ),
+        "candidate_version": version,
+        "version_source": "Cargo.toml",
         "frozen_claude_directory_version": "1.3.5",
         "built_on": {
             "system": platform.system(),
@@ -137,14 +149,15 @@ def assemble() -> dict:
         "artifacts": artifact_records,
         "local_preview_manifests": local_manifests,
         "verification_scope": {
-            "verified_locally": [
+            "packaged_locally": [
                 f"cli:{host}",
                 "plugins:claude,codex,cursor,antigravity",
                 "standalone_skills:claude,codex,antigravity,cursor,windsurf,generic",
             ],
             "pending_hosted_or_external": [
-                "cli:x86_64-unknown-linux-gnu",
-                "cli:aarch64-apple-darwin",
+                *("cli:" + target for target in TARGETS if target != host),
+                "hosted:final_checksums_and_attestations",
+                "hosts:interactive_activation",
                 "channel:scoop_live_install",
                 "channel:homebrew_live_install",
                 "channel:claude_directory_update",
@@ -163,4 +176,6 @@ def assemble() -> dict:
 
 
 if __name__ == "__main__":
-    assemble()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", help="Override target triple (e.g. aarch64-apple-darwin for cross builds)")
+    assemble(parser.parse_args().target)

@@ -16,6 +16,19 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(checks.pop("handoff"), expected)
             self.assertTrue(all(checks.values()))
 
+    def test_chat_only_diagnosis(self):
+        trace = dict(expected_phase="/audit", expected_handoff=None, expected_file=None,
+                     module_reads=["modules/27-audit.md"], questions=0,
+                     allowed_writes=[], writes=[], before={}, after={})
+        self.assertTrue(all(evaluate(trace).values()))
+        for path in ("docs/LESSONS.md", "docs/STATE.md", ".gda-index.json", "docs/reviews/r1.json"):
+            self.assertFalse(evaluate(dict(trace, writes=[path]))["artifact"])
+        saved = {"Phase": "/debug", "Locked": "none"}
+        self.assertFalse(all(evaluate(dict(trace, after=saved)).values()))
+        trace.update(before=saved, after=saved, expected_handoff="/debug")
+        self.assertTrue(all(evaluate(trace).values()))
+        self.assertFalse(evaluate(dict(trace, after=dict(saved, Task="rewrite")))["unchanged_state"])
+
     def test_trace_regressions(self):
         fixture = json.loads((ROOT / "tests/evaluations/session.json").read_text())
         self.assertTrue(all(evaluate(fixture).values()))

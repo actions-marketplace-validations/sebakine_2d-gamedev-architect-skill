@@ -1,10 +1,10 @@
 # /qa — measure, reproduce, tune
 
-Write `docs/QA.md` with build ID, device, browser, seed, inputs, expected/actual, severity and evidence path. Distinguish pass, fail and untested. Reproduce on the exported build. Keep one variable per tuning experiment.
+Skip unrelated sections. Report in chat or a requested `docs/QA.md` with build ID, device, browser, seed, inputs, expected/actual, severity and evidence path. Distinguish pass, fail and untested. Reproduce on the exported build. Keep one variable per tuning experiment.
 
 ## Balance
 
-Save `data/balance.csv`. For positive damage and interval, damage=max(1,raw−armor), hits=ceil(hp/damage), time to kill=(hits−1)×interval assuming an immediate guaranteed first hit. Net coins/run=reward−cost. Runs to buy from zero=ceil(price/net) for positive net, otherwise unreachable for positive price. Flag impossible purchases and one-shot outliers.
+Use `data/balance.csv` for balance tasks only. For positive damage and interval, damage=max(1,raw−armor), hits=ceil(hp/damage), time to kill=(hits−1)×interval assuming an immediate guaranteed first hit. Net coins/run=reward−cost. Runs to buy from zero=ceil(price/net) for positive net, otherwise unreachable for positive price. Flag impossible purchases and one-shot outliers.
 
 ```csv
 enemy,hp,raw,armor,interval_s,hits,ttk_s,reward,cost,price,runs
@@ -16,7 +16,7 @@ Compare predicted TTK with median observed over 20 seeded fights. Model misses a
 
 ## Web smoke test
 
-Delegate to installed Playwright tooling for HTML5, WebGL and browser UI. Supply the served URL, start action, canvas selector, budgets and evidence destination. Without automation access save this as `tests/slice.spec.ts` and mark pending. Use a QA build only. Its adapter must set canvas data-ready="true" after the first playable draw, initialize data-frames and data-jumps to "0", increment frames after each actual rendered frame and jumps only on accepted jumps. Bridge exported engines through a web host adapter. Start grounded. Use a stable nonblank reference screenshot for visual regressions when available.
+Delegate to installed Playwright tooling for HTML5, WebGL and browser UI. Supply the served URL, start action, canvas selector, budgets and evidence destination. Without automation mark pending. Save `tests/slice.spec.ts` only when requested. Use a QA build only. Its adapter must set canvas data-ready="true" after the first playable draw, initialize data-frames and data-jumps to "0", increment frames after each actual rendered frame and jumps only on accepted jumps. Bridge exported engines through a web host adapter. Start grounded. Use a stable nonblank reference screenshot for visual regressions when available.
 
 ```typescript
 import { expect, test, type Page } from "@playwright/test";
@@ -63,7 +63,7 @@ The load sample includes automation delay. Set thresholds before testing on comp
 
 ## Domain regression
 
-For the /arch Locomotion contract use Godot 4 with GUT installed. Save `test/unit/test_locomotion.gd` and run that directory in GUT.
+For the /arch Locomotion contract use Godot 4 with GUT installed. If writing tests, use `test/unit/test_locomotion.gd` and run it in GUT.
 
 ```gdscript
 extends GutTest
@@ -102,6 +102,8 @@ Passing unit tests and static analysis is **necessary, never sufficient**. Befor
 2. Capture **real rendered screenshots** from the live engine (Vulkan/DirectX/Metal/Playwright canvas) across opening, combat/core interaction, traversal and win/loss states.
 3. Inspect each capture with `technical-artist` + `shader-vfx-artist` + `level-designer` criteria: confirm zero coder-art placeholders (`ColorRect`/unlit boxes unless explicitly locked as graybox), clean alpha/chroma edges, readable silhouettes and lighting contrast, non-clipped HUD, and reachable platform/wall geometry.
 4. Verify `sound-designer` audio buses, seamless ambience loop, SFX variation and mute readability (`M`), plus reduced-motion mode (`V`) if applicable.
-5. Append every defect found and its verified prevention rule to `docs/LESSONS.md`.
+5. Report play, visuals, sound and runtime separately as pass, fail or untested. Include time to first action, completions/attempts, HUD evidence and p95 vs target. Keep missing evidence explicit.
 
 Block release on crashes, lost progress, broken slice paths or unaddressed visual/presentation defects. Record failing task in Blocker or route verified builds to /security.
+
+For PNG projects with the assets subcommand, capture `gda assets ROOT --strict --sarif` and record the exit code. Distinguish profile violations from decode failures. Report skipped links and empty coverage. Do not treat memory estimates as GPU measurements.

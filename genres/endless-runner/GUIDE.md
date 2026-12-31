@@ -1,5 +1,14 @@
 # endless-runner
 
+## First play
+
+- Choice — Tap to jump or swipe between lanes?
+- Default — Try one tap and two spaced obstacles so a player can recover after landing.
+- Watch for — Raising speed while teaching a new obstacle.
+- Check — Clear both with separate taps. After a miss, retry starts at the original speed.
+
+## Implementation reference
+
 Slice: Sprint across procedurally sequenced obstacle chunks with escalating speed and clean retry. Separate speed curve, chunk generator/validator and object pool from parallax backgrounds.
 
 - **Reachability invariants:** Define obstacle gaps and heights strictly as functions of current horizontal speed, jump arc duration and minimum human reaction time (`>= 300–450 ms` telegraphing). Never place an unavoidable wall-plus-pit combination at any speed tier.

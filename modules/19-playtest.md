@@ -1,9 +1,19 @@
 # /playtest
 
-Role: qa-engineer. Use agents/qa-engineer.md for the review criteria.
+## Quick Playtest — default for a playable build
 
-Use `templates/PLAYTEST_TEMPLATE.md` on a clean exported build. Give each tester a clear goal without explaining controls, hidden rules or workarounds. Observe at least three consenting testers independently.
+Identify build, device, controls and goal. Without a runnable build give the missing prerequisite and one manual check. Mark gameplay untested.
 
-Record raw metrics separately from hypotheses: time to first meaningful action, unassisted completion rate, retry count, stall points and misread UI/visual cues. Classify friction by severity (blocker, confusion, polish) and verify only one targeted change per retest round so effects stay attributable.
+1. Start clean on a disposable profile. Check first input, visible response, readable cues, sound after input and errors.
+2. Verify early rejection and feedback, win, loss and input after each ending. For open play test milestone and return.
+3. Retry twice across endings. Check spawn, timer, score, persistent progress and one response per input. Compare frame times at the same busy moment if available.
 
-Report evidence and remaining risk. Keep unresolved work in Blocker and set Next to a testable action.
+Read-only self-review in chat. Give expected vs observed, pass/fail/untested/not applicable, shortest failure and next action. Automation cannot establish player understanding.
+
+## Player sessions — when requested
+
+Prefer a clean export. Give only a goal. Observe consenting players individually (aim for three). Keep notes anonymous. Use `templates/PLAYTEST_TEMPLATE.md` only on request.
+
+Measure first action time, unaided completions/attempts, distinct players, retries, stalls and missed cues. Ask what they expected at the first stall.
+
+Separate observations from hypotheses. Treat one session as anecdotal. Rank blockers before confusion or polish. Retest one change at a time.

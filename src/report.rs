@@ -1,7 +1,10 @@
+use crate::walk;
 use serde_json::{json, Value};
-use std::{collections::BTreeSet, ffi::OsString, fs};
+use std::{collections::BTreeSet, ffi::OsString, path::Path};
 
 const SEVERITY: [&str; 4] = ["critical", "high", "medium", "low"];
+const MAX_REPORT_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_REPORT_FILES: usize = 64;
 
 fn field<'a>(row: &'a Value, key: &str) -> Result<&'a str, String> {
     row[key]
@@ -71,14 +74,32 @@ fn merge(reports: &[Value]) -> Result<Value, String> {
 }
 
 pub fn merge_files(paths: &[String]) -> Result<Value, String> {
+    if paths.len() > MAX_REPORT_FILES {
+        return Err(format!("Exceeds {MAX_REPORT_FILES} report file limit"));
+    }
     let mut reports = Vec::new();
     for file in paths {
-        let text = fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+        let text = walk::read_bounded_string(Path::new(file), MAX_REPORT_BYTES, file)
+            .map_err(|e| format!("{file}: {e}"))?;
         let parsed = serde_json::from_str(text.trim_start_matches('\u{feff}'))
             .map_err(|e| format!("{file}: {e}"))?;
         reports.push(parsed);
     }
     merge(&reports)
+}
+
+fn encode_sarif_uri(path: &str) -> String {
+    use std::fmt::Write;
+    let normalized = path.replace('\\', "/");
+    let mut encoded = String::with_capacity(normalized.len());
+    for b in normalized.bytes() {
+        if b.is_ascii_alphanumeric() || b"-._~/".contains(&b) {
+            encoded.push(b as char);
+        } else {
+            write!(encoded, "%{b:02X}").unwrap();
+        }
+    }
+    encoded
 }
 
 fn to_sarif(report: &Value) -> Value {
@@ -94,10 +115,15 @@ fn to_sarif(report: &Value) -> Value {
                 _ => "note",
             };
             let loc = item["location"].as_str().unwrap_or("");
-            let (uri, line) = match loc.rsplit_once(':') {
-                Some((file, num)) if num.parse::<u64>().is_ok() => (file, num.parse::<u64>().ok()),
+            let (raw_uri, line) = match loc.rsplit_once(':') {
+                Some((file, num)) => match num.parse::<u64>() {
+                    Ok(n) if n >= 1 => (file, Some(n)),
+                    Ok(_) => (file, None),
+                    Err(_) => (loc, None),
+                },
                 _ => (loc, None),
             };
+            let uri = encode_sarif_uri(raw_uri);
             let mut physical = json!({ "artifactLocation": { "uri": uri } });
             if let Some(start_line) = line {
                 physical["region"] = json!({ "startLine": start_line });
@@ -222,5 +248,15 @@ mod tests {
             json!({"revision":"r2","reviewer":"gp","mode":"independent","scope":"s","findings":[]});
         assert!(merge(&[one.clone(), two]).is_err());
         assert!(merge(&[one.clone(), one]).is_err());
+    }
+    #[test]
+    fn encodes_sarif_uris_with_spaces_and_unicode() {
+        let item = json!({"id":"QA-1","severity":"high","status":"open","summary":"s","location":"My Game\\café.gd:12","evidence":"e","action":"f"});
+        let report = json!({"revision":"r1","reviewer":"qa","mode":"independent","scope":"s","findings":[item]});
+        let merged = merge(&[report]).unwrap();
+        let sarif = to_sarif(&merged);
+        let loc = &sarif["runs"][0]["results"][0]["locations"][0]["physicalLocation"];
+        assert_eq!(loc["artifactLocation"]["uri"], "My%20Game/caf%C3%A9.gd");
+        assert_eq!(loc["region"]["startLine"], 12);
     }
 }

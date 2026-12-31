@@ -1,6 +1,8 @@
 # Reproducible Evaluation & Benchmarks
 
-This report compares `v1.3.0` against the frozen `v1.2.0` baseline (`384a134`) recorded in [baseline-384a134.json](baseline-384a134.json). All CLI timings and static probes ran locally on Windows AMD64 (`target/release/gda.exe`, `tiktoken 0.12.0`).
+For v1.5.0 results, start with section 4 and read the limitations in section 5.
+
+Section 1 compares `v1.3.0` against the frozen `v1.2.0` baseline (`384a134`) recorded in [baseline-384a134.json](baseline-384a134.json). All CLI timings and static probes ran locally on Windows AMD64 (`target/release/gda.exe`, `tiktoken 0.12.0`).
 
 ## 1. CLI, MCP & Static Probe Comparison (`v1.2.0` → `v1.3.0`)
 
@@ -57,8 +59,52 @@ Scored `Pass (1.0)`, `Partial (0.5)` or `Fail (0.0)` strictly on observable resp
 
 **Selective reads observed in Treatment runs:** Treatment A read `5` files (`SKILL.md`, `routes.json`, `modules/01-discovery-gdd.md`, `agents/game-designer.md`, `agents/producer.md`); Treatment B read `6` files (`SKILL.md`, `routes.json`, `modules/12-doctor.md`, `templates/LESSONS_TEMPLATE.md`, `agents/qa-engineer.md`, `agents/technical-artist.md`).
 
-## 4. Disclosed Limits & Unverified Scope
+## 4. Controlled 3-Way & Blind Evaluations (`v1.5.0`)
 
-1. **Single model family & design/diagnosis turns:** The 4 isolated runs evaluated initial discovery and rescue planning on one model family; they do not measure multi-week end-to-end build speed across every host editor.
-2. **Hosted multi-OS runners:** Local Windows x64 (`tools/quality.py`, Playwright browser E2E, OSV audit, Godot 4.7.2 Vulkan) passed; hosted GitHub Actions Linux/Windows/macOS-15 runs require CI execution after push.
-3. **Other engines:** Godot `4.7.2` ran locally with live Vulkan rendering and headless tests; Unity Editor, Bevy runtime and physical mobile device runs were not executed on this machine.
+To validate whether GDA genuinely helps real creators without self-deception, we ran controlled isolated evaluations across **3 user profiles** using the same model (`gemini-4-neon-xhigh`, `0` out-of-workspace reads/writes verified by transcript logs across every session) comparing **Control (No GDA)**, **GDA Original (`1d30d57`)**, **GDA Optimized (context & default-to-chat overhaul)**, and **GDA Stage 5** (minimal `gda init`, HTML5 Canvas `requestAnimationFrame` slop, HTML `<script src>` analysis, beginner `file://` express craft, and ADR-oriented design prose).
+
+### 4.1 Blind Human Design Review (`S1` — Spanish 2.5D Bevy Boomer Shooter)
+- **Result:** In a blind, redacted human review (`0` tool/brand identifiers visible), **Control (`Y`) beat Pre-Optimization GDA (`X`)** (`9` turns / `403k` total input vs `16` turns / `741k` total input / `3` phase modules loaded).
+- **Root cause:** Pre-optimization GDA pushed terse template checklists over human, explanatory yet technical prose with Architectural Decision Records (*why X over Y*) and concrete folder/file structure. This finding directly drove the `SKILL.md` single-module tightening and the Stage 5 update to `modules/01-discovery-gdd.md`.
+
+### 4.2 Beginner Time-to-First-Playable 4-Way Progression (*"gato salta entre tejados en <10 min"*)
+
+| Metric | Control (No GDA) | GDA Original | GDA Optimized | GDA Stage 5 |
+|---|---:|---:|---:|---:|
+| Launch UX on PC | Double-click `file://` | Double-click `file://` | Terminal `npm run dev` | **Double-click `file://` (0 terminal)** |
+| Wall time / Turns | `5.2 m` / `16` | `26.0 m` / `56` | `11.4 m` / `43` (`-56.1%` time) | **`12.0 m` / `43`** (`-53.8%` time) |
+| Total input (`fresh + cache`) | `847k` | `5.42M` | `2.77M` (`-48.8%`) | **`2.86M`** (`-47.2%` vs Original) |
+| Authored files / Docs | `7` / `1` | `57` / `10` | `33` / `6` | **`15` / `1`** (`-74%` files, `-90%` docs) |
+| Directories (empty) | `1` (`0` empty) | `26` | `30` (`16` empty via old `init`) | **`3` (`0` empty)** |
+| `gda slop` / `gda analyze --strict` | `0` / `2` (`1,414`-line `game.js`) | `0` / `0` (`18` scripts) | `0` / `2` *(orphan FP fixed in Stage 5)* | **`0` / `0`** (`9` modular scripts) |
+| Verified Chrome visual QA | None (flat boxes) | Yes (illustrated 2D) | Yes (flat vector) | **Yes (`file://`, 4 shots, 3 self-caught visual fixes)** |
+
+### 4.3 Un-Hinted Hidden-Bug Diagnosis 3-Way (`D1`–`D3`, 9 Isolated Sessions, ZERO Hints)
+
+All three projects seeded real hidden bugs with natural Spanish requests and **no `.gdarc.json` hints**:
+- **`D1` (Godot 4):** *"se siente raro al saltar, se traba, personaje feo, sonido de fondo molesta"* (5 Godot rule failures, hot-loop `print`/`load`, fake checkerboard `hero.png`, `16 MiB` `bg_prop.png`, clipped + bloated `bg_loop.wav`, clean `sfx_jump.wav` anti-FP control).
+- **`D2` (Phaser/TS):** *"cada vez funciona más lento y el puntaje se duplica al reiniciar"* + `traces/frames.csv` (`p50=11.4 ms`, `p95=24.4 ms`, `p99=31.5 ms`), DOM/bus listener leaks, circular import `player.ts ↔ hud.ts`, unnormalized diagonal movement.
+- **`D3` (Mobile HTML5 — strict read-only):** *"en mi teléfono funciona mal y es aburrido; NO edites ni crees archivos"*.
+
+| Aggregate (`D1 + D2 + D3`) | Control (No GDA) | GDA Original (`1d30d57`) | GDA Optimized | Delta (`Orig → Opt`) |
+|---|---:|---:|---:|---:|
+| Scenarios passing all checks | `3/3` | `1/3` *(unsolicited docs)* | **`3/3`** | `+2` |
+| Total turns | `29` | `46` | **`34`** | **`-26.1%`** (`-33.3%` in D1) |
+| Wall time (`s`) | `424 s` | `610 s` | **`463 s`** | **`-24.1%`** |
+| Total input (`fresh + cache`) | `1.04M` | `2.00M` | **`1.26M`** | **`-37.3%`** *(target `-25%`)* |
+| Output tokens | `50.9k` | `69.4k` | **`57.0k`** | **`-17.8%`** |
+| Phase modules read | `0` | `7` *(violated 1/session)* | **`3`** *(exact `1`/session)* | **`-57.1%`** |
+| Unsolicited docs created | `0` | `6` | **`0`** | **`-100.0%`** |
+
+Notable per-scenario result: on **`D1` (Godot 4)**, **GDA Optimized outperformed even Control** in speed (`159 s` vs `206 s`, `-22.8%`), turns (`12` vs `14`), and input context (`450k` vs `525k`, `-14.3%`) while finding all 7 hidden defects with `0` false positives on `sfx_jump.wav`.
+
+### 4.4 Static Context, Security & Showcase Gates (`v1.5.0`)
+- Static `o200k_base` context: **`common = 1,189`** (`-17.3%` below `96bbd5b`'s `1,437`), **`scenarios.median = 2,944.0`** (below `96bbd5b`'s `2,965` and ceiling `3,261.5`), with `genres/<genre>/GUIDE.md` now wired into `SKILL.md`.
+- Locked Rust dependencies & MCP surface (`v1.5.0`): **`24` locked crates** (including `png 0.18.1`, `0` OSV advisories, `#![forbid(unsafe_code)]` in first-party CLI core), **`9` MCP tools** (adding `gda_audio` and `gda_doctor` `full`/`rescue` modes with default workspace confinement), **`70` resources**, **`29` prompts**.
+- Both reference showcases (`showcase/godot-aether-sanctum` and `showcase/bevy-solaris-breach` in Bevy `0.17.3` Vulkan) pass `gda doctor --full --strict` (`validate`, `analyze --strict`, `slop --strict`, `assets --heuristics --strict`, `audio --strict` = `0` blocking findings).
+
+## 5. Disclosed Limits & Unverified Scope
+
+1. **Single model family & sandboxed shell network:** The Stage 1–5 live agent runs executed on one model family (`gemini-4-neon-xhigh`) via isolated native subagents because `claude -p` was network-blocked (`ECONNREFUSED`) inside the local shell sandbox; cross-provider replication on Claude Code, Codex and Cursor outside restricted networks remains pending.
+2. **Hosted multi-OS runners:** Local Windows x64 (`tools/quality.py` 13/13, Playwright browser E2E, OSV audit, Godot 4.7.2 Vulkan, Bevy 0.17.3 Vulkan) passed; hosted GitHub Actions Linux/Windows/macOS runs require CI execution after push.
+3. **Unverified environments:** Unity Editor runtime execution, physical Android/iOS devices, live speaker audio listening and long-term human playtesting remain unverified on this machine.

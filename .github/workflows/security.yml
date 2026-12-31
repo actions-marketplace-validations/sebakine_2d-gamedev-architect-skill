@@ -1,0 +1,45 @@
+name: Security Audit
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  advisories:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Audit locked Rust dependencies against OSV
+        run: python tools/check_advisories.py
+      - name: Verify zero unsafe Rust or shell spawning in CLI core
+        run: |
+          python - <<'PY'
+          import pathlib, re, sys
+          bad = []
+          main_src = pathlib.Path("src/main.rs").read_text(encoding="utf-8")
+          if "#![forbid(unsafe_code)]" not in main_src:
+              bad.append("src/main.rs: missing #![forbid(unsafe_code)]")
+          targets = [pathlib.Path("build.rs"), *sorted(pathlib.Path("src").rglob("*.rs"))]
+          for path in targets:
+              text = path.read_text(encoding="utf-8")
+              if re.search(r"\bunsafe\b", text):
+                  bad.append(f"{path}: unsafe keyword")
+              if re.search(r"\b(?:std::process::)?Command\b", text):
+                  bad.append(f"{path}: process::Command reference")
+          if bad:
+              sys.exit("\n".join(bad))
+          print("CLI core safety scan passed: #![forbid(unsafe_code)], 0 unsafe, 0 shell spawns (src/ + build.rs)")
+          PY

@@ -1,11 +1,22 @@
 # /doctor
 
-Role: performance-engineer. Use agents/performance-engineer.md for the review criteria.
+## Game Doctor — read-only triage
 
-If the GDA binary is installed, run `gda doctor ROOT --json` using the actual game directory. Read exit 1 as findings and 2 as an input error. Cite marker paths, distinguish missing state from corruption and stop before changing conflicting decisions. If unavailable, inspect root markers and run scripts/doctor.py only when state exists. A passing metadata check does not prove gameplay correctness. Separate missing tools from defects. Compare symptoms with target budgets. Record reproducible checks and prioritize blockers in docs/DIAGNOSIS.md.
+Inspect the symptom, root and engine marker before asking about missing triggers. Without files give one safe reproduction step and request a minimal redacted excerpt.
 
-Report evidence and remaining risk. Keep unresolved work in Blocker and set Next to a testable action.
+Run read-only `gda doctor ROOT --full --json` on the game directory for state, architecture, slop, PNG and WAV findings. Use --rescue for extraction order. Exit 1 signals findings, 2 input error. Check warnings even on success. Without GDA inspect markers and use scripts/doctor.py only with state. Cite paths. Separate missing tools/state from defects. Stop on conflicting decisions. Write docs/DIAGNOSIS.md only on request.
 
-For technical debt requests run `gda analyze ROOT --json` if available. Treat counts and scripts above 500 lines as leads. Inspect a cited file before recommending an extraction. Verify missing Godot paths against UID resolution and imports. Never equate file length with a defect. Inventory excludes generated directories and does not resolve transitive dependencies.
+Inspect commands first. When authorized, reproduce via focused test or play in an isolated copy. Otherwise give the check as untested. Static evidence alone cannot prove runtime behavior.
 
-Use `gda analyze ROOT --markdown` for a human report. Keep analysis read-only by default. Use --index only when local caching is requested. Inspect cycle edges at their import sites. Verify each responsibility marker before splitting a controller. PNG estimates assume uncompressed RGBA8 without mipmaps. Confirm actual residency on device.
+Follow the first broken step from launch → input → rule → visible or audible response → retry. Check one plausible hidden cause, chosen by symptom:
+
+- Empty screen or missing sprite — compare the first load error with the exact path and case. For a checkerboard, inspect actual alpha before blaming the renderer.
+- Double score after retry — compare one pickup before and after two restarts. Trace listener registration and teardown before changing the points formula.
+- Distorted sound — compare the isolated clip with one in-game trigger. Separate clipped samples from overlapping voices.
+- Stutter — compare the same input on a clean start and a retry. Request frame times if unavailable. An average FPS alone cannot isolate spikes.
+
+Prioritize crashes, lost progress and impossible goals over warnings. Never risk a real save to reproduce a bug. Report one observed symptom with evidence (file, finding ID or reproduction), one hypothesis and the smallest check that could disprove it. If clear, state coverage and gaps. Only fix when asked, then repeat the same check and report before/after.
+
+For debt inspect the analysis already returned or run `gda analyze ROOT --json`. Verify cycle edges, responsibility markers and Godot UID/import resolution at source. Counts and 500+ lines are leads. Inventory excludes generated directories and transitive resolution.
+
+Use --markdown for requested reports, --index only for requested caching. Confirm estimated RGBA8 memory on device.

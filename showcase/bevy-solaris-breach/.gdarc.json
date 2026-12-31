@@ -1,0 +1,18 @@
+{
+  "max_lines": 500,
+  "max_texture_mib": 16,
+  "max_audio_mib": 10,
+  "assets": {
+    "max_total_mib": 32,
+    "profiles": {
+      "assets/sprites": {
+        "require_transparency": true,
+        "detect_fake_transparency": true,
+        "detect_alpha_halo": true
+      },
+      "assets/textures": {
+        "multiple_of": 4
+      }
+    }
+  }
+}

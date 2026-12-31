@@ -1,4 +1,5 @@
 LICENSE
+NOTICE
 SKILL.md
 agents/game-designer.md
 agents/gameplay-engineer.md
@@ -12,11 +13,13 @@ agents/sound-designer.md
 agents/systems-designer.md
 agents/technical-artist.md
 agents/ui-ux-designer.md
+docs/VERSION-SUPPORT.md
 engines/bevy/GUIDE.md
 engines/godot/GUIDE.md
 engines/kaplay/GUIDE.md
 engines/phaser/GUIDE.md
 engines/unity/GUIDE.md
+genres/boomer-shooter-25d/GUIDE.md
 genres/bullet-hell/GUIDE.md
 genres/card-game/GUIDE.md
 genres/endless-runner/GUIDE.md

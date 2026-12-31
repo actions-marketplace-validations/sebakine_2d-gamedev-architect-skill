@@ -91,6 +91,68 @@ class PhaseOne(unittest.TestCase):
         if requested == "/prototype" and expected != requested:
             self.assertNotIn("Build the smallest graybox", content)
 
+    def test_existing_game_intent_and_recovery(self):
+        def check(text, route, read_only=False):
+            data = json.loads(self.cli("next", "--intent", text, "--json"))
+            self.assertEqual(data["route"], route, text)
+            self.assertEqual(data.get("read_only", False), read_only)
+            result = self.tool("gda_next", intent=text)
+            self.assertEqual(json.loads(result["content"][0]["text"]), data)
+
+        for file, body in [("index.html", "<canvas></canvas><script></script>"),
+                           ("project.godot", "[application]")]:
+            marker = self.root / file
+            marker.write_text(body)
+            for phase in ("/resume", "/juice", "/ui", "/level"):
+                self.compare_route(phase, phase)
+            for phase in ("/save", "/prototype"):
+                self.compare_route(phase, "/pitch")
+            check("El salto se siente flotante", "/juice")
+            check("Retoma el trabajo", "/resume")
+            check("Prueba mi juego sin cambiar archivos", "/playtest", True)
+            check("Visual review of my HUD without edits", "/review", True)
+            check("Sin tocar nada, revisa mis capturas", "/review", True)
+            check("Haz un cambio reversible en el HUD", "/lite")
+            for text in ("No pruebes mi juego", "Fix my HUD and export", "Never test my game"):
+                self.cli("next", "--intent", text, code=2)
+                self.assertTrue(self.tool("gda_next", intent=text)["isError"])
+            self.assertEqual(list(self.root.iterdir()), [marker])
+            self.assertEqual(marker.read_text(), body)
+            marker.unlink()
+
+        self.state.parent.mkdir()
+        (self.state.parent / "GDD.md").write_text("Goal: escape")
+        self.compare_route("/resume", "/resume")
+        self.assertFalse(self.state.exists())
+        (self.root / "project.godot").touch()
+        self.cli("state", "init")
+        self.cli("state", "set", "Phase=/qa", "Engine=godot")
+        before = self.state.read_bytes()
+        check("How do I resume work?", "/qa")
+        check("Game feel", "/pitch")
+        self.assertEqual(self.state.read_bytes(), before)
+        (self.root / "ProjectSettings").mkdir()
+        (self.root / "ProjectSettings/ProjectVersion.txt").touch()
+        check("Game feel", "/doctor")
+        check("Prueba mi juego sin modificar nada", "/doctor", True)
+        self.assertEqual(self.state.read_bytes(), before)
+
+    def test_untracked_game_requests(self):
+        marker = self.root / "project.godot"
+        marker.touch()
+        cases = BASE / "tests/evaluations/untracked-game.tsv"
+        for line in cases.read_text(encoding="utf8").splitlines():
+            expected, text = line.split("\t")
+            with self.subTest(text=text):
+                output = self.cli("next", "--intent", text, code=2 if expected == "-" else 0)
+                if expected != "-":
+                    data = json.loads(output)
+                    self.assertEqual(data["route"], expected)
+                    if any(term in text.lower() for term in ("sin ", "without ", "read only")):
+                        self.assertTrue(data["read_only"])
+        self.assertEqual(list(self.root.iterdir()), [marker])
+        self.assertEqual(marker.read_bytes(), b"")
+
     def test_routes_use_same_prerequisites(self):
         for phase in ("/prototype", "/refactor", "/lite", "/juice", "/save", "/ui", "/level"):
             self.compare_route(phase, "/pitch")
@@ -109,10 +171,81 @@ class PhaseOne(unittest.TestCase):
         self.assertIn("error", self.rpc("prompts/get", name="prototype"))
         self.assertIn("error", self.rpc("prompts/get", name="pitch", arguments={"root": 1}))
 
+    def test_brief_to_first_playable(self):
+        def check(goal, expected):
+            before = self.state.read_bytes() if self.state.exists() else None
+            data = json.loads(self.cli("next", "--intent", goal))
+            self.assertEqual(data["route"], expected, goal)
+            self.assertEqual(json.loads(self.tool("gda_next", intent=goal)["content"][0]["text"]), data)
+            self.assertEqual(self.state.read_bytes() if self.state.exists() else None, before)
+            return data
+
+        for goal in ("What can I finish this weekend?", "¿Qué puedo terminar este fin de semana?"):
+            check(goal, "/plan")
+        for goal in ("Plan a prototype from the approved Game Brief. No code yet.",
+                     "Planifica el prototipo con el resumen del juego aprobado. Sin programar."):
+            self.assertTrue(check(goal, "/plan")["read_only"])
+        goal = "Build the prototype from the approved Game Brief"
+        check(goal, "/pitch")
+        self.cli("state", "init")
+        self.cli("state", "set", "Loop=fish")
+        check(goal, "/plan")
+        self.cli("state", "set", "Slice=pond")
+        check(goal, "/arch")
+        self.cli("state", "set", "Contracts=confirmed", "Engine=web")
+        check(goal, "/prototype")
+        check("Crea la primera versión jugable con el Game Brief aprobado", "/prototype")
+        self.assertTrue(check("Prototype, read only", "/prototype")["read_only"])
+        (self.root / "project.godot").touch()
+        check(goal, "/doctor")
+
+    def test_discovery_guides_and_saved_choice(self):
+        examples = {
+            "platformer": "juego de plataformas", "puzzle": "rompecabezas",
+            "top-down-rpg": "RPG cenital", "bullet-hell": "bullet hell",
+            "boomer-shooter-25d": "retro FPS", "endless-runner": "endless runner",
+            "card-game": "juego de cartas", "roguelike": "roguelike",
+            "metroidvania": "metroidvania", "visual-novel": "novela visual",
+            "farming-sim": "farming game", "survival": "supervivencia",
+            "tower-defense": "tower defense",
+        }
+        self.assertEqual(set(examples), {p.parent.name for p in (BASE / "genres").glob("*/GUIDE.md")})
+        for slug, label in examples.items():
+            with self.subTest(genre=slug):
+                goal = "Game Brief: " + label + ". No code yet."
+                data = json.loads(self.cli("next", "--intent", goal))
+                self.assertEqual(data["route"], "/pitch")
+                self.assertTrue(data["read_only"])
+                self.assertEqual(data["genre_guide"], f"genres/{slug}/GUIDE.md")
+                self.assertEqual(json.loads(self.tool("gda_next", intent=goal)["content"][0]["text"]), data)
+                resource = self.rpc("resources/read", uri=f"gda://genre/{slug}")
+                guide = resource["result"]["contents"][0]["text"]
+                first, reference = guide.split("## Implementation reference")
+                for field in ("Choice", "Default", "Watch for", "Check"):
+                    self.assertIn(f"- {field} — ", first)
+                self.assertTrue(reference.strip())
+
+        for goal in ("Quiero hacer un videojuego, pero no sé por dónde empezar",
+                     "I want to make a game but I don't know where to start",
+                     "Quiero un juego de pesca", "Game brief for a puzzle platformer"):
+            data = json.loads(self.cli("next", "--intent", goal))
+            self.assertEqual(data["route"], "/pitch")
+            self.assertNotIn("genre_guide", data)
+        self.assertEqual(json.loads(self.cli("next", "--intent", "Dirección creativa"))["route"], "/art")
+        self.cli("next", "--intent", "No quiero un juego de plataformas", code=2)
+        self.assertEqual(list(self.root.iterdir()), [])
+        self.cli("state", "init")
+        self.cli("state", "set", "Genre=card-game", "Locked=Genre")
+        before = self.state.read_bytes()
+        data = json.loads(self.cli("next", "--intent", "Game brief for a platformer"))
+        self.assertEqual(data["genre_guide"], "genres/card-game/GUIDE.md")
+        self.assertEqual(before, self.state.read_bytes())
+
     def test_mcp_template_contents(self):
         resources = self.rpc("resources/list")["result"]["resources"]
         uris = {item["uri"] for item in resources}
-        self.assertEqual(len(uris), 69)
+        self.assertEqual(len(uris), 70)
+        self.assertIn("gda://genre/boomer-shooter-25d", uris)
         for path in (BASE / "templates").glob("*.md"):
             uri = "gda://template/" + path.name
             self.assertIn(uri, uris)
@@ -167,6 +300,13 @@ class PhaseOne(unittest.TestCase):
         out = self.action(REVIEWS="a.json b.json")
         self.assertEqual(out, {"findings": "0"})
         self.assertEqual(self.action(1, SLOP="true")["slop-findings"], "1")
+        self.assertEqual(self.action(0, ASSETS="true")["assets-findings"], "0")
+        self.assertEqual(self.action(0, AUDIO="true")["audio-findings"], "0")
+        (self.root / "game folder/bad.png").write_bytes(b"not a png")
+        self.assertEqual(self.action(1, ASSETS="true", ASSETS_STRICT="true")["assets-findings"], "1")
+        (self.root / "game folder/bad.png").unlink()
+        (self.root / "game folder/bad.wav").write_bytes(b"not a wav")
+        self.assertEqual(self.action(1, AUDIO="true", AUDIO_STRICT="true")["audio-findings"], "1")
         self.action(2, REVIEWS="a.json", SARIF="../outside.sarif")
 
     def test_report_blocker_produces_valid_sarif(self):
@@ -206,3 +346,19 @@ class PhaseOne(unittest.TestCase):
             message, = response["result"]["messages"]
             self.assertEqual(message["content"]["type"], "text")
             self.assertIn(f"Execute ONLY GDA phase `{expected}`", message["content"]["text"])
+
+    def test_python_init_and_doctor_support_bevy(self):
+        game = self.root / "bevy-game"
+        game.mkdir()
+        (game / "Cargo.toml").write_text('[package]\nname="g"\n[dependencies]\nbevy="0.17"\n', encoding="utf8")
+        subprocess.run([sys.executable, BASE / "scripts/init_project.py", "--engine", "bevy", "--root", str(game)],
+                       check=True, capture_output=True, timeout=15)
+        self.assertTrue((game / "src/features/README.md").is_file())
+        self.assertFalse((game / "src/features/Movement/Domain").exists())
+        self.assertTrue((game / "docs/STATE.md").is_file())
+        subprocess.run([sys.executable, BASE / "scripts/init_project.py", "--engine", "bevy", "--root", str(game), "--layered"],
+                       check=True, capture_output=True, timeout=15)
+        self.assertTrue((game / "src/features/Movement/Domain").is_dir())
+        out = subprocess.check_output([sys.executable, BASE / "scripts/doctor.py", str(game)],
+                                      text=True, timeout=15)
+        self.assertIn("Cargo.toml present", out)

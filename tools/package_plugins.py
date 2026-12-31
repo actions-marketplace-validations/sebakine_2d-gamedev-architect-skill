@@ -42,6 +42,7 @@ def populate_skills(skills_root: Path) -> None:
             "name: 2d-gamedev-architect-skill", "name: gda", 1
         ),
         encoding="utf8",
+        newline="\n",
     )
     for role, (phase, task) in ROLES.items():
         assert (skill / "agents" / (role + ".md")).is_file()
@@ -60,6 +61,7 @@ and default to {phase} unless the user specifies a route. Resolve all resources
 from ../gda/. Apply only that role and one phase. Preserve the requested task.
 """,
             encoding="utf8",
+            newline="\n",
         )
 
 
@@ -75,7 +77,10 @@ def write_deterministic_zip(source_dir: Path, archive_path: Path) -> None:
             info = zipfile.ZipInfo(rel, date_time=ZIP_EPOCH)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
-            archive.writestr(info, path.read_bytes())
+            data = path.read_bytes()
+            if path.suffix.lower() in {".md", ".json", ".svg", ".txt"} or path.name in {"LICENSE", "NOTICE"}:
+                data = data.replace(b"\r\n", b"\n")
+            archive.writestr(info, data)
 
 
 def build(host: str, target: Path) -> None:
@@ -89,7 +94,7 @@ def build(host: str, target: Path) -> None:
             "Plan, architect, review, and test 2D and 2.5D games in Godot 4, Unity, "
             "Phaser, KAPLAY, and Bevy with 12 specialist roles."
         ),
-        license="MIT",
+        license="Apache-2.0",
         homepage="https://sebakine.github.io/2d-gamedev-architect-skill/",
     )
     if schema:
@@ -103,11 +108,12 @@ def build(host: str, target: Path) -> None:
         ]
     path = target / manifest
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf8")
+    path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf8", newline="\n")
     (target / "assets").mkdir()
     shutil.copyfile(ROOT / "assets/branding/gda.svg", target / "assets/icon.svg")
     populate_skills(target / "skills")
     shutil.copyfile(ROOT / "LICENSE", target / "LICENSE")
+    shutil.copyfile(ROOT / "NOTICE", target / "NOTICE")
     shutil.copyfile(ROOT / "docs/plugins.md", target / "README.md")
 
 

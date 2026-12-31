@@ -1,17 +1,23 @@
-# GDA composite action · local candidate
+# GDA composite GitHub Action
 
-These options apply to this working tree. The published v1.2.0 action still builds with the old checks and writes an index. The example assumes a trusted copy of the candidate has been checked out at `.github/actions/gda` and the game is in `My Game`. Use a runner with Cargo, Bash and Python 3.10+ available as `python3`.
+In [GitHub Marketplace](https://github.com/marketplace/actions/gda-2d-gamedev-architect-check), choose **Use latest version** for the current snippet. The adjacent menu can show older releases. For GDA v1.5.0, use `@v1.5.0` or pin [the release commit](https://github.com/sebakine/2d-gamedev-architect-skill/commit/e5c5a42514f7931bdf5e1bb9c9c267622593b6ea) by its full SHA. Existing workflows pinned to older tags need an explicit update.
+
+Run GDA state validation, static architecture checks, AI-slop detection, PNG asset auditing, WAV audio auditing, and optional SARIF report generation in CI. Use a runner with Cargo, Bash, and Python 3.10+ (`python3` or `python` on Windows). Pin releases by commit SHA or tag (`v1.5.0` includes `validate`, `strict`, `index`, `slop`, `assets`, `assets-strict`, `audio`, `audio-strict`, and `review-files`; prior `v1.3.0` supports `validate`, `strict`, `index`, `slop`, and `review-files`).
 
 ```yaml
 - name: Review game
   id: gda
-  uses: ./.github/actions/gda
+  uses: sebakine/2d-gamedev-architect-skill@v1.5.0
   with:
     root: My Game
     validate: 'true'
     strict: 'true'
     index: 'false'
     slop: 'true'
+    assets: 'true'
+    assets-strict: 'true'
+    audio: 'true'
+    audio-strict: 'true'
     review-files: '["reports/QA review.json", "reports/architecture.json"]'
     sarif-out: reports/game review.sarif
 - name: Show available counts even on failure
@@ -19,11 +25,13 @@ These options apply to this working tree. The published v1.2.0 action still buil
   env:
     ARCH: ${{ steps.gda.outputs.findings }}
     SLOP: ${{ steps.gda.outputs.slop-findings }}
-  run: echo "Architecture=$ARCH Slop=$SLOP"
+    ASSETS: ${{ steps.gda.outputs.assets-findings }}
+    AUDIO: ${{ steps.gda.outputs.audio-findings }}
+  run: echo "Architecture=$ARCH Slop=$SLOP Assets=$ASSETS Audio=$AUDIO"
 ```
 
-All inputs are passed as data through environment variables. Relative paths start at the workspace, including review paths. Use a JSON array for paths with spaces, one path per line, or the legacy space-separated list. Paths must resolve inside the workspace. Choose a separate output ending in `.sarif` or `.sarif.json`. A valid report replaces that file, including when reviews contain blockers. An invalid report leaves any previous file intact. Use a fresh destination per run to avoid stale data.
+All inputs are passed as data through environment variables (never interpolated inline in shell commands). Relative paths resolve inside `GITHUB_WORKSPACE`, including review files and SARIF output. Use a JSON array for paths with spaces, one path per line, or a space-separated list. Choose a separate output ending in `.sarif` or `.sarif.json`. A valid report replaces that file even when reviews contain blockers; an invalid report leaves any previous file intact.
 
-By default validation requires state, architecture findings fail the step, the index is off, and slop is off. Set `validate: 'false'` for doctor, `strict: 'false'` to collect architecture findings without failing on them, or `index: 'true'` to opt into writes. Enabling slop runs it strictly, including warnings. The action finishes independent checks before returning failure. Missing outputs indicate a disabled or failed check. SARIF represents supplied reviews only. The action does not upload reports.
+By default `validate: 'true'` requires `docs/STATE.md`, `strict: 'true'` fails on architecture findings, and `index`, `slop`, `assets`, `assets-strict`, `audio`, and `audio-strict` are off. The driver finishes all independent checks before returning failure so every enabled count and SARIF output is still written on exit 1. SARIF represents supplied review reports only; the action does not upload reports automatically.
 
-The cache key covers platform, Rust version, manifests, bundled content and source. Cargo still verifies build freshness with the lockfile. Cache hits and runner-specific behavior require hosted validation. The action driver is tested locally with the compiled CLI and disposable workspaces.
+The build cache key hashes platform, architecture, `rustc -vV`, manifests, bundled runtime files, and `src/*.rs`. The driver is covered by local unit/integration tests against the compiled CLI on disposable workspaces; hosted multi-OS runner behavior should be verified in your target repository workflow.

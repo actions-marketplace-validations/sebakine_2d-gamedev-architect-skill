@@ -1,5 +1,14 @@
 # puzzle
 
+## First play
+
+- Choice — Solve by moving tiles or rotating them?
+- Default — Use one move type with undo so experimentation is cheap.
+- Watch for — Resetting the whole board after a mistake.
+- Check — Undo restores every tile and the move count. The final move triggers success once.
+
+## Implementation reference
+
 Slice: Solve one deterministic mechanics puzzle with full undo and instant reset. Separate the pure board-state reducer, move history stack and win-condition evaluator from tweened tile animations.
 
 - **Solvability & state-space invariants:** Verify every authored level has at least one valid move sequence (ideally verified by an automated BFS/DFS solver on small grids) and flag dead-end/unrecoverable states clearly so players can undo immediately.

@@ -1,5 +1,14 @@
 # card-game
 
+## First play
+
+- Choice — Win by timing a block or combining attacks?
+- Default — Offer a block against one announced attack so the choice has a visible consequence.
+- Watch for — Random draws that hide the intended choice.
+- Check — Replay the same hand. Blocking reduces damage once and the spent card cannot be reused.
+
+## Implementation reference
+
 Slice: Complete a single duel using a 15-card deck, draw/discard/exhaust zones and deterministic effect resolution. Separate the turn reducer, effect stack/queue and zone ledger from card drag-and-drop animations.
 
 - **Zone conservation invariant:** Every card instance has a unique ID and exists in exactly one zone (`Draw`, `Hand`, `Play`, `Discard`, `Exhaust`) at all times; total card count before and after any action must match unless an explicit create/destroy rule fired.

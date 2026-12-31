@@ -1,4 +1,4 @@
-use crate::project;
+use crate::{project, walk};
 use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -7,6 +7,8 @@ use std::{
     io::Write,
     path::Path,
 };
+
+const MAX_STATE_BYTES: u64 = 65_536;
 
 fn parse_ordered_state(text: &str) -> Result<Vec<(String, String)>, String> {
     let mut entries = Vec::new();
@@ -74,23 +76,15 @@ fn state_path(root: &Path) -> Result<std::path::PathBuf, String> {
         return Err("Expected a project directory".into());
     }
     let docs = root.join("docs");
-    if let Ok(meta) = fs::symlink_metadata(&docs) {
-        if meta.file_type().is_symlink() {
-            return Err("Refusing symlink at docs/".into());
-        }
-    }
+    walk::reject_redirected(&docs, "docs/")?;
     let state = docs.join("STATE.md");
-    if let Ok(meta) = fs::symlink_metadata(&state) {
-        if meta.file_type().is_symlink() {
-            return Err("Refusing symlink at docs/STATE.md".into());
-        }
-    }
+    walk::reject_redirected(&state, "docs/STATE.md")?;
     Ok(state)
 }
 
 pub(crate) fn read_optional(root: &Path) -> Result<Option<BTreeMap<String, String>>, String> {
     let path = state_path(root)?;
-    let text = match fs::read_to_string(path) {
+    let text = match walk::read_bounded_string(&path, MAX_STATE_BYTES, "docs/STATE.md") {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(format!("docs/STATE.md: {e}")),
@@ -107,6 +101,22 @@ pub fn read_state_json(root: &Path) -> Result<Value, String> {
 // All CLI and MCP writers stage in the same directory. Only the writer that
 // created the staging file may remove it. Recheck the input after acquiring it.
 fn commit(path: &Path, original: Option<&str>, body: &str) -> Result<(), String> {
+    if original.is_none() {
+        // Portable exclusive creation (works on FAT32/exFAT/FUSE without hard_link).
+        let mut dest = fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(path)
+            .map_err(|e| format!("docs/STATE.md: {e}"))?;
+        if let Err(err) = dest
+            .write_all(body.as_bytes())
+            .and_then(|_| dest.sync_all())
+        {
+            let _ = fs::remove_file(path);
+            return Err(err.to_string());
+        }
+        return Ok(());
+    }
     let temp = path.with_file_name(".STATE.md.pending");
     let mut file = fs::OpenOptions::new()
         .create_new(true)
@@ -118,40 +128,20 @@ fn commit(path: &Path, original: Option<&str>, body: &str) -> Result<(), String>
         file.sync_all()?;
         drop(file);
         if let Some(before) = original {
-            if fs::read_to_string(path)? != before {
+            if walk::read_bounded_string(path, MAX_STATE_BYTES, "docs/STATE.md")? != before {
                 return Err(std::io::Error::other(
                     "State changed during update. Read it again.",
                 ));
             }
-            let mut last_err = None;
-            for wait_ms in [0u64, 5, 15, 35, 70] {
-                if wait_ms > 0 {
-                    std::thread::sleep(std::time::Duration::from_millis(wait_ms));
-                }
-                match fs::rename(&temp, path) {
-                    Ok(()) => {
-                        last_err = None;
-                        break;
-                    }
-                    Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-                        last_err = Some(e);
-                    }
-                    Err(e) => return Err(e),
-                }
-            }
-            if let Some(e) = last_err {
-                return Err(e);
-            }
-            Ok(())
-        } else {
-            // A competing initializer must never replace existing decisions.
-            fs::hard_link(&temp, path)
+            crate::architecture::rename_with_retry(&temp, path)?;
         }
+        Ok(())
     })();
-    if original.is_none() || result.is_err() {
-        fs::remove_file(temp).map_err(|e| format!("Check docs/STATE.md and pending file: {e}"))?;
+    if let Err(err) = result {
+        let _ = fs::remove_file(&temp);
+        return Err(err.to_string());
     }
-    result.map_err(|e| e.to_string())
+    Ok(())
 }
 
 pub fn init_state(root: &Path) -> Result<Value, String> {
@@ -178,7 +168,8 @@ pub fn update_state_json(
     if !path.is_file() {
         return Err("Missing docs/STATE.md (run `gda state init` first)".into());
     }
-    let text = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let text = walk::read_bounded_string(&path, MAX_STATE_BYTES, "docs/STATE.md")
+        .map_err(|e| e.to_string())?;
     let mut entries = parse_ordered_state(text.trim_start_matches('\u{feff}'))?;
     let locked: BTreeSet<String> = entries
         .iter()

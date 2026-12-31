@@ -1,5 +1,14 @@
 # top-down-rpg
 
+## First play
+
+- Choice — Recover a relic by talking or exploring?
+- Default — Start with one nearby landmark and one quest giver so the return route is clear.
+- Watch for — A quest that breaks if the item is found early.
+- Check — Collect the relic before meeting the giver. The quest still finishes and a second conversation gives no extra reward.
+
+## Implementation reference
+
 Slice: Accept one quest, traverse an encounter zone, collect a relic and turn it in for a reward. Separate inventory ledger, stat/effect solver and quest state machine from dialogue UI and map objects.
 
 - **Movement & combat invariants:** Normalize diagonal movement vectors (`length <= 1`) so diagonal speed never exceeds cardinal speed. Resolve attack hitboxes, knockback and invulnerability frames in simulation ticks, never animation callbacks.

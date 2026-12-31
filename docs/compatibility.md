@@ -1,20 +1,14 @@
 # Compatibility
 
-## Development candidate (`dist/candidate/`, tentative `v1.3.0`)
+## Published distribution
 
-This working tree produces a **private, local distribution candidate** under `dist/candidate/` via `python tools/quality.py` (or `python tools/package_candidate.py`). The CLI crate stays at `1.2.0` until an explicit release bump is approved; `1.3.0` is the tentative next minor version because the Phase 1A/1B additions are backward-compatible with existing `docs/STATE.md` and v1 JSON contracts.
+The [v1.5.0 release](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.5.0) includes four CLI archives (Windows x64, Linux x64, Intel macOS x64, and Apple Silicon `aarch64-apple-darwin` cross-build), four host plugins, one standalone skills archive and `SHA256SUMS.txt` (prior [1.3.0 release](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.3.0) shipped three x86-64 CLI archives). See the [installation guide](installation.md) and [packaging notes](../packaging/README.md) for channels and limitations.
 
-- **Verified locally on this workstation:** Windows x64 CLI archive (`gda-x86_64-pc-windows-msvc.zip` extracted and executed in an isolated workspace with zero repo access), four deterministic host plugin ZIPs (`claude`, `codex`, `cursor`, `antigravity`), a root-level standalone skills archive (`gda-skills-standalone.zip` extracted directly into all six host skill folders including Windsurf `.windsurf/skills/`), `SHA256SUMS.txt` verification, `claude plugin validate` on the extracted Claude plugin ZIP, and `tests/test_phase2.py` smoke checks.
-- **Pending hosted CI or external verification (do not promise as supported yet):** Linux x64 (`ubuntu-latest`) and macOS ARM64 (`macos-15`) candidate binaries via `.github/workflows/release.yml`, real Scoop/Homebrew live installs (moved to explicit `.tmpl` templates under `packaging/`), interactive host UI sessions, and any future Claude Directory update.
-- **State, MCP and analyzer contracts in this build:** [State writes, prompts, Rust/Bevy `syn` parsing, `.gdarc.json` slop controls, RFC-4180 `frames` CSV and SARIF filtering](cli.md) are active locally; 7 read-only templates bring MCP resources to 68. See [local action changes](action.md) before migrating workflows.
+The [CLI](cli.md) (`v1.5.0`) supports Rust/Bevy static analysis, HTML5 Canvas detection, unified `gda doctor --full` / `--rescue` triage, state-aware prompt routing, and workspace-confined MCP with **9 tools** (`gda_next`, `gda_doctor`, `gda_read_state`, `gda_update_state`, `gda_analyze`, `gda_report`, `gda_slop`, `gda_assets`, `gda_audio`), **70 resources** (including `boomer-shooter-25d`), and **29 prompts**. The Directory channel has its own approval process. The protected submission at `96bbd5b` is 1.3.5. Its presence here does not establish approval or availability.
 
-## Published CLI and plugin ZIPs 1.2.0
+## Release and candidate builds
 
-The [published 1.2.0 release](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.2.0) provides a Windows x64 executable and four plugin ZIPs with one router and 12 specialists each (no standalone skills ZIP, Linux/macOS binary or public `SHA256SUMS.txt` yet). Other systems currently require a source build (`cargo install --path . --locked`). Scoop and Homebrew are **not** published channels; see [packaging/README.md](../packaging/README.md) and the [installation guide](installation.md).
-
-In the published 1.2.0 binary, Bevy supports project detection, state validation, guidance and basic slop checks while Rust files are excluded from architecture analysis and graphs; MCP templates and unified `prompts/get` routing are in the local development build only.
-
-The Claude Directory package **1.2.3** (`plugins/gda/`, frozen at baseline `384a134`) has its own manifest and curated offline Markdown content. A CLI version does not establish the directory version.
+The v1.5.0 binaries include bilingual intent suggestions (`gda next --intent`), PNG checks (`gda assets`) and WAV checks (`gda audio`). The release workflow consolidates platform builds into one download set. Private candidates use a separate staging directory with a prerelease version and a source fingerprint. Test editor activation separately.
 
 ## Historical evidence for 1.0.0
 

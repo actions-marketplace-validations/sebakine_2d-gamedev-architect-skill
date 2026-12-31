@@ -1,5 +1,12 @@
+use crate::{analyze, architecture, assets, audio, slop, walk};
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+};
+
+const MAX_MARKER_BYTES: u64 = 4 * 1024 * 1024;
 
 pub fn routes() -> BTreeMap<String, String> {
     serde_json::from_str(include_str!("../routes.json")).expect("bundled routes")
@@ -14,12 +21,37 @@ fn read(root: &Path, name: &str) -> Result<Option<String>, String> {
     if !resolved.starts_with(root) || !resolved.is_file() {
         return Err(format!("Invalid project file: {name}"));
     }
-    fs::read_to_string(resolved)
+    walk::read_bounded_string(&resolved, MAX_MARKER_BYTES, name)
         .map(|s| Some(s.trim_start_matches('\u{feff}').to_owned()))
         .map_err(|e| format!("{name}: {e}"))
 }
 
-fn detect(root: &Path) -> Result<Vec<(&'static str, String)>, String> {
+fn has_local_js(root: &Path) -> bool {
+    for sub in ["", "src", "js", "scripts"] {
+        let dir = if sub.is_empty() {
+            root.to_path_buf()
+        } else {
+            root.join(sub)
+        };
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_file()
+                && path
+                    .extension()
+                    .and_then(|s| s.to_str())
+                    .is_some_and(|e| matches!(e, "js" | "mjs" | "ts"))
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+pub(crate) fn detect(root: &Path) -> Result<Vec<(&'static str, String)>, String> {
     let mut found = Vec::new();
     if read(root, "project.godot")?.is_some() {
         found.push(("godot", "project.godot".into()))
@@ -69,6 +101,14 @@ fn detect(root: &Path) -> Result<Vec<(&'static str, String)>, String> {
             }
         }
     }
+    if found.is_empty() {
+        if let Some(html) = read(root, "index.html")? {
+            let lower = html.to_ascii_lowercase();
+            if lower.contains("<canvas") && (lower.contains("<script") || has_local_js(root)) {
+                found.push(("web", "index.html (HTML5 Canvas)".into()));
+            }
+        }
+    }
     Ok(found)
 }
 
@@ -115,7 +155,210 @@ pub fn inspect_data(root: &Path, validate: bool) -> Result<(bool, Value), String
     ))
 }
 
-pub fn inspect(root: &Path, validate: bool, machine: bool) -> Result<bool, String> {
+fn rescue_plan(root: &Path, slop_data: &Value) -> Result<Value, String> {
+    let cfg = architecture::AnalyzeConfig::load(root).map_err(|e| e.to_string())?;
+    let mut oversized = 0usize;
+    let files = analyze::collect_scripts(root, &mut oversized).map_err(|e| e.to_string())?;
+    let graph = architecture::build_graph(root, &files, &cfg.ts_aliases);
+
+    let mut in_degree: BTreeMap<&str, usize> = BTreeMap::new();
+    for src in graph.keys() {
+        in_degree.entry(src.as_str()).or_insert(0);
+    }
+    for targets in graph.values() {
+        for dst in targets {
+            *in_degree.entry(dst.as_str()).or_insert(0) += 1;
+        }
+    }
+
+    let mut slop_by_file: BTreeMap<&str, usize> = BTreeMap::new();
+    if let Some(arr) = slop_data["findings"].as_array() {
+        for item in arr {
+            if let Some(file) = item["file"].as_str() {
+                *slop_by_file.entry(file).or_insert(0) += 1;
+            }
+        }
+    }
+
+    let mut ranked: Vec<(usize, usize, String, Value)> = Vec::new();
+    for (file, facts) in &files {
+        let fan_in = in_degree.get(file.as_str()).copied().unwrap_or(0);
+        let fan_out = graph.get(file).map_or(0, BTreeSet::len);
+        let slop_hits = slop_by_file.get(file.as_str()).copied().unwrap_or(0);
+        let god_families = facts.roles.len();
+        let risk = slop_hits * 10
+            + usize::from(facts.lines > cfg.max_lines) * 8
+            + usize::from(god_families >= cfg.god_object_threshold) * 8
+            + fan_out;
+        let strategy = if fan_in >= 2 && (facts.lines > 300 || god_families >= 3) {
+            "stabilize-with-tests-before-extracting"
+        } else if fan_in == 0 && risk > 0 {
+            "safe-leaf-fix-first"
+        } else if risk > 0 {
+            "extract-behind-seam"
+        } else {
+            "low-risk"
+        };
+        ranked.push((
+            fan_in,
+            usize::MAX.saturating_sub(risk),
+            file.clone(),
+            json!({
+                "file": file,
+                "lines": facts.lines,
+                "fan_in": fan_in,
+                "fan_out": fan_out,
+                "slop_hits": slop_hits,
+                "god_object_families": god_families,
+                "risk_score": risk,
+                "strategy": strategy,
+            }),
+        ));
+    }
+    ranked.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
+    let extraction_order: Vec<Value> = ranked
+        .into_iter()
+        .filter(|(_, _, _, item)| item["risk_score"].as_u64().unwrap_or(0) > 0)
+        .take(25)
+        .map(|(_, _, _, item)| item)
+        .collect();
+
+    let has_tests = ["tests", "test", "spec", "Assets/Tests"]
+        .iter()
+        .any(|d| root.join(d).is_dir())
+        || root.join("run_tests.gd").is_file();
+    let readiness = json!({
+        "has_git": root.join(".git").exists(),
+        "has_tests": has_tests,
+        "has_state": root.join("docs/STATE.md").is_file(),
+        "has_lessons": root.join("docs/LESSONS.md").is_file(),
+    });
+    Ok(json!({
+        "readiness": readiness,
+        "extraction_order": extraction_order,
+    }))
+}
+
+pub fn inspect_full(
+    root: &Path,
+    validate: bool,
+    rescue: bool,
+    strict: bool,
+) -> Result<(bool, Value), String> {
+    let canonical = root.canonicalize().map_err(|e| format!("Project: {e}"))?;
+    let (base_ok, base) = inspect_data(&canonical, validate)?;
+    let arch = analyze::analyze_project(&canonical, false).map_err(|e| e.to_string())?;
+    let slop_data = slop::scan_slop(&canonical).map_err(|e| e.to_string())?;
+    let asset_data = assets::scan_assets_with_heuristics(&canonical, strict, true)?;
+    let audio_data = audio::scan_audio(&canonical, strict)?;
+
+    let arch_findings = arch["findings"].as_array().map_or(0, Vec::len);
+    let slop_errors = slop_data["errors"].as_u64().unwrap_or(0);
+    let slop_warnings = slop_data["warnings"].as_u64().unwrap_or(0);
+    let asset_errors = asset_data["errors"].as_u64().unwrap_or(0);
+    let asset_warnings = asset_data["warnings"].as_u64().unwrap_or(0);
+    let audio_errors = audio_data["errors"].as_u64().unwrap_or(0);
+    let audio_warnings = audio_data["warnings"].as_u64().unwrap_or(0);
+
+    let ok = base_ok
+        && slop_errors == 0
+        && asset_errors == 0
+        && audio_errors == 0
+        && (!strict
+            || (arch_findings == 0
+                && slop_warnings == 0
+                && asset_warnings == 0
+                && audio_warnings == 0));
+
+    let mut payload = json!({
+        "ok": ok,
+        "mode": if rescue { "rescue" } else { "full" },
+        "strict": strict,
+        "doctor": base,
+        "summary": {
+            "architecture_findings": arch_findings,
+            "slop_errors": slop_errors,
+            "slop_warnings": slop_warnings,
+            "asset_errors": asset_errors,
+            "asset_warnings": asset_warnings,
+            "audio_errors": audio_errors,
+            "audio_warnings": audio_warnings,
+        },
+        "analyze": arch,
+        "slop": slop_data,
+        "assets": asset_data,
+        "audio": audio_data,
+    });
+    if rescue {
+        payload["rescue"] = rescue_plan(&canonical, &slop_data)?;
+    }
+    Ok((ok, payload))
+}
+
+pub fn inspect(
+    root: &Path,
+    validate: bool,
+    machine: bool,
+    full: bool,
+    rescue: bool,
+    strict: bool,
+) -> Result<bool, String> {
+    if full || rescue {
+        let (ok, data) = inspect_full(root, validate, rescue, strict)?;
+        if machine {
+            println!("{data}");
+        } else {
+            let doc = &data["doctor"];
+            for pair in doc["markers"].as_array().unwrap() {
+                println!(
+                    "Engine: {} via {}",
+                    pair[0].as_str().unwrap(),
+                    pair[1].as_str().unwrap()
+                );
+            }
+            if let Some(route) = doc["phase"].as_str() {
+                println!("Phase: {route}");
+            }
+            let s = &data["summary"];
+            println!(
+                "Full check: arch={} slop={}e/{}w assets={}e/{}w audio={}e/{}w",
+                s["architecture_findings"],
+                s["slop_errors"],
+                s["slop_warnings"],
+                s["asset_errors"],
+                s["asset_warnings"],
+                s["audio_errors"],
+                s["audio_warnings"]
+            );
+            if rescue {
+                let r = &data["rescue"]["readiness"];
+                println!(
+                    "Rescue readiness: git={} tests={} state={} lessons={}",
+                    r["has_git"], r["has_tests"], r["has_state"], r["has_lessons"]
+                );
+                if let Some(order) = data["rescue"]["extraction_order"].as_array() {
+                    if !order.is_empty() {
+                        println!("Safe surgery order (lowest fan-in first):");
+                        for item in order.iter().take(10) {
+                            println!(
+                                "  - {} [{}] lines={} fan_in={} slop={}",
+                                item["file"].as_str().unwrap_or(""),
+                                item["strategy"].as_str().unwrap_or(""),
+                                item["lines"],
+                                item["fan_in"],
+                                item["slop_hits"]
+                            );
+                        }
+                    }
+                }
+            }
+            if ok {
+                println!("No blocking findings");
+            }
+        }
+        return Ok(ok);
+    }
+
     let (ok, data) = inspect_data(root, validate)?;
     if machine {
         println!("{data}");
@@ -137,10 +380,26 @@ pub fn inspect(root: &Path, validate: bool, machine: bool) -> Result<bool, Strin
             println!("ERROR {}", item.as_str().unwrap())
         }
         if ok {
-            println!("No blocking findings")
+            println!("No blocking findings (run `gda doctor --full` for code, slop, PNG, and WAV checks)")
         }
     }
     Ok(ok)
+}
+
+pub fn intent_data(root: &Path, text: &str) -> Result<Value, String> {
+    let (phase, read_only) = crate::intent::parse(text)?;
+    let (mut data, state) = route_snapshot(root, Some(phase))?;
+    if phase == "/pitch" && data["route"] == phase {
+        let saved = state.as_ref().and_then(|s| s["Genre"].as_str());
+        let source = saved.filter(|g| *g != "undecided").unwrap_or(text);
+        if let Some(slug) = crate::intent::genre(source) {
+            data["genre_guide"] = json!(format!("genres/{slug}/GUIDE.md"));
+        }
+    }
+    if read_only {
+        data["read_only"] = json!(true);
+    }
+    Ok(data)
 }
 
 pub fn next_data(root: &Path, request: Option<&str>) -> Result<Value, String> {
@@ -179,14 +438,27 @@ pub fn route_snapshot(
             (f["Phase"].as_str(), "Saved phase")
         }
     } else if !markers.is_empty() || root.join("docs/GDD.md").is_file() {
-        ("/doctor", "Existing project without GDA state")
+        if request == Some("/resume") {
+            (
+                "/resume",
+                "Recover the current task from project evidence in read-only mode",
+            )
+        } else {
+            ("/doctor", "Existing project without GDA state")
+        }
     } else {
         ("/pitch", "New project")
     };
-    if matches!(
-        route,
-        "/lite" | "/prototype" | "/refactor" | "/save" | "/juice" | "/ui" | "/level"
-    ) {
+    let allow_existing_patch =
+        !conflict && !markers.is_empty() && matches!(route, "/lite" | "/refactor");
+    if fields.is_none() && !markers.is_empty() && matches!(route, "/juice" | "/ui" | "/level") {
+        reason = "Inspect the existing mechanic first. Confirm scope before implementation";
+    } else if !allow_existing_patch
+        && matches!(
+            route,
+            "/lite" | "/prototype" | "/refactor" | "/save" | "/juice" | "/ui" | "/level"
+        )
+    {
         if fields.as_ref().is_none_or(|f| f["Loop"] == "undecided") {
             (route, reason) = ("/pitch", "Confirm loop before implementation")
         } else if fields

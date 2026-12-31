@@ -1,12 +1,13 @@
 # /arch — isolate the simulation
 
-Write `docs/ARCHITECTURE.md`. Map the confirmed loop to commands, authoritative transitions, events and subscribers. For example InputSource → JumpIntent → Motor → landed → Locomotion → changed → Animator. A separate LevelFlow FSM owns Ready → Playing → Won/Lost → Ready. Reject input outside Playing and clear queued commands on reset.
+Present contracts in chat. Save `docs/ARCHITECTURE.md` only on request or with agreed tracking. For a single interaction, name one state owner, allowed input, rejection, visible response and reset. Reuse existing code. Avoid extra layers for a single owner. Map the confirmed loop to commands, authoritative transitions, events and subscribers. For example InputSource → JumpIntent → Motor → landed → Locomotion → changed → Animator. When endings exist a separate LevelFlow FSM can own Ready → Playing → Won/Lost → Ready. For open play define the milestone and what persists on return. Reject input outside Playing and clear queued commands on reset.
 
-Under Godot `features`, Unity `Assets/Game/Features` or Web `src/features` group by domain (Movement, Combat, Level, Feedback, HUD). Within each use Domain for plain rules, Application for commands/ports and Adapters for engine objects. Only the scene composition root constructs and connects dependencies. Inject a floor sensor and clock into the motor. Substitute fakes in tests. Keep ports narrow and preserve their units and ordering across adapters. Add new listeners without editing rules.
+Under Godot `features`, Unity `Assets/Game/Features`, Web `src/features`, or Bevy `src/features` (or ECS plugin modules), keep deterministic domain rules separate from engine I/O. Only the composition root wires dependencies. Inject sensors and clocks so rules test headlessly. Keep ports narrow and preserve their units and ordering across adapters. Add new listeners without editing rules.
 
 - Godot 4 — bind typed signals once in the scene root, disconnect on exit. CharacterBody2D owns motion, separate Area2D nodes report overlaps.
 - Unity — wire plain C# events or scoped ScriptableObject channels on enable and remove on disable. Rigidbody2D adapter owns physics. Avoid mutable global assets.
 - Web — inject a per-level typed EventBus with on returning a disposer. Bind Phaser scene shutdown or KAPLAY scene exit to cleanup. Queue input for fixed ticks, render independently.
+- Bevy (Rust ECS) — isolate pure domain rules in plain Rust structs/functions tested with `cargo test`, wire ECS `Plugin` systems on `FixedUpdate` / `Update` with explicit `States`, handle `Query::single()` errors explicitly, and clean up `DespawnOnExit` entities on state resets.
 
 ## Physics contract
 
@@ -63,4 +64,4 @@ public sealed class Locomotion
 }
 ```
 
-Listeners may enqueue commands for the next tick only. Test walking off a ledge, apex, repeated samples and landing. Record each event's owner, payload units, lifetime and disposal site. Set Contracts=confirmed only after review. Advance to the active board item.
+Listeners may enqueue commands for the next tick only. Test walking off a ledge, apex, repeated samples and landing. Record each event's owner, payload units, lifetime and disposal site. Set Contracts=confirmed only after review. Hand off the first approved interaction and boundary check. Building needs separate authorization.

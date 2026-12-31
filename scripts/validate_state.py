@@ -7,7 +7,11 @@ BASE = Path(__file__).resolve().parents[1]
 
 
 def validate(root: Path) -> dict[str, str]:
-    lines = (root / 'docs/STATE.md').read_text(encoding='utf-8-sig').splitlines()
+    docs = root / 'docs'
+    state_file = docs / 'STATE.md'
+    if docs.is_symlink() or state_file.is_symlink():
+        raise ValueError('Refusing symlink at docs/STATE.md')
+    lines = state_file.read_text(encoding='utf-8-sig').splitlines()
     if len(lines) > 30:
         raise ValueError('State exceeds 30 lines')
     state: dict[str, str] = {}

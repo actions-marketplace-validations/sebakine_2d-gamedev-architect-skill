@@ -76,6 +76,13 @@ class DistributionCandidate(unittest.TestCase):
             self.assertTrue(scoop["architecture"]["64bit"]["url"].endswith("/" + win_zip))
             self.assertEqual(scoop["architecture"]["64bit"]["hash"], parsed_sums[win_zip])
 
+    def test_version_matrix_in_every_archive(self):
+        name = "docs/VERSION-SUPPORT.md"
+        for artifact in self.manifest["artifacts"]:
+            prefix = {"host-plugin": "skills/gda/", "standalone-skills": "gda/", "cli-archive": ""}[artifact["kind"]]
+            with self.subTest(artifact=artifact["name"]), zipfile.ZipFile(CANDIDATE / artifact["name"]) as archive:
+                self.assertEqual(archive.read(prefix + name), (BASE / name).read_bytes())
+
     def test_plugin_zips_clean_extract_and_validate(self):
         expected_skill_dirs = {"gda"} | {f"gda-{role}" for role in ROLES}
         for host, manifest_rel in HOST_MANIFESTS.items():
@@ -88,10 +95,12 @@ class DistributionCandidate(unittest.TestCase):
             manifest = json.loads((dest / manifest_rel).read_text(encoding="utf8"))
             self.assertEqual(manifest["name"], "gda")
             self.assertEqual(manifest["version"], self.manifest["current_cli_version"])
+            self.assertEqual(manifest["license"], "Apache-2.0")
             self.assertIn("Bevy", manifest["description"])
             self.assertIn("12 specialist roles", manifest["description"])
             self.assertTrue((dest / "assets/icon.svg").is_file())
             self.assertTrue((dest / "LICENSE").is_file())
+            self.assertTrue((dest / "NOTICE").is_file())
             self.assertTrue((dest / "README.md").is_file())
 
             # No double-nested skills/skills directory
@@ -161,7 +170,7 @@ class DistributionCandidate(unittest.TestCase):
         if os.name != "nt":
             binary.chmod(0o755)
 
-        for doc in ("LICENSE", "CLI.md", "REVIEW_PROTOCOL.md", "plugins.md", "performance.md"):
+        for doc in ("LICENSE", "NOTICE", "CLI.md", "REVIEW_PROTOCOL.md", "plugins.md", "performance.md"):
             self.assertTrue((extract_dir / doc).is_file(), f"Missing bundled doc {doc}")
         for crate in ("serde_json", "syn", "proc-macro2"):
             licenses = list((extract_dir / "licenses" / crate).glob("LICENSE*"))
@@ -204,8 +213,8 @@ class DistributionCandidate(unittest.TestCase):
             timeout=20,
         )
         responses = [json.loads(line) for line in mcp_out.splitlines()]
-        self.assertEqual(len(responses[0]["result"]["tools"]), 7)
-        self.assertEqual(len(responses[1]["result"]["resources"]), 69)
+        self.assertEqual(len(responses[0]["result"]["tools"]), 9)
+        self.assertEqual(len(responses[1]["result"]["resources"]), 70)
         self.assertEqual(len(responses[2]["result"]["prompts"]), len(ROUTES))
 
         # Clean install/update/uninstall smoke tests for windsurf and cursor

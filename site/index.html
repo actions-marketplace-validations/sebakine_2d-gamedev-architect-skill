@@ -1,546 +1,196 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GDA · GameDev Architect | 2D & 2.5D game development AI skill</title>
-<meta name="description" content="Plan, architect and test 2D & 2.5D games with 12 studio specialists for Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust).">
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2D GameDev Architect (GDA)</title>
+<meta name="description" content="AI coding agent skill for 2D and 2.5D game development">
 <link rel="icon" href="assets/branding/gda.svg">
-<style>
-/* Hallmark v2.0.0 | theme: custom-obsidian-mint | genre: modern-minimal | signature: live-cli-blueprint */
-/* critique: aligned 4px scale, 32px column rhythm, crisp solid surfaces, <=12-word hero lead */
-:root{
-  --bg:#0b0c10;
-  --surface:#12141b;
-  --surface-raised:#181b24;
-  --code-bg:#08090d;
-  --border:rgba(244,245,248,.11);
-  --border-accent:rgba(82,229,184,.45);
-  --text:#f4f5f8;
-  --muted:#9ba1b4;
-  --accent:#52e5b8;
-  --accent-hover:#72edca;
-  --accent-ink:#071510;
-  --accent-soft:rgba(82,229,184,.12);
-  --radius-sm:8px;
-  --radius-md:12px;
-  --radius-lg:16px;
-  --ease-out:cubic-bezier(0.23,1,0.32,1);
-  --font-display:"Segoe UI Variable Display","SF Pro Display","Avenir Next",system-ui,sans-serif;
-  --font-body:"Segoe UI Variable Text","SF Pro Text",system-ui,sans-serif;
-  --font-mono:"JetBrains Mono","Cascadia Code","Fira Code",ui-monospace,monospace;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;overflow-x:clip}
-body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font:16px/1.65 var(--font-body);
-  -webkit-font-smoothing:antialiased;
-  overflow-x:clip;
-}
-a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{
-  outline:2px solid var(--accent);
-  outline-offset:2px;
-}
-button:disabled,input:disabled{opacity:.48;cursor:not-allowed}
-.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="svg-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<symbol id="logo-godot" viewBox="0 0 24 24"><path d="M9.5598.683c-1.096.244-2.1812.5831-3.1983 1.0951.023.8981.081 1.7582.199 2.6323-.395.253-.81.47-1.178.766-.375.288-.7581.564-1.0971.9011-.6781-.448-1.3962-.869-2.1352-1.2411C1.3532 5.6934.608 6.6186 0 7.6546c.458.7411.936 1.4352 1.4521 2.0942h.014v6.3565c.012 0 .023 0 .035.003l3.8963.376c.204.02.364.184.378.3891l.12 1.7201 3.3994.242.234-1.587c.03-.206.207-.358.415-.358h4.1114c.208 0 .385.152.415.358l.234 1.587 3.3993-.242.12-1.72a.4196.4196 0 01.378-.3891l3.8954-.376c.012 0 .023-.003.035-.003v-.5071h.002V9.7498h.014c.516-.659.994-1.3531 1.4521-2.0942-.608-1.036-1.3541-1.9611-2.1512-2.8192-.739.372-1.4571.793-2.1352 1.2411-.339-.337-.721-.613-1.096-.901-.369-.296-.7841-.5131-1.1781-.7661.117-.8741.175-1.7342.199-2.6323-1.0171-.512-2.1012-.851-3.1983-1.095-.438.736-.838 1.533-1.1871 2.3121-.414-.069-.829-.094-1.2461-.099h-.016c-.417.005-.832.03-1.2461.099-.349-.779-.749-1.576-1.1881-2.3121l.001-.001zM6.4765 9.9889c1.2971 0 2.3492 1.0511 2.3492 2.3482s-1.052 2.3482-2.3492 2.3482c-1.296 0-2.3482-1.051-2.3482-2.3482 0-1.297 1.0511-2.3482 2.3482-2.3482zm11.049 0c1.296 0 2.3482 1.0511 2.3482 2.3482s-1.0511 2.3482-2.3482 2.3482-2.3492-1.051-2.3492-2.3482c0-1.297 1.051-2.3482 2.3492-2.3482zm-10.824.9301c-.861 0-1.559.698-1.559 1.5591s.698 1.5582 1.559 1.5582c.8611 0 1.5592-.698 1.5592-1.5582 0-.86-.697-1.559-1.5591-1.559zm10.598 0c-.8611 0-1.5582.698-1.5582 1.5591s.697 1.5582 1.5581 1.5582c.8611 0 1.5592-.698 1.5592-1.5582 0-.86-.697-1.559-1.5592-1.559zm-5.2985.453c.417 0 .757.308.757.6871v2.1622c0 .379-.339.687-.757.687s-.756-.308-.756-.687V12.059c0-.379.339-.687.756-.687zM1.4601 16.9464c.002.377.006.789.006.871 0 3.7014 4.6944 5.4795 10.5269 5.5005h.014c5.8325-.02 10.5259-1.7991 10.5259-5.5004 0-.084.005-.495.007-.871l-3.5023.338-.121 1.729a.421.421 0 01-.389.3901l-4.1814.296a.4203.4203 0 01-.415-.358l-.238-1.6141h-3.3863l-.238 1.6141a.4192.4192 0 01-.4451.357l-4.1513-.296c-.208-.015-.375-.181-.389-.389l-.12-1.7292-3.5044-.337z"/></symbol>
+<symbol id="logo-unity" viewBox="0 0 24 24"><path d="m12.9288 4.2939 3.7997 2.1929c.1366.077.1415.2905 0 .3675l-4.515 2.6076a.4192.4192 0 0 1-.4246 0L7.274 6.8543c-.139-.0745-.1415-.293 0-.3675l3.7972-2.193V0L1.3758 5.5977V16.793l3.7177-2.1456v-4.3858c-.0025-.1565.1813-.2682.318-.1838l4.5148 2.6076a.4252.4252 0 0 1 .2136.3676v5.2127c.0025.1565-.1813.2682-.3179.1838l-3.7996-2.1929-3.7178 2.1457L12 24l9.6954-5.5977-3.7178-2.1457-3.7996 2.1929c-.1341.082-.3229-.0248-.3179-.1838V13.053c0-.1565.087-.2956.2136-.3676l4.5149-2.6076c.134-.082.3228.0224.3179.1838v4.3858l3.7177 2.1456V5.5977L12.9288 0Z"/></symbol>
+<symbol id="logo-phaser" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 3h11.2c3.7 0 6.3 2.1 6.3 5.5S18.9 14 15.2 14H9.4v7H4V3Zm5.4 3.4v4.2h5.2c1.4 0 2.3-.7 2.3-2.1s-.9-2.1-2.3-2.1H9.4Z"/><path d="M1.5 16.2h21v1.4h-21zm0 2.8h18v1.4h-18z" opacity=".78"/></symbol>
+<symbol id="logo-kaplay" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 2h10v2h2v7h-6v2h4v2h-6v3h2v4h-3v-3H9v3H6v-5H4v-3H2v-4h2v2h2v-2h3V2Zm4 3v2h2V5h-2Z"/></symbol>
+<symbol id="logo-bevy" viewBox="0 0 24 24"><path d="M18.8 6.271a3.149 3.149 0 0 0-.765.081c-.018.004-.033.01-.05.013-.29.288-.616.576-.963.859.115.536.308 1.053.572 1.534.51.913.93 1.402 1.175 2.036.247.633.29 1.38.06 2.737-.283 1.685-1.307 3.469-2.933 4.785 1.262-.368 2.337-1.047 3.049-1.87.769-.887 1.025-1.39 1.115-1.895.09-.506.006-1.061.04-2.003.024-.547.131-1.088.318-1.603l.04-.112.117-.015c1.052-.137 2.003-.406 2.494-.722-.158-.71-.828-1.26-1.717-1.68l-.084-.04-.021-.09c-.282-1.209-1.226-1.989-2.448-2.015Zm.61 1.494c.064 0 .126.01.185.028a.622.622 0 0 1 .396.786.622.622 0 0 1-.778.412.622.622 0 0 1-.396-.787.627.627 0 0 1 .594-.439zm-5.69-4.61c-.764-.006-1.547.3-2.22.952-.884.858-1.158 1.63-1.003 2.594l.042.265-.263-.043c-1.942-.315-4.345-.156-7.078.95.804.344 2.278.919 3.915 1.704l.52.25-.565.115C4.907 10.38 2.342 11.645 0 14.407c1.048-.082 3.189-.334 5.423-.33 1.241.002 2.465.088 3.462.346.996.258 1.903.85 2.03 1.283.128.433.055.662-.07 1-.126.34-.512.854-1.048 1.194-.534.341-1.213.638-1.92.89-1.41.505-2.91.828-3.573.89-.14.013-.197.063-.25.162a.972.972 0 0 0-.09.416c-.006.215.028.329.09.414.06.086.156.12.254.127 4.165.281 7.278-.766 9.54-1.663 2.6-1.193 4.244-3.548 4.601-5.668.224-1.329.176-1.98-.04-2.534-.216-.555-.629-1.047-1.153-1.988a6.15 6.15 0 0 1-.642-1.75l-.024-.116.092-.074c.964-.772 1.75-1.615 2.034-2.23-.585-.622-1.594-.753-2.726-.632l-.092.01-.066-.067c-.602-.614-1.35-.929-2.113-.933Zm.337 1.434a.717.717 0 0 1 .704.553.712.712 0 0 1-.517.865.713.713 0 0 1-.856-.533.713.713 0 0 1 .669-.885Zm6.677 6.669h-.006c-.14.421-.221.86-.241 1.303-.034.911.058 1.465-.047 2.056-.105.59-.414 1.17-1.204 2.08-.937 1.085-2.424 1.924-4.143 2.207a8.908 8.908 0 0 1-1.012.559c1.337.503 2.736.531 3.844.166 1.953-.64 1.802-1.101 2.677-2.442.276-.422.594-.745.913-1.01.911.398 1.808.652 2.366.59.301-.697-.006-1.505-.517-2.27.419-1.303-.218-2.606-1.628-3.068a3.043 3.043 0 0 0-1.002-.171zM22.2 13.35c.194.22.169.56-.057.758a.538.538 0 0 1-.759-.042.538.538 0 0 1 .055-.759.56.56 0 0 1 .366-.136.523.523 0 0 1 .395.179z"/></symbol>
+<symbol id="logo-claude" viewBox="0 0 24 24"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol>
+<symbol id="logo-codex" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></symbol>
+<symbol id="logo-antigravity" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z"/></symbol>
+<symbol id="logo-cursor" viewBox="0 0 24 24"><path d="M11.503.131 1.891 5.678a.84.84 0 0 0-.42.726v11.188c0 .3.162.575.42.724l9.609 5.55a1 1 0 0 0 .998 0l9.61-5.55a.84.84 0 0 0 .42-.724V6.404a.84.84 0 0 0-.42-.726L12.497.131a1.01 1.01 0 0 0-.996 0M2.657 6.338h18.55c.263 0 .43.287.297.515L12.23 22.918c-.062.107-.229.064-.229-.06V12.335a.59.59 0 0 0-.295-.51l-9.11-5.257c-.109-.063-.064-.23.061-.23"/></symbol>
+<symbol id="logo-windsurf" viewBox="0 0 24 24"><path d="M23.55 5.067c-1.2038-.002-2.1806.973-2.1806 2.1765v4.8676c0 .972-.8035 1.7594-1.7597 1.7594-.568 0-1.1352-.286-1.4718-.7659l-4.9713-7.1003c-.4125-.5896-1.0837-.941-1.8103-.941-1.1334 0-2.1533.9635-2.1533 2.153v4.8957c0 .972-.7969 1.7594-1.7596 1.7594-.57 0-1.1363-.286-1.4728-.7658L.4076 5.1598C.2822 4.9798 0 5.0688 0 5.2882v4.2452c0 .2147.0656.4228.1884.599l5.4748 7.8183c.3234.462.8006.8052 1.3509.9298 1.3771.313 2.6446-.747 2.6446-2.0977v-4.893c0-.972.7875-1.7593 1.7596-1.7593h.003a1.798 1.798 0 0 1 1.4718.7658l4.9723 7.0994c.4135.5905 1.05.941 1.8093.941 1.1587 0 2.1515-.9645 2.1515-2.153v-4.8948c0-.972.7875-1.7594 1.7596-1.7594h.194a.22.22 0 0 0 .2204-.2202v-4.622a.22.22 0 0 0-.2203-.2203Z"/></symbol>
+<symbol id="logo-gemini" viewBox="0 0 24 24"><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></symbol>
+</svg>
+<span id="copy-status" class="sr-only" role="status" aria-live="polite"></span>
+<a class="skip" href="#main">{{Skip to content|Saltar al contenido}}</a>
 
-/* Navigation */
-.topbar{
-  position:sticky;top:0;z-index:20;
-  background:var(--bg);
-  border-bottom:1px solid var(--border);
-}
-nav{
-  max-width:1120px;margin:0 auto;padding:16px 24px;
-  display:flex;align-items:center;justify-content:space-between;gap:16px;
-}
-.brand{
-  display:inline-flex;align-items:center;gap:12px;
-  text-decoration:none;color:var(--text);
-  font-family:var(--font-display);font-weight:700;font-size:17px;letter-spacing:-.02em;
-}
-.ver{
-  font:500 12px/1 var(--font-mono);
-  color:var(--accent);background:var(--accent-soft);
-  padding:4px 8px;border-radius:var(--radius-sm);
-}
-.nav-links{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-.nav-links a{
-  color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;
-  transition:color 150ms ease;
-}
-.nav-links a:hover{color:var(--text)}
-#lang{
-  color:var(--accent);border:1px solid var(--border);
-  padding:4px 12px;border-radius:var(--radius-sm);
-  background:transparent;font-size:13px;
-  transition:border-color 150ms ease,color 150ms ease;
-}
-#lang:hover{border-color:var(--border-accent);color:var(--accent-hover)}
+<div class="topbar">
+<nav class="wrap" aria-label="{{Navigation|Navegación}}">
+<a href="#main" class="brand"><img src="assets/branding/gda.svg" width="32" height="32" alt=""><span>2D GameDev Architect</span></a>
+<a href="#value">{{What it does|Qué hace}}</a>
+<a href="#showcase">{{Showcase|Juegos}}</a>
+<a href="#install">{{Install|Instalar}}</a>
+<a href="#routes">{{29 Routes|29 Rutas}}</a>
+<a href="#guides">{{Guides|Guías}}</a>
+<a href="@repo" class="git">GitHub ↗</a>
+<a id="lang" href="es.html">Español</a>
+</nav>
+<div class="scroll-progress" aria-hidden="true"></div>
+</div>
 
-/* Hero */
-header{
-  padding:56px 0 48px;
-  display:grid;
-  grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);
-  gap:32px;align-items:center;
-}
-header > div{min-width:0}
-h1{
-  font-family:var(--font-display);
-  font-size:clamp(38px,5.4vw,64px);
-  font-weight:700;letter-spacing:-.04em;line-height:1.04;
-  margin:0 0 16px;
-  overflow-wrap:break-word;text-wrap:balance;min-width:0;
-}
-.lead{
-  color:var(--muted);font-size:18px;line-height:1.58;
-  max-width:44ch;margin:0 0 24px;
-}
-.engines{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
-.engine-tag{
-  font-size:13px;color:var(--muted);
-  background:var(--surface);border:1px solid var(--border);
-  padding:4px 12px;border-radius:var(--radius-sm);
-}
-.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:28px}
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;
-  text-decoration:none;font-weight:600;font-size:15px;
-  padding:12px 20px;border-radius:var(--radius-sm);
-  transition:transform 140ms var(--ease-out),background-color 150ms ease,border-color 150ms ease;
-}
-.btn:active{transform:scale(.98)}
-.btn-primary{background:var(--accent);color:var(--accent-ink)}
-.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
-@media(hover:hover) and (pointer:fine){
-  .btn-primary:hover{background:var(--accent-hover);transform:translateY(-1px)}
-  .btn-ghost:hover{border-color:var(--border-accent);transform:translateY(-1px)}
-}
+<main id="main">
+<header class="hero">
+<img class="hero-art" src="assets/branding/hero-studio.jpg" width="1408" height="768" fetchpriority="high" decoding="async" alt="{{Pixel-art twilight rooftop game studio with an indie developer at dual monitors, a glowing teal AI companion drone, hanging amber lanterns and a ginger cat on a chimney|Ilustración pixel-art de un estudio de videojuegos nocturno en tejados con un desarrollador frente a dos monitores, un dron compañero de inteligencia artificial color menta, farolillos cálidos y un gato sobre una chimenea}}">
+<div class="hero-scrim" aria-hidden="true"></div>
+<div class="wrap hero-inner">
+<span class="pill"><i></i> {{Open-source AI skill by sebakine|Skill de IA de código abierto por sebakine}}</span>
+<h1>2D GameDev Architect <em>(GDA)</em></h1>
+<p class="hero-sub">{{Turn a game idea into a playable prototype with your AI coding agent. Find bugs in code, sprites and sound with GDA’s offline Rust tools.|Convierte tu idea en un prototipo jugable con tu asistente de IA. Detecta errores en código, sprites y audio con las herramientas locales de GDA en Rust.}}</p>
 
-.metrics{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;
-  padding-top:20px;border-top:1px solid var(--border);
-}
-.metric strong{
-  display:block;font:600 18px/1.2 var(--font-mono);color:var(--text);
-  font-variant-numeric:tabular-nums;
-}
-.metric span{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+<div class="install-bar" role="region" aria-label="{{Quick install command|Comando de instalación rápida}}">
+<span class="prompt" aria-hidden="true">$</span>
+<code id="install-cmd">npx skills add sebakine/2d-gamedev-architect-skill</code>
+<button type="button" id="copy-install" class="copy-gold" command="--copy" commandfor="install-cmd" hidden>{{Copy|Copiar}}</button>
+</div>
 
-/* Hero CLI Specimen */
-.hero-panel{
-  background:var(--surface);
-  color:var(--text);
-  border:1px solid var(--border);
-  border-radius:var(--radius-lg);
-  padding:20px;
-  min-width:0;
-}
-.emblem-row{
-  display:grid;grid-template-columns:56px minmax(0,1fr);
-  gap:16px;align-items:center;margin-bottom:16px;
-}
-.emblem-row img{width:56px;height:56px;display:block}
-.emblem-meta strong{display:block;font-size:15px;font-weight:600;color:var(--text)}
-.emblem-meta span{display:block;font-size:13.5px;color:var(--muted)}
-.term{
-  margin:0;padding:16px;
-  background:var(--code-bg);border:1px solid var(--border);
-  border-radius:var(--radius-md);
-  font:13px/1.65 var(--font-mono);color:var(--text);
-  white-space:pre;overflow-x:auto;
-}
-.term .p{color:var(--accent)}
-.term .dim{color:var(--muted)}
+<div class="hero-actions">
+<a class="primary" href="@zip">{{Download Standalone ZIP|Descargar ZIP independiente}} ↓</a>
+<a class="ghost" href="https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory">{{Claude Official Directory|Directorio Oficial de Claude}} ↗</a>
+<a class="coffee" href="https://ko-fi.com/sebakinedev" rel="noopener noreferrer"><span>Ko-fi</span>{{Support GDA|Apoya GDA}}</a>
+</div>
 
-/* Sections */
-.block{padding:48px 0;border-top:1px solid var(--border)}
-.block-head{
-  display:flex;align-items:flex-end;justify-content:space-between;
-  gap:16px;flex-wrap:wrap;margin-bottom:24px;
-}
-h2{
-  font-family:var(--font-display);
-  font-size:clamp(24px,3vw,32px);
-  font-weight:700;letter-spacing:-.03em;line-height:1.15;
-  margin:0;overflow-wrap:break-word;text-wrap:balance;min-width:0;
-}
-.sub{color:var(--muted);margin:8px 0 0;max-width:56ch;font-size:15px}
-
-/* Asymmetric 2-col Editorial Ledger */
-.ledger{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:32px;align-items:start}
-.ledger-rows{display:grid;gap:0}
-.ledger-row{padding:20px 0;border-top:1px solid var(--border)}
-.ledger-row:first-child{border-top:none;padding-top:0}
-.ledger-row h3{margin:0 0 8px;font-size:17px;font-weight:600;letter-spacing:-.015em;color:var(--text)}
-.ledger-row p{margin:0;color:var(--muted);font-size:15px;max-width:54ch}
-
-/* 5-Step Pipeline */
-.pipeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
-.step{padding:20px 16px;border-left:1px solid var(--border)}
-.step:first-child{border-left:none;padding-left:0}
-.step-num{font:500 13px/1 var(--font-mono);color:var(--accent);display:block;margin-bottom:8px}
-.step strong{display:block;font-size:15px;font-weight:600;margin-bottom:4px;color:var(--text)}
-.step span{display:block;font-size:13.5px;color:var(--muted)}
-
-/* Quickstart Tabs */
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.tab{
-  font:500 13.5px/1 var(--font-body);color:var(--muted);
-  background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--radius-sm);padding:8px 16px;cursor:pointer;
-  transition:background-color 150ms ease,color 150ms ease,border-color 150ms ease,transform 120ms var(--ease-out);
-}
-.tab:active{transform:scale(.98)}
-.tab[aria-selected="true"]{color:var(--accent-ink);background:var(--accent);border-color:var(--accent);font-weight:600}
-.pane{display:none}
-.pane.active{display:block}
-.code-box{position:relative}
-pre.code{
-  margin:0;padding:16px 88px 16px 16px;
-  background:var(--code-bg);border:1px solid var(--border);
-  border-radius:var(--radius-md);
-  font:13.5px/1.65 var(--font-mono);color:var(--text);
-  overflow-x:auto;
-}
-.copy-btn{
-  position:absolute;top:12px;right:12px;
-  font:500 12.5px/1 var(--font-body);color:var(--muted);
-  background:var(--surface-raised);border:1px solid var(--border);
-  border-radius:var(--radius-sm);padding:8px 12px;cursor:pointer;
-  transition:color 150ms ease,border-color 150ms ease,transform 120ms var(--ease-out);
-}
-.copy-btn:active{transform:scale(.96)}
-.copy-btn:hover{color:var(--accent);border-color:var(--border-accent)}
-.note-link{
-  display:inline-block;margin-top:12px;color:var(--accent);
-  text-decoration:none;font-size:14px;font-weight:500;
-  transition:color 150ms ease;
-}
-.note-link:hover{color:var(--accent-hover);text-decoration:underline}
-
-/* Two-col CLI & CI split */
-.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
-.panel{min-width:0}
-.panel h3{margin:0 0 12px;font-size:16px;font-weight:600;color:var(--text)}
-
-/* 29 Commands Explorer */
-.filter-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-#filter{
-  flex:1;min-width:220px;max-width:420px;
-  font:14.5px/1.4 var(--font-mono);color:var(--text);
-  background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--radius-sm);padding:12px 16px;
-  transition:border-color 150ms ease;
-}
-#filter:focus{border-color:var(--accent)}
-.count-pill{
-  font:500 13px/1 var(--font-mono);color:var(--muted);
-  font-variant-numeric:tabular-nums;
-}
-section#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-section#cards a{
-  display:block;padding:12px 16px;
-  background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--radius-sm);text-decoration:none;
-  color:var(--accent);font:500 14.5px/1.3 var(--font-mono);
-  transition:border-color 150ms ease,background-color 150ms ease,transform 140ms var(--ease-out);
-}
-section#cards a[hidden]{display:none}
-@media(hover:hover) and (pointer:fine){
-  section#cards a:hover{border-color:var(--border-accent);background:var(--surface-raised);transform:translateY(-1px)}
-}
-section#cards a span{
-  display:block;color:var(--muted);
-  font:400 13.5px/1.4 var(--font-body);margin-top:4px;
-}
-
-/* FAQ */
-.faq{display:grid;gap:0;border-top:1px solid var(--border)}
-details{border-bottom:1px solid var(--border);padding:16px 0}
-summary{
-  cursor:pointer;font-weight:600;font-size:16px;list-style:none;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  color:var(--text);
-}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"+";font:500 18px/1 var(--font-mono);color:var(--accent)}
-details[open] summary::after{content:"-"}
-details p{margin:12px 0 0;color:var(--muted);font-size:15px;max-width:65ch}
-
-/* Footer */
-footer{
-  margin-top:40px;padding:28px 0 44px;border-top:1px solid var(--border);
-  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
-  color:var(--muted);font-size:14px;
-}
-.foot-links{display:flex;gap:16px;flex-wrap:wrap}
-footer a{color:var(--accent);text-decoration:none;transition:color 150ms ease}
-footer a:hover{color:var(--accent-hover);text-decoration:underline}
-
-@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-header{animation:rise 260ms var(--ease-out) both}
-@media(prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  *{animation:none!important;transition-duration:1ms!important}
-}
-@media(max-width:900px){
-  header,.ledger,.split{grid-template-columns:1fr;gap:32px}
-  header{padding:36px 0 32px}
-  .pipeline{grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:none}
-  .step{border-left:none;border-bottom:1px solid var(--border);padding:16px 0}
-  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:560px){
-  .wrap,nav{padding-left:16px;padding-right:16px}
-  .nav-hide{display:none}
-  .pipeline{grid-template-columns:1fr}
-  pre.code{padding:16px;font-size:12.5px}
-  .copy-btn{position:static;margin-top:12px;display:inline-block}
-}
-</style></head><body>
-
-<div class="topbar"><nav>
-  <a class="brand" href="#">GDA <span class="ver">v1.3.0</span></a>
-  <div class="nav-links">
-    <a class="nav-hide" href="#quickstart" data-es="Inicio rápido">Quickstart</a>
-    <a class="nav-hide" href="#commands" data-es="29 rutas">29 commands</a>
-    <a class="nav-hide" href="#faq" data-es="FAQ">FAQ</a>
-    <a class="nav-hide" href="https://github.com/sebakine/2d-gamedev-architect-skill#readme" data-es="Guía">Guide</a>
-    <a href="https://github.com/sebakine/2d-gamedev-architect-skill">GitHub</a>
-    <a id="lang" href="es.html">Español</a>
-  </div>
-</nav></div>
-
-<div class="wrap">
-<header>
-  <div>
-    <h1>GameDev Architect</h1>
-    <p class="lead" data-es="Diseña, estructura y verifica videojuegos 2D y 2.5D con agentes de IA.">Scope, architect, and verify 2D & 2.5D games with AI agents.</p>
-    <div class="engines">
-      <span class="engine-tag">Godot 4</span>
-      <span class="engine-tag">Unity</span>
-      <span class="engine-tag">Phaser</span>
-      <span class="engine-tag">Kaplay</span>
-      <span class="engine-tag">Bevy</span>
-    </div>
-    <div class="cta-row">
-      <a class="btn btn-primary" href="https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory" data-es="Instalar en Claude">Install in Claude</a>
-      <a class="btn btn-ghost" href="https://github.com/sebakine/2d-gamedev-architect-skill/releases" data-es="Versiones / Descargas">Releases & Downloads</a>
-    </div>
-    <div class="metrics">
-      <div class="metric"><strong>29</strong><span data-es="Rutas guiadas">Guided routes</span></div>
-      <div class="metric"><strong>12</strong><span data-es="Especialistas">Studio roles</span></div>
-      <div class="metric"><strong>15 ms</strong><span data-es="Escaneo indexado">Indexed scan</span></div>
-      <div class="metric"><strong>7</strong><span data-es="Herramientas MCP">MCP tools</span></div>
-    </div>
-  </div>
-  <aside class="hero-panel" aria-label="GDA CLI Preview">
-    <div class="emblem-row">
-      <img src="assets/branding/gda.svg" alt="GDA">
-      <div class="emblem-meta">
-        <strong data-es="Flujo de estudio para agentes IA">Studio workflow for AI agents</strong>
-        <span data-es="Una fase, un motor y un género por turno">One phase, one engine, and one genre per turn</span>
-      </div>
-    </div>
-    <pre class="term"><span class="p">$</span> gda next . /prototype
-<span class="dim">{"route":"/arch","reason":"Confirm contracts first"}</span>
-
-<span class="p">$</span> gda analyze . --index --strict
-<span class="p">OK</span> 0 cycles, 0 God Objects, 0 broken signals
-<span class="dim">   reused=42 scripts in 14.9 ms</span>
-
-<span class="p">$</span> gda frames frames.csv 60 --json
-<span class="p">PASS</span> p95=14.8 ms (budget 16.67 ms)</pre>
-  </aside>
+<div class="agents-row" aria-label="{{Supported AI coding agents|Asistentes de IA compatibles}}">
+<span class="agents-label">{{Works with|Compatible con}}</span>
+<ul class="agent-chips">
+<li class="brand-claude"><svg class="brand-icon" width="15" height="15" aria-hidden="true"><use href="#logo-claude"/></svg><span>Claude Code</span></li>
+<li class="brand-codex"><svg class="brand-icon" width="15" height="15" aria-hidden="true"><use href="#logo-codex"/></svg><span>Codex</span></li>
+<li class="brand-antigravity"><svg class="brand-icon" width="15" height="15" aria-hidden="true"><use href="#logo-antigravity"/></svg><span>Antigravity</span></li>
+<li class="brand-cursor"><svg class="brand-icon" width="15" height="15" aria-hidden="true"><use href="#logo-cursor"/></svg><span>Cursor</span></li>
+<li class="brand-windsurf"><svg class="brand-icon" width="15" height="15" aria-hidden="true"><use href="#logo-windsurf"/></svg><span>Windsurf</span></li>
+<li class="brand-gemini"><svg class="brand-icon" width="15" height="15" aria-hidden="true"><use href="#logo-gemini"/></svg><span>Gemini CLI</span></li>
+</ul>
+</div>
+</div>
 </header>
 
-<div class="block">
-  <div class="ledger">
-    <div>
-      <h2 data-es="¿Por qué usar GDA?">Why use GDA?</h2>
-      <p class="sub" data-es="Resuelve los tres fallos que rompen un juego hecho con IA al tercer día.">Fixes the three failures that break AI-assisted 2D games by day three.</p>
-    </div>
-    <div class="ledger-rows">
-      <div class="ledger-row">
-        <h3 data-es="Retoma decisiones guardadas">Resume from saved decisions</h3>
-        <p data-es="Un docs/STATE.md de 30 líneas guarda motor, fase y decisiones bloqueadas para retomar con /resume.">A 30-line docs/STATE.md tracks engine, phase, and locked decisions so you resume cleanly with /resume.</p>
-      </div>
-      <div class="ledger-row">
-        <h3 data-es="Analizador estático, grafo y anti-slop en Rust">Static Rust, graph & anti-slop analyzer</h3>
-        <p data-es="Analiza GDScript, C#, TypeScript y Rust/Bevy (.rs vía syn), ciclos, God Objects, señales .tscn, GUIDs de Unity y reglas slop.">Scans GDScript, C#, TypeScript and Rust/Bevy (.rs via syn) for cycles, God Objects, broken .tscn signals, Unity GUIDs and engine slop.</p>
-      </div>
-      <div class="ledger-row">
-        <h3 data-es="Servidor MCP local, memoria de fallas y GitHub Action">Local MCP server, failure memory & GitHub Action</h3>
-        <p data-es="Expone 7 herramientas, 69 recursos (incluidas 8 plantillas como LESSONS_TEMPLATE.md) y 29 prompts, además de SARIF en CI.">Exposes 7 tools, 69 resources (including 8 templates such as LESSONS_TEMPLATE.md) and 29 prompts, plus CI SARIF gates.</p>
-      </div>
-    </div>
-  </div>
+<div class="band">
+<div class="wrap engines">
+<span>{{Engine guides|Guías por motor}}</span>
+<a class="engine-item brand-godot" href="@repo/blob/main/engines/godot/GUIDE.md"><svg class="engine-icon" width="20" height="20" aria-hidden="true"><use href="#logo-godot"/></svg>Godot 4</a>
+<a class="engine-item brand-unity" href="@repo/blob/main/engines/unity/GUIDE.md"><svg class="engine-icon" width="20" height="20" aria-hidden="true"><use href="#logo-unity"/></svg>Unity</a>
+<a class="engine-item brand-phaser" href="@repo/blob/main/engines/phaser/GUIDE.md"><svg class="engine-icon" width="20" height="20" aria-hidden="true"><use href="#logo-phaser"/></svg>Phaser</a>
+<a class="engine-item brand-kaplay" href="@repo/blob/main/engines/kaplay/GUIDE.md"><svg class="engine-icon" width="20" height="20" aria-hidden="true"><use href="#logo-kaplay"/></svg>KAPLAY</a>
+<a class="engine-item brand-bevy" href="@repo/blob/main/engines/bevy/GUIDE.md"><svg class="engine-icon" width="20" height="20" aria-hidden="true"><use href="#logo-bevy"/></svg>Bevy <b>/ Rust</b></a>
+</div>
 </div>
 
-<div class="block">
-  <div class="block-head">
-    <div>
-      <h2 data-es="De la idea al lanzamiento">From idea to release</h2>
-      <p class="sub" data-es="Cinco fases cortas con entregables verificables.">Five short phases with concrete deliverables.</p>
-    </div>
-  </div>
-  <div class="pipeline">
-    <div class="step"><span class="step-num">01 /pitch</span><strong data-es="Co-crear y elegir">Co-create & choose</strong><span data-es="Opciones, motor y plan.">Options, engine & plan.</span></div>
-    <div class="step"><span class="step-num">02 /arch</span><strong data-es="Contratos y graybox">Contracts & graybox</strong><span data-es="Mecánicas probables.">Testable core loop.</span></div>
-    <div class="step"><span class="step-num">03 /art</span><strong data-es="Arte, luz y audio">Art, lighting & audio</strong><span data-es="Cero coder-art.">Anti-coder-art pass.</span></div>
-    <div class="step"><span class="step-num">04 /juice</span><strong data-es="Pulido y Game Feel">Polish & Game Feel</strong><span data-es="Feedback y ritmo.">Feedback & pacing.</span></div>
-    <div class="step"><span class="step-num">05 /qa</span><strong data-es="Panel de estudio">Studio Gate</strong><span data-es="Tests + capturas reales.">Tests + live captures.</span></div>
-  </div>
+<div class="wrap block" id="guides">
+<span class="eyebrow">{{Practical guides|Guías prácticas}}</span>
+<h2>{{What are you working on?|¿En qué estás trabajando?}}</h2>
+<p>{{Choose a game engine to troubleshoot a specific problem or an AI assistant to install GDA and try a task. Each guide includes a prompt and a way to check the result.|Elige un motor para resolver un problema concreto o un asistente para instalar GDA y probar una tarea. Cada guía incluye un prompt y una forma de comprobar el resultado.}}</p>
+@guides
 </div>
 
-<div class="block" id="quickstart">
-  <div class="block-head">
-    <div>
-      <h2 data-es="Inicio rápido">Quickstart</h2>
-      <p class="sub" data-es="Elige un método de instalación para tu editor.">Pick one install method for your editor.</p>
-    </div>
-  </div>
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" aria-selected="true" data-tab="t-claude">Claude Marketplace</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="t-rust">Rust CLI</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="t-mcp">MCP Server</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="t-py">Python</button>
-  </div>
-  <div id="t-claude" class="pane active">
-    <div class="code-box"><pre class="code">/plugin install gda --marketplace sebakine/2d-gamedev-architect-skill</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
-    <a class="note-link" href="https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory" data-es="Instalar en 1 clic desde el Directorio Oficial de Claude">Install in 1 click from the Claude Official Directory</a>
-  </div>
-  <div id="t-rust" class="pane">
-    <div class="code-box"><pre class="code">gda install --host cursor --root ../my-game
-gda next ../my-game
-gda analyze ../my-game --index --strict</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
-    <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/cli.md" data-es="Referencia completa del CLI Rust">Full Rust CLI reference</a>
-  </div>
-  <div id="t-mcp" class="pane">
-    <div class="code-box"><pre class="code">gda mcp config --host claude</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
-    <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/cli.md" data-es="Configurar servidor MCP">Configure MCP server</a>
-  </div>
-  <div id="t-py" class="pane">
-    <div class="code-box"><pre class="code">git clone https://github.com/sebakine/2d-gamedev-architect-skill.git
-cd 2d-gamedev-architect-skill
-python scripts/install.py --host antigravity --root ../my-game</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
-    <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/installation.md" data-es="Guía por asistente">Installation guide per host</a>
-  </div>
+<div class="wrap block" id="value">
+<span class="eyebrow">01 / {{What GDA does well|Qué hace bien GDA}}</span>
+<h2>{{How GDA helps you build a 2D or 2.5D game|Cómo te ayuda GDA a crear un videojuego 2D o 2.5D}}</h2>
+<p>{{Starting from an idea? Follow the <a href="#install">installation guide</a> and try <a href="#routes">/pitch</a>. If you already have a project, start with <a href="@repo/blob/main/docs/cli.md">the Rust CLI checks</a>.|¿Tienes una idea? Sigue la <a href="#install">guía de instalación</a> y prueba <a href="#routes">/pitch</a>. Si ya tienes un proyecto, empieza por las <a href="@repo/blob/main/docs/cli.md">pruebas de la CLI de Rust</a>.}}</p>
+<p class="block-lead">{{Most AI coding agents dump one giant script, forget decisions between chats and ship flat placeholder boxes. GDA equips your AI assistant with disciplined game-studio engineering — and evolves continuously through real A/B benchmarks.|Casi todos los agentes de inteligencia artificial generan un archivo gigante, olvidan decisiones entre chats y entregan rectángulos planos. GDA equipa a tu asistente con ingeniería real de estudio y se optimiza de forma constante con pruebas A/B reales.}}</p>
+<div class="pillars">
+<article class="card">
+<span class="tag">{{Beginners &amp; Solo Devs|Principiantes y Solo Devs}}</span>
+<h3>{{From idea to playable without overwhelm|De idea a juego jugable sin abrumarte}}</h3>
+<p>{{Guides beginners in plain language to a double-click playable build with zero terminal friction, while giving experienced developers Architecture Decision Records and clean module ownership.|Guía a principiantes en lenguaje claro hasta un juego jugable con doble clic sin terminal, y ofrece a desarrolladores decisiones de arquitectura (ADR) y módulos limpios.}}</p>
+</article>
+<article class="card">
+<span class="tag">{{Anti-Coder-Art|Anti-Arte-Genérico}}</span>
+<h3>{{Visual, lighting &amp; audio craft gates|Estándar visual, iluminación y sonido}}</h3>
+<p>{{Separates quick grayboxes from real slices, enforces clean sprite cutouts, lighting hierarchy, 48 kHz audio hygiene and real rendered screenshot checks before claiming done.|Distingue prototipos rápidos de entregas reales, exige recortes sin halos, jerarquía de luz, audio a 48 kHz e inspección real de capturas antes de dar algo por terminado.}}</p>
+</article>
+<article class="card">
+<span class="tag">{{Offline Rust CLI + MCP|CLI Rust + MCP Offline}}</span>
+<h3>{{Deterministic checks at zero token cost|Auditoría determinista sin gastar tokens}}</h3>
+<p>{{Local Rust binary verifies dependency cycles, 12 GameDev AI-slop rules, PNG alpha/VRAM budgets, WAV clipping and p50/p95/p99 frame pacing without burning LLM context.|El binario local en Rust revisa ciclos, 12 reglas anti-basura de IA, transparencia/VRAM en PNG, clipping en WAV y fluidez p50/p95/p99 sin quemar contexto del modelo.}}</p>
+</article>
+<article class="card">
+<span class="tag">{{Continuous Improvement|Mejora Continua}}</span>
+<h3>{{Living skill tested with real benchmarks|Skill viva en optimización constante}}</h3>
+<p>{{Every release is measured with blind human reviews and 3-way A/B tests (Control vs Original vs Optimized) to cut turns and context while disclosing limits honestly.|Cada avance se mide con revisiones humanas ciegas y pruebas A/B reales (sin GDA vs original vs optimizado) para reducir turnos y contexto publicando límites con transparencia.}} <a class="link" href="@repo/blob/main/docs/evaluation.md">{{Read benchmark report|Ver benchmarks reales}} ↗</a></p>
+</article>
+</div>
 </div>
 
-<div class="block">
-  <div class="block-head">
-    <div>
-      <h2 data-es="Diagnóstico local y CI">Local diagnostics and CI</h2>
-      <p class="sub" data-es="Exporta grafos Mermaid, vigila cambios en vivo o bloquea PRs con SARIF.">Export Mermaid graphs, watch live edits, or gate pull requests with SARIF.</p>
-    </div>
-  </div>
-  <div class="split">
-    <div class="panel">
-      <h3 data-es="Grafos y reportes">Graphs and reports</h3>
-      <div class="code-box"><pre class="code">gda graph ../game --mermaid
-gda watch ../game --interval 1500
-gda report gameplay.json qa.json --sarif</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
-      <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/templates/REVIEW_PROTOCOL.md" data-es="Protocolo de revisión">Evidence review protocol</a>
-    </div>
-    <div class="panel">
-      <h3>GitHub Action</h3>
-      <div class="code-box"><pre class="code">- uses: sebakine/2d-gamedev-architect-skill@v1.3.0
-  with:
-    root: .
-    strict: true
-    slop: true</pre><button class="copy-btn" data-es="Copiar">Copy</button></div>
-      <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/performance.md" data-es="Métricas de rendimiento y FPS">Frame pacing guide</a>
-    </div>
-  </div>
+<div class="wrap chapter" id="showcase">
+<div>
+<span class="eyebrow">02 / {{Verified showcases|Juegos de referencia}}</span>
+<h2>{{Two real games built &amp; audited with GDA|Dos juegos reales creados y auditados con GDA}}</h2>
+<p>{{Not toy snippets: inspect a 4-chamber lit 2D Metroidvania in Godot 4.7.2 and a 2.5D DOOM-style first-person shooter in Bevy 0.17 (Rust). Both pass headless suites and zero-finding strict Rust audits.|No son demos vacías: explora un Metroidvania 2D iluminado en Godot 4.7.2 y un shooter 2.5D estilo DOOM en Bevy 0.17 (Rust). Ambos pasan sus pruebas sin ventana y todas las auditorías estrictas de GDA con cero hallazgos.}}</p>
+<p class="links-line"><a class="link" href="@repo/tree/main/showcase/godot-aether-sanctum">Aether Sanctum (Godot 4) ↗</a> · <a class="link" href="@repo/tree/main/showcase/bevy-solaris-breach">Solaris Breach (Bevy Rust) ↗</a></p>
+</div>
+<figure>
+<div class="frame"><a id="full" href="assets/showcase/aether-sanctum.png"><img id="scene" width="1280" height="720" loading="lazy" decoding="async" alt="{{A knight in midair between the torchlit platforms of Aether Sanctum|Caballero en el aire entre plataformas iluminadas en Aether Sanctum}}" src="assets/showcase/aether-sanctum.png"></a></div>
+<figcaption><div><a href="@repo/tree/main/showcase/godot-aether-sanctum">Aether Sanctum ↗</a> · <a href="@repo/tree/main/showcase/bevy-solaris-breach">Solaris Breach ↗</a><small>Godot 4.7.2 (2D) · Bevy 0.17 Rust (2.5D) · {{Desktop|Escritorio}}</small></div>
+<div class="gallery">
+<a href="assets/showcase/aether-sanctum.png" aria-current="true" aria-label="{{Aether Sanctum · Godot 4 2D|Aether Sanctum · Godot 4 2D}}">01</a>
+<a href="assets/showcase/entrance.png" aria-label="{{The knight enters the sanctuary · Godot 4 2D|Entrada del caballero al santuario · Godot 4 2D}}">02</a>
+<a href="assets/showcase/solaris-breach.png" aria-label="{{Solaris Breach · Bevy 0.17 Rust 2.5D DOOM-style showcase|Solaris Breach · Bevy 0.17 Rust 2.5D estilo DOOM}}">03</a>
+</div></figcaption>
+</figure>
 </div>
 
-<div class="block" id="commands">
-  <div class="block-head">
-    <div>
-      <h2 data-es="Explora las 29 rutas">Explore 29 commands</h2>
-      <p class="sub" data-es="Cada ruta carga un solo módulo para mantener el contexto limpio.">Each route loads a single module to keep context focused.</p>
-    </div>
-    <span class="count-pill" id="count">29 / 29</span>
-  </div>
-  <div class="filter-row">
-    <input id="filter" aria-label="Filter / Filtrar" placeholder="/pitch, /arch, /qa, nivel...">
-  </div>
-  <section id="cards"></section>
+<div class="wrap chapter" id="install">
+<div><span class="eyebrow">03 / {{Setup|Instalación}}</span>
+<h2>{{Start in your game folder|Empieza en tu proyecto}}</h2>
+<p>{{Install with one command via skills.sh, add the official Claude Directory plugin, or extract all 13 folders from the standalone ZIP into your agent's skills path. Open a fresh session and describe your game.|Instala con un comando vía skills.sh, añade el plugin desde el Directorio Oficial de Claude o extrae las 13 carpetas del ZIP en la ruta de tu asistente. Abre una sesión nueva y describe tu juego.}}</p>
+<p><a class="link" href="2d-gamedev-architect-skill.zip">{{Compact ZIP|ZIP compacto}}</a> · <a class="link" href="2d-gamedev-architect-skill.zip.sha256">SHA-256</a><br>{{One skill with bundled roles from main. Choose this or the full bundle.|Una skill con roles integrados desde main. Elige esta opción o el paquete completo.}}</p>
+<a class="link" href="https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory">{{Claude Official Directory|Directorio Oficial de Claude}} ↗</a> · <a class="link" href="@repo/blob/main/docs/installation.md">{{CLI, Python and skills.sh options|Alternativas con CLI, Python y skills.sh}} ↗</a>
 </div>
+<div>
+<table><thead><tr><th>{{AI Coding Agent|Asistente de IA}}</th><th>{{Destination|Destino}}</th></tr></thead><tbody>
+<tr><td><span class="agent-cell brand-claude"><svg class="brand-icon" width="16" height="16" aria-hidden="true"><use href="#logo-claude"/></svg>Claude Code</span></td><td><code>.claude/skills/</code></td></tr>
+<tr><td><span class="agent-cell brand-codex"><svg class="brand-icon" width="16" height="16" aria-hidden="true"><use href="#logo-codex"/></svg>Codex</span></td><td><code>.agents/skills/</code></td></tr>
+<tr><td><span class="agent-cell brand-antigravity"><svg class="brand-icon" width="16" height="16" aria-hidden="true"><use href="#logo-antigravity"/></svg>Antigravity</span></td><td><code>.agents/skills/</code></td></tr>
+<tr><td><span class="agent-cell brand-cursor"><svg class="brand-icon" width="16" height="16" aria-hidden="true"><use href="#logo-cursor"/></svg>Cursor</span></td><td><code>.cursor/skills/</code></td></tr>
+<tr><td><span class="agent-cell brand-windsurf"><svg class="brand-icon" width="16" height="16" aria-hidden="true"><use href="#logo-windsurf"/></svg>Windsurf</span></td><td><code>.windsurf/skills/</code></td></tr>
+<tr><td><span class="agent-cell brand-gemini"><svg class="brand-icon" width="16" height="16" aria-hidden="true"><use href="#logo-gemini"/></svg>Gemini CLI</span></td><td><code>.gemini/skills/</code></td></tr>
+</tbody></table>
+<p class="hint">{{Codex and Antigravity share one copy. Check for gda/SKILL.md directly inside the destination.|Codex y Antigravity comparten una copia. Debes ver gda/SKILL.md dentro de la carpeta indicada.}}</p>
+</div></div>
 
-<div class="block" id="faq">
-  <div class="block-head">
-    <div>
-      <h2 data-es="Preguntas frecuentes">Quick FAQ</h2>
-      <p class="sub" data-es="Respuestas directas sobre tokens, motores y juegos existentes.">Direct answers on tokens, engines, and existing games.</p>
-    </div>
-  </div>
-  <div class="faq">
-    <details open>
-      <summary data-es="¿Cómo ahorra tokens y evita repetir errores?">How does GDA save tokens and avoid repeat bugs?</summary>
-      <p data-es="Carga una fase a la vez (~1.654 tokens frente a 11.690 cargando todos los módulos), consulta el grafo .gda-index.json y registra errores resueltos en docs/LESSONS.md.">Loads one phase at a time (~1,654 tokens vs 11,690 for all modules), queries the .gda-index.json dependency graph, and records resolved bugs in docs/LESSONS.md.</p>
-    </details>
-    <details>
-      <summary data-es="¿Sirve para un juego ya empezado?">Can I use GDA on an existing game?</summary>
-      <p data-es="Sí. Ejecuta gda doctor . o pide /doctor y /review docs/GDD.md en modo solo lectura.">Yes. Run gda doctor . or ask for /doctor and /review docs/GDD.md in read-only mode.</p>
-    </details>
-    <details>
-      <summary data-es="¿Necesito instalar Rust o Python?">Do I need Rust or Python installed?</summary>
-      <p data-es="Los plugins funcionan sin Rust ni Python. Los binarios de la CLI se publican en GitHub Releases y también puedes compilar desde fuente con Cargo.">Plugins work without Rust or Python. Prebuilt CLI archives are published in GitHub Releases, or build from source with Cargo.</p>
-    </details>
-  </div>
-  <a class="note-link" href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/quality.md" data-es="Ver benchmarks y límites">Benchmarks and limitations</a>
-</div>
+<div class="wrap chapter" id="review">
+<div><span class="eyebrow">04 / {{First review|Primera revisión}}</span>
+<h2>{{Why does one coin count twice?|¿Por qué una moneda cuenta dos veces?}}</h2>
+<p>{{A restart can leave an old event listener active. Give your AI coding agent a concrete question it can verify, then ask for evidence before editing.|Al reiniciar puede quedar activo un evento de la escena anterior. Dale a tu asistente de IA una pregunta verificable y pídele evidencia antes de editar código.}}</p></div>
+<div class="snippet"><div class="bar">{{Paste into your agent|Pega esto en tu asistente}}<button type="button" command="--copy" commandfor="snippet-debug" hidden>{{Copy|Copiar}}</button></div>
+<p id="snippet-debug">{{Use GDA /debug. After two restarts, a single coin gives two points. Trace the pickup handler and its cleanup. Show the files involved and a test that expects one event per coin. Do not edit files.|Usa GDA /debug. Tras dos reinicios, una moneda suma dos puntos. Revisa dónde se registra y se elimina el evento de recogida. Indica los archivos implicados y una prueba que espere un evento por moneda. No edites archivos.}}</p>
+<a href="@repo/blob/main/modules/01-discovery-gdd.md">{{New game? Start with /pitch|¿Juego nuevo? Empieza con /pitch}} →</a></div></div>
 
-<footer>
-  <span>MIT, sebakine, GDA v1.3.0</span>
-  <div class="foot-links">
-    <a href="https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory" data-es="Directorio Claude">Claude Directory</a>
-    <a href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/compatibility.md" data-es="Compatibilidad">Compatibility</a>
-    <a href="https://github.com/sebakine/2d-gamedev-architect-skill/blob/main/docs/commands.md" data-es="Comandos">Commands</a>
-    <a href="https://github.com/sebakine/2d-gamedev-architect-skill/issues">Issues</a>
-  </div>
-</footer>
-</div>
+<div class="wrap chapter" id="diagnostics"><div><span class="eyebrow">05 / Rust CLI + MCP</span>
+<h2>{{Audit your build offline|Audita tu juego en local}}</h2>
+<p>{{The optional Rust CLI (`#![forbid(unsafe_code)]`, 0 shell spawns) checks project state, dependencies, 12 engine-specific AI-slop rules, PNG textures, WAV audio and frame pacing. The workspace-confined MCP server offers 9 tools, 70 resources and 29 prompts.|El CLI opcional en Rust (`#![forbid(unsafe_code)]`, 0 llamadas a shell) revisa el estado del proyecto, dependencias, 12 reglas anti-basura de IA por motor, texturas PNG, audio WAV y fluidez por fotograma. El servidor MCP confinado al workspace ofrece 9 herramientas, 70 recursos y 29 prompts.}}</p>
+<a class="link" href="@repo/releases/tag/v1.5.0">{{Get the CLI (v1.5.0)|Descargar el CLI (v1.5.0)}} ↗</a> · <a class="link" href="@repo/blob/main/docs/cli.md">{{Command guide|Guía de comandos}} ↗</a></div>
+<div><div class="snippet"><div class="bar">{{Run from the game root|Ejecuta desde la raíz del juego}}<button type="button" command="--copy" commandfor="snippet-cli" hidden>{{Copy|Copiar}}</button></div><pre id="snippet-cli">gda doctor . --full
+gda analyze . --strict
+gda slop . --strict
+gda assets . --heuristics
+gda audio . --strict</pre></div>
+<p class="hint">{{v1.5.0 · Unified `--full` / `--rescue` triage, 9 MCP tools, Apple Silicon &amp; Windsurf support, Apache-2.0 core.|v1.5.0 · Diagnóstico unificado `--full` / `--rescue`, 9 herramientas MCP, soporte Apple Silicon y Windsurf, core Apache-2.0.}}</p></div></div>
 
-<script>
-const input=document.querySelector('#filter');
-const counter=document.querySelector('#count');
-const cards=[...document.querySelectorAll('#cards a')];
-if(input){
-  input.oninput=()=>{
-    const q=input.value.trim().toLowerCase();
-    let visible=0;
-    for(const card of cards){
-      const hide=!card.textContent.toLowerCase().includes(q);
-      card.hidden=hide;
-      if(!hide)visible++;
-    }
-    if(counter)counter.textContent=visible+' / '+cards.length;
-  };
-}
-for(const btn of document.querySelectorAll('.tab')){
-  btn.onclick=()=>{
-    for(const b of document.querySelectorAll('.tab'))b.setAttribute('aria-selected','false');
-    for(const p of document.querySelectorAll('.pane'))p.classList.remove('active');
-    btn.setAttribute('aria-selected','true');
-    const target=document.getElementById(btn.dataset.tab);
-    if(target)target.classList.add('active');
-  };
-}
-for(const btn of document.querySelectorAll('.copy-btn')){
-  btn.onclick=()=>{
-    const pre=btn.previousElementSibling;
-    if(pre&&navigator.clipboard){
-      navigator.clipboard.writeText(pre.textContent.trim()).then(()=>{
-        const prev=btn.textContent;
-        btn.textContent='Copied';
-        setTimeout(()=>btn.textContent=prev,1200);
-      }).catch(()=>{});
-    }
-  };
-}
-</script></body></html>
+<div class="wrap library" id="routes"><span class="eyebrow">06 / {{Skill library|Biblioteca de rutas}}</span>
+<h2>{{Explore 29 single-phase routes|Explora las 29 rutas de una fase}}</h2>
+<p>{{Select one task — or just speak in plain language. GDA loads only the active module and coordinates 12 specialist studio roles (design, art, gameplay, audio, shader/VFX, performance and QA) without bloating your AI context window.|Elige una tarea o habla en tu propio idioma. GDA carga solo el módulo activo y coordina 12 especialistas de estudio (diseño, arte, jugabilidad, audio, shaders/VFX, rendimiento y QA) sin inflar la ventana de contexto de tu IA.}}</p>
+<label hidden id="search">{{Find a route|Buscar una ruta}} <input id="filter" type="search" placeholder="{{Try /art, level or performance|Prueba /art, nivel o rendimiento}}"><output id="count" aria-live="polite">29 / 29</output></label>
+<section id="cards"></section>
+<p id="empty" hidden>{{No matches. Try a shorter phrase or clear the search.|Sin resultados. Prueba una palabra más corta o borra la búsqueda.}}</p></div>
+
+<div class="wrap chapter" id="faq" role="region" aria-labelledby="faq-heading"><div><span class="eyebrow">07 / FAQ</span><h2 id="faq-heading">{{Before you start|Antes de empezar}}</h2></div>
+<div class="accordion">
+<details><summary>{{Can I use GDA on an existing game?|¿Puedo usar GDA en un juego que ya empecé?}}</summary><p>{{Yes. Ask for /doctor in read-only mode or describe the bug in plain words. GDA diagnoses first without creating unsolicited tracking files.|Sí. Pide /doctor en modo de solo lectura o describe el problema con tus palabras. GDA diagnostica primero sin crear archivos de seguimiento que no pediste.}}</p></details>
+<details><summary>{{Does the skill need Rust or Python?|¿Necesito Rust o Python?}}</summary><p>{{No. The standalone ZIP and skills.sh install need neither. Prebuilt Rust CLI archives are optional for local static audits and MCP.|No. El ZIP independiente y skills.sh no requieren ninguno. Los binarios del CLI en Rust son opcionales para auditorías estáticas locales y MCP.}}</p></details>
+<details><summary>{{Can I use GDA with Gemini web or Gemini CLI?|¿Puedo usar GDA con Gemini web o Gemini CLI?}}</summary><p>{{Use Gemini web to discuss a game idea with the example prompt. To work with local files, open the game in Gemini CLI and check the installed skill with /skills list.|En Gemini web puedes explorar una idea con el prompt de ejemplo. Para trabajar con archivos locales, abre el juego en Gemini CLI y comprueba la instalación con /skills list.}} <a class="link" href="{{gemini-cli/|es/gemini-cli/}}">{{Build a first 2D game|Crea tu primer juego 2D}}</a></p></details>
+<details><summary>{{What has been tested?|¿Qué se ha probado?}}</summary><p>{{Godot 4.7.2 (Aether Sanctum) passed five headless suites cleanly with zero shutdown leaks. Bevy 0.17.3 Rust (Solaris Breach 2.5D) compiled, passed 5/5 headless ECS tests, rendered real Vulkan captures, and passed strict analyze/slop/assets/audio gates. Phaser and KAPLAY passed isolated scene lifecycle checks in Chrome. Unity Editor runtime and physical mobile hardware remain unverified here.|Godot 4.7.2 (Aether Sanctum) pasó cinco pruebas sin ventana sin fugas al cerrar. Bevy 0.17.3 Rust (Solaris Breach 2.5D) compiló, pasó 5/5 pruebas ECS sin ventana, generó capturas Vulkan reales y pasó analyze/slop/assets/audio estrictos. Phaser y KAPLAY pasaron pruebas aisladas de ciclo de escena en Chrome. La ejecución en Unity Editor y teléfonos físicos sigue pendiente aquí.}} <a class="link" href="@repo/blob/main/docs/VERSION-SUPPORT.md">{{Evidence|Evidencia}} ↗</a> · <a class="link" href="@repo/blob/main/docs/evaluation.md">{{Benchmarks|Benchmarks}} ↗</a></p></details>
+<details><summary>{{Can I suggest a change or contribute?|¿Puedo proponer mejoras o contribuir?}}</summary><p>{{GDA is actively developed and improved with the community.|GDA se desarrolla y mejora continuamente junto a la comunidad.}} <a class="link" href="@repo/issues/new/choose">{{Report an issue|Reporta un problema}}</a> {{or|o}} <a class="link" href="@repo/blob/main/CONTRIBUTING.md">{{submit a pull request|envía una pull request}}</a>.</p></details>
+</div></div>
+</main>
+<footer class="wrap"><a class="brand" href="#main"><img src="assets/branding/gda.svg" width="26" height="26" alt="">GDA</a><a href="@repo/blob/main/LICENSE">Apache-2.0 · sebakine</a><a href="@repo/blob/main/showcase/LICENSE-SHOWCASE.md">{{Showcase license|Licencia showcases}}</a><a href="@repo/blob/main/NOTICE">NOTICE</a><a href="@repo#readme">README</a><a href="@repo/blob/main/docs/evaluation.md">{{Benchmarks|Benchmarks}}</a><a href="@repo/blob/main/ACCESSIBILITY.md">{{Accessibility|Accesibilidad}}</a><p class="trademark-note">{{Product names and logos are trademarks of their respective owners; no affiliation or endorsement implied.|Los nombres y logos de motores y herramientas pertenecen a sus respectivos propietarios; sin afiliación ni patrocinio.}}</p></footer>
+<script src="site.js" defer></script></body></html>

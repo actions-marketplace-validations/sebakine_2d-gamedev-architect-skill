@@ -1,20 +1,32 @@
-use crate::architecture::{contains_marker, lex_strip, AnalyzeConfig};
+use crate::{
+    analyze,
+    architecture::{contains_marker, lex_strip, read_text_lossy, AnalyzeConfig},
+    walk,
+};
 use serde_json::{json, Value};
 use std::{ffi::OsString, fs, io, path::Path};
 
 pub const RULES: &[&str] = &[
     "godot-legacy-api",
     "godot-pixel-filter",
+    "godot-hot-loop-load",
     "hot-loop-log",
     "fps-dependent-motion",
     "unity-hot-loop-find",
+    "unity-hot-loop-lookup",
     "unity-mixed-input",
+    "web-hot-loop-listener",
+    "web-hot-loop-alloc",
     "bevy-hot-unwrap",
+    "bevy-hot-loop-load",
 ];
 const MAX_DEPTH: usize = 32;
 const MAX_FILES: usize = 20_000;
 
 fn has_non_empty_call_args(line: &str, call: &str) -> bool {
+    if !contains_marker(line, call) {
+        return false;
+    }
     let Some((_, tail)) = line.split_once(call) else {
         return false;
     };
@@ -114,6 +126,16 @@ fn check_gdscript(rel: &str, text: &str, findings: &mut Vec<Value>) {
                 "print() inside _process/_physics_process degrades frame pacing",
             );
         }
+        if (in_process || in_physics) && contains_marker(trimmed, "load(") {
+            push_finding(
+                findings,
+                "godot-hot-loop-load",
+                "error",
+                rel,
+                line_no,
+                "Synchronous load() inside _process/_physics_process causes frame hitches; preload or cache in _ready()",
+            );
+        }
         if in_process
             && (trimmed.contains("position +=") || trimmed.contains("global_position +="))
             && !trimmed.contains("delta")
@@ -181,6 +203,19 @@ fn check_csharp(rel: &str, text: &str, findings: &mut Vec<Value>) {
                     "Scene lookup (Find/FindObjectOfType) inside Update/FixedUpdate causes spikes",
                 );
             }
+            if contains_marker(trimmed, "GetComponent<")
+                || contains_marker(trimmed, "GetComponent(")
+                || contains_marker(trimmed, "Camera.main")
+            {
+                push_finding(
+                    findings,
+                    "unity-hot-loop-lookup",
+                    "error",
+                    rel,
+                    line_no,
+                    "GetComponent/Camera.main inside Update/FixedUpdate causes repeated lookup overhead; cache in Awake/Start",
+                );
+            }
             if trimmed.contains("Debug.Log(") {
                 push_finding(
                     findings,
@@ -219,23 +254,118 @@ fn check_csharp(rel: &str, text: &str, findings: &mut Vec<Value>) {
     }
 }
 
-fn check_web_script(rel: &str, text: &str, findings: &mut Vec<Value>) {
+fn raf_callback_names(code: &str) -> std::collections::BTreeSet<String> {
+    let mut names = std::collections::BTreeSet::new();
+    let mut rest = code;
+    while let Some((_, tail)) = rest.split_once("requestAnimationFrame(") {
+        let arg = tail
+            .trim_start()
+            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '$')
+            .next()
+            .unwrap_or("");
+        if !arg.is_empty() && arg != "function" {
+            names.insert(arg.to_owned());
+        }
+        rest = tail;
+    }
+    names
+}
+
+fn declares_raf_loop(trimmed: &str, raf_names: &std::collections::BTreeSet<String>) -> bool {
+    if contains_marker(trimmed, "requestAnimationFrame(")
+        && (trimmed.contains("=>") || trimmed.contains("function"))
+        && trimmed.contains('{')
+    {
+        return true;
+    }
+    for name in raf_names {
+        let fn_pat = format!("function {name}(");
+        let const_pat = format!("{name} =");
+        let const_pat_tight = format!("{name}=");
+        if trimmed.contains(&fn_pat)
+            || ((trimmed.contains(&const_pat) || trimmed.contains(&const_pat_tight))
+                && (trimmed.contains("=>") || trimmed.contains("function")))
+        {
+            return true;
+        }
+    }
+    false
+}
+
+fn is_web_update_decl(trimmed: &str) -> bool {
+    let mut s = trimmed;
+    for kw in [
+        "export ",
+        "default ",
+        "public ",
+        "protected ",
+        "private ",
+        "override ",
+        "async ",
+        "function ",
+    ] {
+        if let Some(rest) = s.strip_prefix(kw) {
+            s = rest.trim_start();
+        }
+    }
+    s.starts_with("update(")
+        && !trimmed.ends_with(';')
+        && (trimmed.contains('{')
+            || trimmed.starts_with("function ")
+            || trimmed.starts_with("async function "))
+}
+
+fn check_web_script(rel: &str, code: &str, findings: &mut Vec<Value>) {
+    let raf_names = raf_callback_names(code);
     let mut in_loop = false;
     let mut brace_depth: i32 = 0;
     let mut loop_depth: Option<i32> = None;
 
-    for (idx, raw) in text.lines().enumerate() {
+    for (idx, raw) in code.lines().enumerate() {
         let line_no = idx + 1;
         let trimmed = raw.trim();
         if trimmed.is_empty() || trimmed.starts_with("//") {
             continue;
         }
-        if (contains_marker(trimmed, "update(")
-            && !trimmed.contains(".update(")
-            && !trimmed.ends_with(';'))
-            || (contains_marker(trimmed, "onUpdate(")
-                && (trimmed.contains("=>") || trimmed.contains("function")))
-        {
+        let is_on_update = contains_marker(trimmed, "onUpdate(")
+            && (trimmed.contains("=>") || trimmed.contains("function"));
+        let is_update_decl = is_web_update_decl(trimmed);
+        let is_raf_loop = declares_raf_loop(trimmed, &raf_names);
+        let single_line_arrow = is_on_update && trimmed.contains("=>") && !trimmed.contains('{');
+        if single_line_arrow {
+            if trimmed.contains("console.log(") {
+                push_finding(
+                    findings,
+                    "hot-loop-log",
+                    "warning",
+                    rel,
+                    line_no,
+                    "console.log() inside frame update loop degrades browser frame pacing",
+                );
+            }
+            if contains_marker(trimmed, "addEventListener(") || trimmed.contains(".on(") {
+                push_finding(
+                    findings,
+                    "web-hot-loop-listener",
+                    "error",
+                    rel,
+                    line_no,
+                    "Registering event listeners inside frame update loop leaks callbacks every frame",
+                );
+            }
+            if trimmed.contains("new Image(") || trimmed.contains("new Audio(") {
+                push_finding(
+                    findings,
+                    "web-hot-loop-alloc",
+                    "error",
+                    rel,
+                    line_no,
+                    "Allocating Image/Audio inside frame update loop triggers GC spikes; preload once outside loop",
+                );
+            }
+            continue;
+        }
+        if is_update_decl || is_on_update || is_raf_loop {
             in_loop = true;
             loop_depth = Some(brace_depth);
         }
@@ -247,6 +377,26 @@ fn check_web_script(rel: &str, text: &str, findings: &mut Vec<Value>) {
                 rel,
                 line_no,
                 "console.log() inside frame update loop degrades browser frame pacing",
+            );
+        }
+        if in_loop && (contains_marker(trimmed, "addEventListener(") || trimmed.contains(".on(")) {
+            push_finding(
+                findings,
+                "web-hot-loop-listener",
+                "error",
+                rel,
+                line_no,
+                "Registering event listeners inside frame update loop leaks callbacks every frame",
+            );
+        }
+        if in_loop && (trimmed.contains("new Image(") || trimmed.contains("new Audio(")) {
+            push_finding(
+                findings,
+                "web-hot-loop-alloc",
+                "error",
+                rel,
+                line_no,
+                "Allocating Image/Audio inside frame update loop triggers GC spikes; preload once outside loop",
             );
         }
         for ch in trimmed.chars() {
@@ -269,10 +419,31 @@ fn check_rust_bevy(rel: &str, text: &str, findings: &mut Vec<Value>) {
     match crate::rust_scan::checks(text) {
         Ok(hits) => {
             for (rule, line) in hits {
-                if rule == "bevy-hot-unwrap" {
-                    push_finding(findings,rule,"error",rel,line,"Query single-result unwrap can panic with zero or multiple entities. Handle the result explicitly.");
-                } else {
-                    push_finding(findings,rule,"warning",rel,line,"println! in a Bevy query system. Check its schedule and gate logging if it runs every frame.");
+                match rule {
+                    "bevy-hot-unwrap" => push_finding(
+                        findings,
+                        rule,
+                        "error",
+                        rel,
+                        line,
+                        "Query single-result unwrap can panic with zero or multiple entities. Handle the result explicitly.",
+                    ),
+                    "bevy-hot-loop-load" => push_finding(
+                        findings,
+                        rule,
+                        "warning",
+                        rel,
+                        line,
+                        "AssetServer::load() inside a Bevy Query system; verify schedule or cache handles on Startup.",
+                    ),
+                    _ => push_finding(
+                        findings,
+                        rule,
+                        "warning",
+                        rel,
+                        line,
+                        "println! in a Bevy query system. Check its schedule and gate logging if it runs every frame.",
+                    ),
                 }
             }
         }
@@ -295,7 +466,7 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
     let mut findings = Vec::new();
     let mut files_scanned = 0usize;
     let mut pending = vec![(root.clone(), 0usize)];
-    let mut godot_project: Option<String> = None;
+    let mut godot_projects: Vec<(String, String)> = Vec::new();
     let cfg = AnalyzeConfig::load(&root)?;
     let mut scripts = 0usize;
     let mut oversized = 0usize;
@@ -307,27 +478,15 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             let path = entry.path();
-            let kind = entry.file_type()?;
+            let meta = fs::symlink_metadata(&path)?;
             let name = entry.file_name();
             let name = name.to_string_lossy();
-            if kind.is_symlink() || name.starts_with('.') {
+            if walk::is_redirected(&path, &meta) || name.starts_with('.') {
                 continue;
             }
+            let kind = meta.file_type();
             if kind.is_dir() {
-                if !matches!(
-                    &*name,
-                    "Library"
-                        | "Temp"
-                        | "Logs"
-                        | "node_modules"
-                        | "target"
-                        | "build"
-                        | "dist"
-                        | "obj"
-                        | "bin"
-                        | "2d-gamedev-architect-skill"
-                ) && !cfg.ignore_dirs.contains(name.as_ref())
-                {
+                if !analyze::excluded_dir(&name) && !cfg.ignore_dirs.contains(name.as_ref()) {
                     pending.push((path, depth + 1));
                 }
                 continue;
@@ -344,19 +503,21 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
                 .unwrap()
                 .to_string_lossy()
                 .replace('\\', "/");
-            if rel == "project.godot" && entry.metadata()?.len() <= 256_000 {
-                godot_project = fs::read_to_string(&path).ok();
+            if name == "project.godot" {
+                if let Ok(proj_text) = walk::read_bounded_lossy(&path, 256_000, &rel) {
+                    godot_projects.push((rel, proj_text));
+                }
                 continue;
             }
             let ext = path.extension().and_then(|x| x.to_str()).unwrap_or("");
             if !matches!(ext, "gd" | "cs" | "ts" | "js" | "tsx" | "mjs" | "rs") {
                 continue;
             }
-            if entry.metadata()?.len() > 4_000_000 {
+            if meta.len() > 4_000_000 {
                 oversized += 1;
                 continue;
             }
-            let text = fs::read_to_string(&path)?;
+            let (text, _) = read_text_lossy(&path)?;
             scripts += 1;
             match ext {
                 "gd" => check_gdscript(&rel, &text, &mut findings),
@@ -367,22 +528,31 @@ pub fn scan_slop(root: &Path) -> io::Result<Value> {
         }
     }
 
-    if let Some(proj) = godot_project.filter(|_| cfg.pixel_art) {
-        let filter = proj
-            .lines()
-            .enumerate()
-            .filter_map(|(i, line)| {
-                let (key, value) = line.split_once('=')?;
-                matches!(
-                    key.trim(),
-                    "textures/canvas_textures/default_texture_filter" | "default_texture_filter"
-                )
-                .then_some((i + 1, value.split(';').next()?.trim()))
-            })
-            .last();
-        if !matches!(filter, Some((_, "0"))) {
-            push_finding(&mut findings,"godot-pixel-filter","warning","project.godot",filter.map_or(1,|f|f.0),
-            "pixel_art enabled in .gdarc.json. Check textures/canvas_textures/default_texture_filter=0 (Nearest).");
+    if cfg.pixel_art {
+        for (rel, proj) in &godot_projects {
+            let filter = proj
+                .lines()
+                .enumerate()
+                .filter_map(|(i, line)| {
+                    let (key, value) = line.split_once('=')?;
+                    matches!(
+                        key.trim(),
+                        "textures/canvas_textures/default_texture_filter"
+                            | "default_texture_filter"
+                    )
+                    .then_some((i + 1, value.split(';').next()?.trim()))
+                })
+                .last();
+            if !matches!(filter, Some((_, "0"))) {
+                push_finding(
+                    &mut findings,
+                    "godot-pixel-filter",
+                    "warning",
+                    rel,
+                    filter.map_or(1, |f| f.0),
+                    "pixel_art enabled in .gdarc.json. Check textures/canvas_textures/default_texture_filter=0 (Nearest).",
+                );
+            }
         }
     }
     findings.retain_mut(|item| {

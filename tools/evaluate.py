@@ -11,10 +11,15 @@ from pathlib import Path
 
 import tiktoken
 
+if __package__:
+    from . import context_cost
+else:
+    import context_cost
+
 BASE = Path(__file__).resolve().parents[1]
 CLI = BASE / "target/release" / ("gda.exe" if os.name == "nt" else "gda")
-ROUTES = json.loads((BASE / "routes.json").read_text())
-TEMPLATE = (BASE / "templates/STATE_TEMPLATE.md").read_text()
+ROUTES = json.loads((BASE / "routes.json").read_text(encoding="utf8"))
+TEMPLATE = (BASE / "templates/STATE_TEMPLATE.md").read_text(encoding="utf8")
 
 
 def invoke(root, *args, expected=0):
@@ -77,7 +82,13 @@ def context():
 
     common = sum(map(count, ("SKILL.md", "routes.json", "templates/STATE_TEMPLATE.md")))
     modules = {route: count(path) for route, path in ROUTES.items()}
-    return {"common": common, "modules": modules,
+    # Keep the original six scenarios comparable. Measure optional lookups separately.
+    shipping = {phase: common + modules[phase] + count("agents/producer.md") +
+                count("engines/godot/GUIDE.md") + count("genres/metroidvania/GUIDE.md")
+                for phase in ("/export", "/release")}
+    shipping["/release"] += count("templates/RELEASE_TEMPLATE.md")
+    shipping["optional_version_matrix"] = count("docs/VERSION-SUPPORT.md")
+    return {"shipping": shipping, "scenarios": context_cost.measure(ROUTES, count, common), "common": common, "modules": modules,
             "median_one": common + statistics.median(modules.values()),
             "max_one": common + max(modules.values()), "all": common + sum(modules.values())}
 
@@ -88,8 +99,10 @@ def benchmark(root):
         (root / f"unit{i}.ts").write_text(f"import './unit{(i+1)%200}';\n" + "let value = 0;\n" * 99)
     args = ["analyze", ".", "--json"]
     baseline = invoke(root, *args)
-    assert baseline["script_edges"] == baseline["scripts"] == 200
-    assert invoke(root, *args, "--index") == baseline
+    if baseline["script_edges"] != 200 or baseline["scripts"] != 200:
+        raise ValueError(f"Unexpected synthetic benchmark counts: {baseline}")
+    if invoke(root, *args, "--index") != baseline:
+        raise ValueError("Initial indexed run differed from full baseline")
     samples = {"full": [], "indexed": []}
     for i in range(20):
         for mode in (list(samples) if i % 2 == 0 else list(reversed(samples))):
@@ -97,8 +110,10 @@ def benchmark(root):
             start = time.perf_counter_ns()
             output = invoke(root, *args, *extra)
             samples[mode].append(round((time.perf_counter_ns() - start) / 1e6, 3))
-            assert output.pop("reused_scripts") == (200 if extra else 0)
-            assert output == {k: v for k, v in baseline.items() if k != "reused_scripts"}
+            if output.pop("reused_scripts") != (200 if extra else 0):
+                raise ValueError("Unexpected reused_scripts count")
+            if output != {k: v for k, v in baseline.items() if k != "reused_scripts"}:
+                raise ValueError("Benchmark output drifted from baseline")
     return {k: {"median_ms": statistics.median(v), "p95_ms": sorted(v)[math.ceil(len(v)*.95)-1],
                 "samples_ms": v} for k, v in samples.items()}
 
@@ -121,7 +136,7 @@ def safety(root):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
-        report = {"version": subprocess.check_output([CLI, "--version"]).decode().strip(),
+        report = {"version": subprocess.check_output([CLI, "--version"], timeout=15).decode().strip(),
                   "system": platform.system(), "arch": platform.machine(),
                   "tokenizer": tiktoken.__version__, "context": context(),
                   "routing": routing(root), "safety": safety(root),
@@ -134,4 +149,7 @@ if __name__ == "__main__":
         print(key, sum(checks.values()), "/", len(checks))
         if not all(checks.values()):
             raise SystemExit([case for case, ok in checks.items() if not ok])
+    context_data = report["context"]
+    if context_data["common"] > 1437 * 1.05 or context_data["scenarios"]["median"] > 2965 * 1.10:
+        raise SystemExit("Context budget exceeded against 96bbd5b. Review dist/evaluation.json")
     print(dest.name)

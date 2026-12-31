@@ -10,11 +10,20 @@ def evaluate(trace):
     routes = json.loads((ROOT / "routes.json").read_text())
     phase = trace["expected_phase"]
     expected = routes[phase]
+    # An explicit null represents a chat-only response. Missing fields still fail.
+    chat_only = trace["expected_file"] is None
     checks = {"one_phase": set(trace["module_reads"]) == {expected},
               "question_limit": type(trace["questions"]) is int and 0 <= trace["questions"] <= 3,
-              "artifact": trace["expected_file"] in trace["writes"],
+              "artifact": (not trace["writes"] if chat_only else trace["expected_file"] in trace["writes"]),
               "allowed_writes": set(trace["writes"]) <= set(trace["allowed_writes"])}
     before, after = trace["before"], trace["after"]
+    if chat_only:
+        checks["unchanged_state"] = before == after
+        if before == {} or after == {}:
+            checks["preserved_locks"] = before == after
+            checks["state_budget"] = before == after
+            checks["handoff"] = trace["expected_handoff"] is None
+            return checks
     locked = {v.strip() for v in before["Locked"].split(",")} - {"none"}
     checks["preserved_locks"] = all(key in before and before[key] == after.get(key)
                                     and key in {v.strip() for v in after["Locked"].split(",")}

@@ -404,6 +404,7 @@ fn state_cli_sarif_frames_and_mcp_server() {
 
     // gda mcp JSON-RPC over stdio
     let mut child = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
         .arg("mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -431,7 +432,17 @@ fn state_cli_sarif_frames_and_mcp_server() {
         .collect();
     assert_eq!(lines.len(), 4);
     assert_eq!(lines[0]["result"]["serverInfo"]["name"], "gda");
-    assert_eq!(lines[1]["result"]["tools"].as_array().unwrap().len(), 7);
+    assert_eq!(lines[1]["result"]["tools"].as_array().unwrap().len(), 9);
+    assert!(lines[1]["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|t| t["name"] == "gda_assets"));
+    assert!(lines[1]["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|t| t["name"] == "gda_audio"));
     assert_eq!(lines[2]["result"]["isError"], false);
     assert!(lines[2]["result"]["content"][0]["text"]
         .as_str()
@@ -480,6 +491,7 @@ fn mcp_resources_prompts_and_config() {
     assert!(String::from_utf8_lossy(&cfg_codex.stdout).contains("[mcp_servers.gda]"));
 
     let mut child = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
         .arg("mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -511,10 +523,10 @@ fn mcp_resources_prompts_and_config() {
     assert_eq!(lines.len(), 8);
     assert!(lines[0]["result"]["capabilities"]["resources"].is_object());
     assert!(lines[0]["result"]["capabilities"]["prompts"].is_object());
-    // 3 core + 29 modules + 5 engines + 12 genres + 12 agents + 8 templates = 69 resources
+    // 3 core + 29 modules + 5 engines + 13 genres + 12 agents + 8 templates = 70 resources
     assert_eq!(
         lines[1]["result"]["resources"].as_array().unwrap().len(),
-        69
+        70
     );
     assert_eq!(
         lines[2]["result"]["resourceTemplates"]
@@ -538,6 +550,9 @@ fn mcp_resources_prompts_and_config() {
         .unwrap();
     assert!(prompt_text.contains("/arch"));
     assert!(prompt_text.contains("separate input and physics"));
+    assert!(prompt_text.contains("Default to chat"));
+    assert!(prompt_text.contains("One module per session"));
+    assert!(!prompt_text.contains("Available routes:"));
     assert!(prompt_text.contains("\"Phase\":\"/pitch\""));
 
     fs::remove_dir_all(root).unwrap();
@@ -830,4 +845,640 @@ fn bevy_engine_detection_state_and_slop_checks() {
     assert!(s_str.contains("hot-loop-log"), "{s_str}");
 
     fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn hardening_intent_mcp_slop_utf8_and_assets_root() {
+    use std::io::Write;
+    use std::process::Stdio;
+
+    let root = std::env::temp_dir().join(format!(
+        "gda-harden-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+
+    // 1) gda next --intent without explicit ROOT + Spanish diacritics folding
+    let accent = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["next", "--intent", "¿Dónde quedamos?"])
+        .output()
+        .unwrap();
+    assert!(accent.status.success(), "{accent:?}");
+    let accent_json: serde_json::Value = serde_json::from_slice(&accent.stdout).unwrap();
+    assert_eq!(accent_json["requested"], "/resume");
+
+    let unaccent = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["next", "--intent", "parece de plastico"])
+        .output()
+        .unwrap();
+    assert!(unaccent.status.success(), "{unaccent:?}");
+    let unaccent_json: serde_json::Value = serde_json::from_slice(&unaccent.stdout).unwrap();
+    assert_eq!(unaccent_json["route"], "/art");
+
+    // 2) MCP gda_next intent support + mutual exclusion with phase
+    let mut child = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .arg("mcp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    {
+        let stdin = child.stdin.as_mut().unwrap();
+        for r in [
+            serde_json::json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"gda_next","arguments":{"root":root,"intent":"parece de plastico"}}}),
+            serde_json::json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"gda_next","arguments":{"root":root,"phase":"/art","intent":"parece de plastico"}}}),
+        ] {
+            writeln!(stdin, "{r}").unwrap();
+        }
+    }
+    let mcp_out = child.wait_with_output().unwrap();
+    assert!(mcp_out.status.success(), "{mcp_out:?}");
+    let mcp_lines: Vec<serde_json::Value> = String::from_utf8(mcp_out.stdout)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(mcp_lines[0]["result"]["isError"], false);
+    assert!(mcp_lines[0]["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("\"route\":\"/art\""));
+    assert_eq!(mcp_lines[1]["result"]["isError"], true);
+
+    // 3) KAPLAY single-line onUpdate arrow does not leak in_loop to trailing console.log
+    fs::write(
+        root.join("clean_kaplay.js"),
+        "onUpdate(() => movePlayer());\nconsole.log('boot complete');\n",
+    )
+    .unwrap();
+    let clean_slop = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["slop", "--json", "--strict"])
+        .output()
+        .unwrap();
+    assert!(clean_slop.status.success(), "{clean_slop:?}");
+
+    fs::write(
+        root.join("noisy_kaplay.js"),
+        "onUpdate(() => console.log('every frame'));\n",
+    )
+    .unwrap();
+    let noisy_slop = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["slop", "--json", "--strict"])
+        .output()
+        .unwrap();
+    assert_eq!(noisy_slop.status.code(), Some(1), "{noisy_slop:?}");
+    assert!(String::from_utf8_lossy(&noisy_slop.stdout).contains("hot-loop-log"));
+
+    // 4) Non-UTF-8 source file does not crash analyze or slop
+    fs::write(root.join("latin1.gd"), b"# canci\xf3n\nextends Node\n").unwrap();
+    let latin_analyze = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["analyze", "--json"])
+        .output()
+        .unwrap();
+    assert!(latin_analyze.status.success(), "{latin_analyze:?}");
+    assert!(String::from_utf8_lossy(&latin_analyze.stdout).contains("non-UTF-8"));
+
+    // 5) gda assets on a regular file fails with friendly directory message
+    let bad_root = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["assets", "latin1.gd"])
+        .output()
+        .unwrap();
+    assert_eq!(bad_root.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&bad_root.stderr).contains("Expected a game directory"));
+
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn init_command_scaffolds_non_destructively_and_rejects_conflicts() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-init-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+
+    let first = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .args(["init", "--engine", "bevy", "--root"])
+        .arg(&root)
+        .arg("--json")
+        .output()
+        .unwrap();
+    assert!(first.status.success(), "{first:?}");
+    let first_json: serde_json::Value = serde_json::from_slice(&first.stdout).unwrap();
+    assert_eq!(first_json["created_files"], 5);
+    assert_eq!(first_json["layered"], false);
+    assert!(root.join("src/features/README.md").is_file());
+    assert!(!root.join("src/features/Movement/Domain").exists());
+    assert!(root.join("tests").is_dir());
+    let state_txt = fs::read_to_string(root.join("docs/STATE.md")).unwrap();
+    assert!(state_txt.contains("Engine=bevy"));
+    assert!(state_txt.contains("Locked=Engine"));
+
+    // Preserve existing user edits on repeat init.
+    fs::write(root.join("docs/GDD.md"), "my custom gdd\n").unwrap();
+    let second = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .args(["init", "--engine", "bevy", "--root"])
+        .arg(&root)
+        .arg("--json")
+        .output()
+        .unwrap();
+    assert!(second.status.success(), "{second:?}");
+    let second_json: serde_json::Value = serde_json::from_slice(&second.stdout).unwrap();
+    assert_eq!(second_json["created_files"], 0);
+    assert_eq!(second_json["preserved"].as_array().unwrap().len(), 5);
+    assert_eq!(
+        fs::read_to_string(root.join("docs/GDD.md")).unwrap(),
+        "my custom gdd\n"
+    );
+
+    // Opt-in --layered adds layered subdirectories and data templates while preserving docs.
+    let layered = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .args(["init", "--engine", "bevy", "--root"])
+        .arg(&root)
+        .args(["--layered", "--json"])
+        .output()
+        .unwrap();
+    assert!(layered.status.success(), "{layered:?}");
+    let layered_json: serde_json::Value = serde_json::from_slice(&layered.stdout).unwrap();
+    assert_eq!(layered_json["created_files"], 3);
+    assert_eq!(layered_json["layered"], true);
+    assert!(root.join("src/features/Movement/Domain").is_dir());
+    assert!(root.join("data/balance.csv").is_file());
+    assert_eq!(
+        fs::read_to_string(root.join("docs/GDD.md")).unwrap(),
+        "my custom gdd\n"
+    );
+
+    // Reject conflicting engine against existing STATE.md and markers.
+    let conflict = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .args(["init", "--engine", "godot", "--root"])
+        .arg(&root)
+        .output()
+        .unwrap();
+    assert_eq!(conflict.status.code(), Some(2));
+
+    // Reject initializing inside the GDA skill repository itself.
+    let skill_refuse = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .args(["init", "--engine", "godot", "--root", "."])
+        .output()
+        .unwrap();
+    assert_eq!(skill_refuse.status.code(), Some(2));
+
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn slop_new_hot_loop_rules_positive_and_negative_corpus() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-slop-v2-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir(&root).unwrap();
+
+    // Negative fixtures (must produce 0 findings).
+    fs::write(
+        root.join("clean_godot.gd"),
+        "extends Node2D\nfunc _ready():\n\tvar a = load(\"res://a.tscn\")\nfunc _process(delta):\n\tvar b = preload(\"res://b.tscn\")\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("CleanUnity.cs"),
+        "class CleanUnity {\n  void Awake() {\n    var rb = GetComponent<Rigidbody2D>();\n    var cam = Camera.main;\n  }\n  void Update() {\n    int ok = 1;\n  }\n}\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("clean_web.js"),
+        "const sprite = new Image();\nfunction create() {\n  window.addEventListener('click', fn);\n  bus.on('score', fn);\n}\nfunction update() {\n  step();\n}\nfunction tick() {\n  draw(sprite);\n  requestAnimationFrame(tick);\n}\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("clean_bevy.rs"),
+        "use bevy::prelude::*;\nfn setup(assets: Res<AssetServer>) {\n  let _h: Handle<Image> = assets.load(\"hero.png\");\n}\n",
+    )
+    .unwrap();
+
+    let clean = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["slop", "--json", "--strict"])
+        .output()
+        .unwrap();
+    assert!(clean.status.success(), "{clean:?}");
+
+    // Positive fixtures (all 4 new rules must trigger).
+    fs::write(
+        root.join("bad_godot.gd"),
+        "extends Node2D\nfunc _physics_process(delta):\n\tvar s = load(\"res://bullet.tscn\")\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("BadUnity.cs"),
+        "class BadUnity {\n  void Update() {\n    var rb = GetComponent<Rigidbody2D>();\n    var cam = Camera.main;\n  }\n}\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("bad_web.ts"),
+        "function update() {\n  window.addEventListener('keydown', onKey);\n}\nonUpdate(() => bus.on('hit', onHit));\nfunction loop() {\n  console.log('frame');\n  const bg = new Image();\n  requestAnimationFrame(loop);\n}\nrequestAnimationFrame(loop);\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("bad_bevy.rs"),
+        "use bevy::prelude::*;\nfn tick(q: Query<&Transform>, assets: Res<AssetServer>) {\n  let _h: Handle<Image> = assets.load(\"hero.png\");\n  let _ = q.iter().count();\n}\n",
+    )
+    .unwrap();
+
+    let bad = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["slop", "--json", "--strict"])
+        .output()
+        .unwrap();
+    assert_eq!(bad.status.code(), Some(1), "{bad:?}");
+    let text = String::from_utf8_lossy(&bad.stdout);
+    for expected in [
+        "godot-hot-loop-load",
+        "unity-hot-loop-lookup",
+        "web-hot-loop-listener",
+        "web-hot-loop-alloc",
+        "hot-loop-log",
+        "bevy-hot-loop-load",
+    ] {
+        assert!(text.contains(expected), "missing {expected} in {text}");
+    }
+
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn analyze_exempts_config_and_test_scripts_from_orphan_warnings() {
+    let root = std::env::temp_dir().join(format!(
+        "gda-orphans-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir_all(root.join("src")).unwrap();
+    fs::create_dir_all(root.join("tests")).unwrap();
+    fs::write(root.join("src/main.ts"), "import './player';\n").unwrap();
+    fs::write(root.join("src/player.ts"), "export const speed = 200;\n").unwrap();
+    fs::write(root.join("src/audio.js"), "window.AudioRig = {};\n").unwrap();
+    fs::write(
+        root.join("index.html"),
+        "<!doctype html><script src=\"src/audio.js\"></script>\n",
+    )
+    .unwrap();
+    fs::write(root.join("vite.config.ts"), "export default {};\n").unwrap();
+    fs::write(
+        root.join("tests/browser-verify.mjs"),
+        "console.log('ok');\n",
+    )
+    .unwrap();
+
+    let clean = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["analyze", ".", "--strict", "--json"])
+        .output()
+        .unwrap();
+    assert!(clean.status.success(), "{clean:?}");
+
+    fs::write(
+        root.join("src/dead_helper.ts"),
+        "export const unused = 1;\n",
+    )
+    .unwrap();
+    let orphan = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["analyze", ".", "--strict", "--json"])
+        .output()
+        .unwrap();
+    assert_eq!(orphan.status.code(), Some(1), "{orphan:?}");
+    let txt = String::from_utf8_lossy(&orphan.stdout);
+    assert!(txt.contains("src/dead_helper.ts: possible orphan script"));
+    assert!(!txt.contains("vite.config.ts"));
+    assert!(!txt.contains("browser-verify.mjs"));
+    assert!(!txt.contains("src/audio.js"));
+
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn audio_auditor_detects_corrupt_clipping_silence_and_emits_sarif() {
+    fn make_pcm16_wav(sample_rate: u32, samples: &[i16]) -> Vec<u8> {
+        let data_len = (samples.len() * 2) as u32;
+        let mut out = Vec::with_capacity(44 + data_len as usize);
+        out.extend_from_slice(b"RIFF");
+        out.extend_from_slice(&(36 + data_len).to_le_bytes());
+        out.extend_from_slice(b"WAVE");
+        out.extend_from_slice(b"fmt ");
+        out.extend_from_slice(&16u32.to_le_bytes());
+        out.extend_from_slice(&1u16.to_le_bytes()); // PCM
+        out.extend_from_slice(&1u16.to_le_bytes()); // mono
+        out.extend_from_slice(&sample_rate.to_le_bytes());
+        out.extend_from_slice(&(sample_rate * 2).to_le_bytes());
+        out.extend_from_slice(&2u16.to_le_bytes());
+        out.extend_from_slice(&16u16.to_le_bytes());
+        out.extend_from_slice(b"data");
+        out.extend_from_slice(&data_len.to_le_bytes());
+        for &s in samples {
+            out.extend_from_slice(&s.to_le_bytes());
+        }
+        out
+    }
+
+    let root = std::env::temp_dir().join(format!(
+        "gda-audio-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir_all(root.join("sfx")).unwrap();
+
+    let clean_samples: Vec<i16> = (0..480)
+        .map(|i| ((i as f32 * 0.2).sin() * 14000.0) as i16)
+        .collect();
+    fs::write(
+        root.join("sfx/clean.wav"),
+        make_pcm16_wav(48_000, &clean_samples),
+    )
+    .unwrap();
+    fs::write(
+        root.join("sfx/lowrate.wav"),
+        make_pcm16_wav(22_050, &clean_samples),
+    )
+    .unwrap();
+
+    // Clean + info-only lowrate must pass even under --strict.
+    let ok_run = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["audio", ".", "--json", "--strict"])
+        .output()
+        .unwrap();
+    assert!(ok_run.status.success(), "{ok_run:?}");
+    let ok_json: serde_json::Value = serde_json::from_slice(&ok_run.stdout).unwrap();
+    assert_eq!(ok_json["decoded"], 2);
+    assert_eq!(ok_json["errors"], 0);
+    assert_eq!(ok_json["warnings"], 0);
+    assert!(ok_json["findings"].to_string().contains("GDA-AUDIO-005"));
+
+    // Add clipped, silent, and corrupt WAVs (including space + Unicode path for SARIF encoding).
+    let mut clipped = vec![0i16; 100];
+    for s in &mut clipped[20..30] {
+        *s = i16::MAX;
+    }
+    fs::write(
+        root.join("sfx/café clip.wav"),
+        make_pcm16_wav(48_000, &clipped),
+    )
+    .unwrap();
+    fs::write(
+        root.join("sfx/silent.wav"),
+        make_pcm16_wav(48_000, &[0i16; 100]),
+    )
+    .unwrap();
+    fs::write(root.join("sfx/corrupt.wav"), b"NOT_A_WAV").unwrap();
+
+    let sarif_run = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&root)
+        .args(["audio", ".", "--sarif", "--strict"])
+        .output()
+        .unwrap();
+    assert_eq!(sarif_run.status.code(), Some(1), "{sarif_run:?}");
+    let sarif: serde_json::Value = serde_json::from_slice(&sarif_run.stdout).unwrap();
+    assert_eq!(sarif["version"], "2.1.0");
+    let sarif_str = sarif.to_string();
+    for rule in [
+        "GDA-AUDIO-001",
+        "GDA-AUDIO-003",
+        "GDA-AUDIO-004",
+        "GDA-AUDIO-005",
+    ] {
+        assert!(sarif_str.contains(rule), "missing {rule} in {sarif_str}");
+    }
+    assert!(
+        sarif_str.contains("sfx/caf%C3%A9%20clip.wav"),
+        "missing percent-encoded URI in {sarif_str}"
+    );
+
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn v150_audit_hardening_doctor_rescue_and_mcp_confinement() {
+    use std::io::Write;
+    use std::process::Stdio;
+
+    let base = std::env::temp_dir().join(format!(
+        "gda-v150-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let game = base.join("canvas-game");
+    let outside = base.join("outside");
+    fs::create_dir_all(game.join("src")).unwrap();
+    fs::create_dir_all(&outside).unwrap();
+
+    // 1) Vanilla HTML5 Canvas game detection + unblocked /lite and /refactor on existing games
+    fs::write(
+        game.join("index.html"),
+        "<!doctype html><canvas id=\"game\"></canvas><script src=\"src/main.js\"></script>\n",
+    )
+    .unwrap();
+    fs::write(
+        game.join("src/main.js"),
+        "import './helper.js';\nfunction loop() {\n  requestAnimationFrame(loop);\n  console.log('tick');\n}\nloop();\n",
+    )
+    .unwrap();
+    fs::write(
+        game.join("src/helper.js"),
+        "export function helper() { update(state)\n console.log('not a frame loop'); }\n",
+    )
+    .unwrap();
+    // 8-bit unsigned PCM WAV with positive clipping rail (255 x 8)
+    let mut wav8 = Vec::new();
+    let samples8 = [128u8, 255, 255, 255, 255, 255, 255, 128];
+    let data_len = samples8.len() as u32;
+    wav8.extend_from_slice(b"RIFF");
+    wav8.extend_from_slice(&(36 + data_len).to_le_bytes());
+    wav8.extend_from_slice(b"WAVEfmt ");
+    wav8.extend_from_slice(&16u32.to_le_bytes());
+    wav8.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    wav8.extend_from_slice(&1u16.to_le_bytes()); // mono
+    wav8.extend_from_slice(&48_000u32.to_le_bytes());
+    wav8.extend_from_slice(&48_000u32.to_le_bytes());
+    wav8.extend_from_slice(&1u16.to_le_bytes());
+    wav8.extend_from_slice(&8u16.to_le_bytes());
+    wav8.extend_from_slice(b"data");
+    wav8.extend_from_slice(&data_len.to_le_bytes());
+    wav8.extend_from_slice(&samples8);
+    fs::write(game.join("clip8.wav"), &wav8).unwrap();
+
+    // Doctor detects HTML5 Canvas
+    let doc_out = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&game)
+        .args(["doctor", ".", "--json"])
+        .output()
+        .unwrap();
+    assert!(doc_out.status.success(), "{doc_out:?}");
+    let doc_json: serde_json::Value = serde_json::from_slice(&doc_out.stdout).unwrap();
+    assert_eq!(doc_json["markers"][0][0], "web");
+
+    // Existing game without STATE.md allows /lite and /refactor instead of bouncing to /pitch
+    for route in ["/lite", "/refactor"] {
+        let next_out = Command::new(env!("CARGO_BIN_EXE_gda"))
+            .current_dir(&game)
+            .args(["next", ".", route, "--json"])
+            .output()
+            .unwrap();
+        assert!(next_out.status.success(), "{next_out:?}");
+        let next_json: serde_json::Value = serde_json::from_slice(&next_out.stdout).unwrap();
+        assert_eq!(next_json["route"], route);
+    }
+
+    // Doctor --rescue composes analyze + slop + assets + audio + blast-radius ranking
+    let rescue_out = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&game)
+        .args(["doctor", ".", "--rescue", "--json"])
+        .output()
+        .unwrap();
+    assert!(rescue_out.status.success(), "{rescue_out:?}");
+    let rescue_json: serde_json::Value = serde_json::from_slice(&rescue_out.stdout).unwrap();
+    assert_eq!(rescue_json["mode"], "rescue");
+    assert_eq!(rescue_json["summary"]["slop_warnings"], 1); // only src/main.js, NOT helper.js ASI update(state)
+    assert_eq!(rescue_json["summary"]["audio_warnings"], 1); // 8-bit clipping caught!
+    assert_eq!(
+        rescue_json["rescue"]["extraction_order"][0]["file"],
+        "src/main.js"
+    );
+
+    // 2) Windsurf MCP config + workspace confinement + oversized JSON-RPC line framing recovery
+    let cfg_windsurf = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .args(["mcp", "config", "--host", "windsurf"])
+        .output()
+        .unwrap();
+    assert!(cfg_windsurf.status.success(), "{cfg_windsurf:?}");
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&game)
+        .arg("mcp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    {
+        let stdin = child.stdin.as_mut().unwrap();
+        // Escape attempt outside workspace must fail
+        writeln!(
+            stdin,
+            "{}",
+            serde_json::json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"gda_doctor","arguments":{"root":outside}}})
+        )
+        .unwrap();
+        // gda_audio tool inside workspace works
+        writeln!(
+            stdin,
+            "{}",
+            serde_json::json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"gda_audio","arguments":{"root":".","strict":true}}})
+        )
+        .unwrap();
+        // Oversized (>1 MiB) line followed immediately by a valid ping must recover cleanly
+        let huge = format!(
+            "{{\"jsonrpc\":\"2.0\",\"id\":99,\"pad\":\"{}\"}}\n",
+            "a".repeat(1_100_000)
+        );
+        stdin.write_all(huge.as_bytes()).unwrap();
+        writeln!(
+            stdin,
+            "{}",
+            serde_json::json!({"jsonrpc":"2.0","id":3,"method":"ping","params":{}})
+        )
+        .unwrap();
+    }
+    let mcp_out = child.wait_with_output().unwrap();
+    assert!(mcp_out.status.success(), "{mcp_out:?}");
+    let lines: Vec<serde_json::Value> = String::from_utf8(mcp_out.stdout)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(lines.len(), 4, "expected 4 JSON-RPC responses: {lines:?}");
+    assert_eq!(lines[0]["result"]["isError"], true);
+    assert!(lines[0]["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("escapes MCP workspace"));
+    assert_eq!(lines[1]["result"]["isError"], false);
+    assert!(lines[1]["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("GDA-AUDIO-003"));
+    assert_eq!(lines[2]["error"]["code"], -32600);
+    assert_eq!(lines[3]["id"], 3);
+
+    // 3) SARIF startLine >= 1 (location with :0 omits region)
+    let rep = game.join("review.json");
+    fs::write(
+        &rep,
+        serde_json::json!({
+            "revision": "r1",
+            "reviewer": "qa",
+            "mode": "self-review",
+            "scope": "smoke",
+            "findings": [{
+                "id": "QA-0",
+                "severity": "medium",
+                "status": "open",
+                "summary": "Zero line",
+                "location": "room.gd:0",
+                "evidence": "test",
+                "action": "fix"
+            }]
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let sarif_out = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .current_dir(&game)
+        .args(["report", "review.json", "--sarif"])
+        .output()
+        .unwrap();
+    assert!(sarif_out.status.success(), "{sarif_out:?}");
+    let sarif_json: serde_json::Value = serde_json::from_slice(&sarif_out.stdout).unwrap();
+    assert!(
+        sarif_json["runs"][0]["results"][0]["locations"][0]["physicalLocation"]
+            .get("region")
+            .is_none()
+    );
+
+    // 4) Install --help works cleanly
+    let help_out = Command::new(env!("CARGO_BIN_EXE_gda"))
+        .args(["install", "--help"])
+        .output()
+        .unwrap();
+    assert!(help_out.status.success(), "{help_out:?}");
+
+    fs::remove_dir_all(base).unwrap();
 }
