@@ -37,6 +37,18 @@ This creates a single `2d-gamedev-architect-skill/SKILL.md` under the selected d
 
 With Node and npm, preview discovery using `npx skills add sebakine/2d-gamedev-architect-skill --list`. Installing from the repository root can include unrelated source, tests and artwork. Prefer the ZIP or CLI for a compact installation.
 
+### Compact ZIP
+
+For a new project, choose **one** source. The GitHub command above remains the default. This alternative tracks the latest Pages build of `main` and installs the same skill name from a different URL. Keep your existing installation if you already use GitHub.
+
+```sh
+npx skills@1.13.1 add https://sebakine.github.io/2d-gamedev-architect-skill/2d-gamedev-architect-skill.zip --copy
+```
+
+Choose your agent when prompted. The [compact ZIP](https://sebakine.github.io/2d-gamedev-architect-skill/2d-gamedev-architect-skill.zip) contains one skill with its roles, modules, license and notices. For manual installation, compare the download with its [SHA-256](https://sebakine.github.io/2d-gamedev-architect-skill/2d-gamedev-architect-skill.zip.sha256) and extract the single folder into your agent's skills directory. Use the tagged standalone bundle below for a fixed release or separately selectable specialists.
+
+### Standalone release
+
 For a compact skills.sh copy from the verified ZIP, run the following from the game folder. Replace the path with the extracted standalone ZIP's **gda subfolder**. This installs just the main skill with its bundled roles. To expose the twelve separately selectable specialists, use the complete ZIP instead.
 
 ```sh

@@ -1,4 +1,6 @@
 """Offline consistency checks for the English and Spanish distribution pages."""
+import hashlib
+import zipfile
 import json
 import re
 import unittest
@@ -13,6 +15,26 @@ REPO = "https://github.com/sebakine/2d-gamedev-architect-skill"
 
 
 class DistributionPages(unittest.TestCase):
+    def test_compact_skill(self):
+        name = "2d-gamedev-architect-skill"
+        archive = WEB / f"{name}.zip"
+        entries = (ROOT / "runtime-files.txt").read_text(encoding="utf8").splitlines()
+        self.assertTrue({"SKILL.md", "LICENSE", "NOTICE"}.issubset(entries))
+        self.assertEqual([e for e in entries if Path(e).name == "SKILL.md"], ["SKILL.md"])
+        with zipfile.ZipFile(archive) as bundle:
+            self.assertEqual(bundle.namelist(), [f"{name}/{e}" for e in entries])
+            for entry in entries:
+                self.assertEqual(bundle.read(f"{name}/{entry}"), (ROOT / entry).read_bytes(), entry)
+            self.assertLess(sum(i.file_size for i in bundle.infolist()), 25 * 1024**2)
+        self.assertLess(archive.stat().st_size, 10 * 1024**2)
+        checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
+        self.assertEqual(archive.with_suffix(".zip.sha256").read_text().strip(), f"{checksum}  {archive.name}")
+        for page in ("index.html", "es.html"):
+            text = (WEB / page).read_text(encoding="utf8")
+            for suffix in ("", ".sha256"):
+                self.assertIn(f'href="{archive.name}{suffix}"', text)
+            self.assertIn(f"npx skills add sebakine/{name}", text)
+
     def test_readme_parity(self):
         pages = [(ROOT / name).read_text(encoding="utf8") for name in ("README.md", "README.es.md")]
         def targets(text):

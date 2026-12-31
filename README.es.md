@@ -52,6 +52,7 @@ Elige **un solo método** por proyecto y abre una sesión nueva de tu asistente 
 | Método | Ideal para | Cómo empezar |
 |---|---|---|
 | **CLI `skills.sh`** | Instalación rápida multi-agente en terminal *(revisa con `--list`; la raíz del repo incluye archivos extra — usa ZIP independiente o `gda install` para una copia compacta)* | `npx skills add sebakine/2d-gamedev-architect-skill` |
+| **[ZIP compacto](https://sebakine.github.io/2d-gamedev-architect-skill/2d-gamedev-architect-skill.zip)** | Skill principal de `main` con roles integrados, sin archivos extra del repositorio | [Instalar con la CLI](docs/installation.md#compact-zip) · [SHA-256](https://sebakine.github.io/2d-gamedev-architect-skill/2d-gamedev-architect-skill.zip.sha256) |
 | **[Directorio Oficial de Claude](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory)** | Claude Code, Cowork y Claude apps | Instalación oficial en 1 clic (ciclo de revisión independiente) |
 | **[ZIP independiente (v1.5.0)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.5.0/gda-skills-standalone.zip)** | Cero dependencias (sin Rust, Python ni Node) | Extrae las 13 carpetas (`gda` + 12 `gda-*`) directamente en la carpeta de skills de tu asistente |
 | **[CLI Rust (v1.5.0)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/tag/v1.5.0)** | Auditorías estáticas locales, MCP y actualizaciones | `gda install --host cursor --root .` |

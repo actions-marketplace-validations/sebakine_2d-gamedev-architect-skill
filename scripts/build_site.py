@@ -1,4 +1,6 @@
 """Build the public site from an explicit allowlist."""
+import hashlib
+import zipfile
 import shutil
 import json
 import re
@@ -9,6 +11,21 @@ from site_guides import directory, write_guides
 base = Path(__file__).resolve().parents[1]
 out = base / 'dist/public'
 out.mkdir(parents=True, exist_ok=True)
+# One installable skill from main, independent of the tagged specialist bundle.
+skill = '2d-gamedev-architect-skill'
+archive = out / f'{skill}.zip'
+with zipfile.ZipFile(archive, 'w') as bundle:
+    for entry in (base / 'runtime-files.txt').read_text(encoding='utf8').splitlines():
+        source = base / entry
+        if source.resolve().relative_to(base).as_posix() != entry:
+            raise ValueError(f'Invalid runtime path: {entry}')
+        info = zipfile.ZipInfo(f'{skill}/{entry}')
+        info.create_system = 3
+        info.external_attr = 0o100644 << 16
+        bundle.writestr(info, source.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+archive.with_suffix('.zip.sha256').write_bytes(f'{digest}  {archive.name}\n'.encode('ascii'))
+
 for name in ('style.css', 'site.js'):
     shutil.copy2(base / 'site' / name, out / name)
 for item in (
