@@ -95,11 +95,19 @@ For example, two points per pickup after a restart often means an event listener
 
 </details>
 
+### From an idea to a Game Brief
+
+> Use GDA /pitch. I want a calm fishing game for my phone. Pick the details for me. Show me the first ten seconds and one way to test the idea. No code yet.
+
+If a choice matters, GDA asks one question at a time. If you delegate, you get a short proposal in chat. For example, tap when the float dips. An early tap catches nothing. Ripples make the bite visible with audio off. Try one pond before adding a shop. Approve the build separately.
+
+[Explore the 13 genre guides](genres/) · [Set the creative direction](modules/03-art-audio-spec.md)
+
 ## What can you ask?
 
 | In plain words | Route | What you get |
 |---|---|---|
-| I have a game idea, where do I start? | [`/pitch`](modules/01-discovery-gdd.md) | 2–3 concrete options, engine/art direction with tradeoffs and an approval gate |
+| I have a game idea, where do I start? | [`/pitch`](modules/01-discovery-gdd.md) | One meaningful choice or a brief with adjustable defaults |
 | What can I finish this weekend? | [`/plan`](modules/02-agile-roadmap.md) | One playable milestone with explicit cuts and acceptance tests |
 | Where did we leave off? | [`/resume`](modules/11-resume.md) | Saved decisions or a read-only check of the existing game, followed by one next step |
 | My character clips through walls | [`/debug`](modules/18-debug.md) | Root-cause repro, collision check, minimal fix and regression test |

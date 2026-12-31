@@ -1,8 +1,8 @@
 //! Opt-in bilingual hints. Never execute the requested action or infer approval.
 const HINTS: &[(&str, &str)] = &[
-    ("/pitch","quiero un juego|quiero hacer uno de|i want a game|make my first game|build my first game|create my first game|my first videogame|hacer mi primer juego|crear mi primer juego|mi primer videojuego|build my very first game|empezar un juego|game idea|brainstorm|idea de juego|idea para un juego|crear un juego|hacer un videojuego|hacer un juego|make a game|create a game"),
+    ("/pitch","game brief|resumen de juego|resumen del juego|smart discovery|smart defaults|genre guidance|quiero crear un videojuego|quiero hacer mi primer videojuego|quiero un videojuego|i want to build a game|create my first video game|quiero un juego|quiero hacer uno de|i want a game|make my first game|build my first game|create my first game|my first videogame|hacer mi primer juego|crear mi primer juego|mi primer videojuego|build my very first game|empezar un juego|game idea|brainstorm|idea de juego|idea para un juego|crear un juego|hacer un videojuego|hacer un juego|make a game|create a game"),
     ("/plan","qué falta para terminar|what s left to finish|what is left to finish|roadmap|milestones|choose an engine|hoja de ruta|hitos|motor elegir"),
-    ("/art","art direction|looks flat|looks plastic|dirección artística|se ve plano|parece de plástico"),
+    ("/art","creative direction|dirección creativa|art direction|looks flat|looks plastic|dirección artística|se ve plano|parece de plástico"),
     ("/arch","architecture|state machine|arquitectura|máquina de estados"),
     ("/juice","game feel|sensación de juego|salto se siente flotante|jump feels floaty|controles se sienten pesados|controls feel sluggish|hit feedback|hit stop|impacto de los golpes|sensación de los golpes"),
     ("/narrative","dialogue|story arc|diálogos|arco narrativo"),
@@ -31,6 +31,65 @@ const HINTS: &[(&str, &str)] = &[
     ("/lite","cambiar el color del personaje|change the character color|safe iteration|iteración segura|cambio reversible|reversible change|tiny fix|small patch|arreglo mínimo|parche pequeño"),
 ];
 
+// Only recommend a guide on a single clear match. A theme alone is not a genre.
+const GENRES: &[(&str, &str)] = &[
+    (
+        "boomer-shooter-25d",
+        "boomer shooter|retro fps|shooter 2 5d",
+    ),
+    ("bullet-hell", "bullet hell|danmaku|infierno de balas"),
+    ("card-game", "card game|juego de cartas|juego de naipes"),
+    (
+        "endless-runner",
+        "endless runner|corredor infinito|carrera infinita",
+    ),
+    (
+        "farming-sim",
+        "farming sim|farming simulator|farming game|juego de granja|simulador de granja",
+    ),
+    ("metroidvania", "metroidvania"),
+    (
+        "platformer",
+        "platformer|juego de plataformas|videojuego de plataformas",
+    ),
+    ("puzzle", "puzzle|puzzles|rompecabezas|acertijos"),
+    ("roguelike", "roguelike|roguelite"),
+    ("survival", "survival|supervivencia"),
+    (
+        "top-down-rpg",
+        "top down rpg|rpg cenital|rpg con vista cenital",
+    ),
+    (
+        "tower-defense",
+        "tower defense|tower defence|defensa de torres",
+    ),
+    ("visual-novel", "visual novel|novela visual"),
+];
+
+pub fn genre(text: &str) -> Option<&'static str> {
+    let normalized = fold_diacritics(text);
+    let tokens: Vec<_> = normalized
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let mut found = GENRES
+        .iter()
+        .filter(|(slug, patterns)| normalized == *slug || matches_phrase(&tokens, patterns));
+    let (slug, _) = found.next()?;
+    found.next().is_none().then_some(*slug)
+}
+
+fn matches_phrase(words: &[&str], patterns: &str) -> bool {
+    patterns.split('|').any(|pattern| {
+        let folded = fold_diacritics(pattern);
+        let tokens: Vec<_> = folded.split_whitespace().collect();
+        !tokens.is_empty()
+            && words
+                .windows(tokens.len())
+                .any(|window| window == tokens.as_slice())
+    })
+}
+
 fn fold_diacritics(text: &str) -> String {
     text.to_lowercase()
         .chars()
@@ -48,7 +107,14 @@ fn fold_diacritics(text: &str) -> String {
 
 // Only remove complete, bounded editing restrictions. Other negations stay intact.
 fn read_only_clause<'a>(words: &'a [&'a str]) -> (&'a [&'a str], bool) {
+    // Input has already been folded to lowercase without accents.
     for clause in [
+        "sin programar todavia",
+        "sin programar",
+        "without coding yet",
+        "sin escribir codigo",
+        "without writing code",
+        "no code yet",
         "en modo de solo lectura",
         "solo lectura",
         "read only",
@@ -94,6 +160,8 @@ pub fn parse(text: &str) -> Result<(&'static str, bool), String> {
     let (words, read_only) = read_only_clause(&words);
     // Keep negations conservative except for explicit beginner or symptom phrases.
     let words = match words {
+        [task @ .., "pero", "no", "se", "por", "donde", "empezar"]
+        | [task @ .., "but", "i", "don", "t", "know", "where", "to", "start"] => task,
         ["nunca", "he", "hecho", "videojuegos", "quiero", ..]
         | ["no", "se", "programar", "y", "quiero", ..]
         | ["nunca", "he", "programado", "y", "quiero", ..] => &words[4..],
@@ -130,21 +198,31 @@ pub fn parse(text: &str) -> Result<(&'static str, bool), String> {
     }
     let matches: Vec<_> = HINTS
         .iter()
-        .filter(|(_, patterns)| {
-            patterns.split('|').any(|pattern| {
-                let folded = fold_diacritics(pattern);
-                let tokens: Vec<_> = folded.split_whitespace().collect();
-                !tokens.is_empty()
-                    && words
-                        .windows(tokens.len())
-                        .any(|window| window == tokens.as_slice())
-            })
-        })
+        .filter(|(_, patterns)| matches_phrase(words, patterns))
         .map(|(route, _)| *route)
         .collect();
     // A HUD can be the subject of a task. Never decide between separate actions.
     let route = match matches.as_slice() {
         [only] => *only,
+        [] if matches_phrase(words, "quiero un|quiero una|i want a|i want an")
+            && genre(text).is_some() =>
+        {
+            "/pitch"
+        }
+        ["/pitch", "/art"]
+            if matches_phrase(words, "game brief|resumen del juego|resumen de juego") =>
+        {
+            "/pitch"
+        }
+        ["/pitch", "/optimize"]
+            if matches_phrase(words, "retro fps")
+                && !matches_phrase(
+                    words,
+                    "frame pacing|stuttering|rendimiento|tirones|va lento|runs slowly",
+                ) =>
+        {
+            "/pitch"
+        }
         ["/ui", action] | [action, "/ui"]
             if matches!(*action, "/pitch" | "/review" | "/lite")
                 && words.contains(&"hud")
@@ -197,6 +275,19 @@ fn field_requests() {
         let (route, prompt) = row.split_once('\t').unwrap();
         assert_eq!(suggest(prompt).unwrap_or("-"), route, "{prompt}");
     }
+}
+
+#[test]
+fn discovery_restrictions() {
+    for prompt in [
+        "Quiero un juego de pesca. Elige tú. Sin programar todavía.",
+        "Sin escribir codigo, quiero una novela visual",
+        "Quiero crear un videojuego sin escribir código",
+        "Game brief for a puzzle. No code yet.",
+    ] {
+        assert_eq!(parse(prompt).unwrap(), ("/pitch", true), "{prompt}");
+    }
+    assert!(parse("No quiero un juego de pesca sin programar todavía").is_err());
 }
 
 #[test]

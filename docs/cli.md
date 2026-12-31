@@ -107,6 +107,8 @@ When a single game is detected without saved state, `/resume` recovers context f
 
 An explicit read-only phrase at either end, such as “without edits” or “sin cambiar archivos”, adds `"read_only": true` to the CLI and MCP routing result. Keep this restriction when passing the original goal to the assistant. This flag is advisory. Its absence never grants write access. A HUD can be the subject of a visual review or small patch. For separate actions choose one phase first.
 
+For a pitch, try `gda next . --intent "Game brief for a puzzle without writing code"`. The optional `genre_guide` field points to one bundled guide. Saved Genre takes priority. An unfamiliar or mixed genre can leave the field absent. The assistant can read the opening section via `gda://genre/puzzle` or the skill folder. This hint never sets a genre, starts a build or writes a brief.
+
 ## PNG audit
 
 Run from the game root. Check `gda --help` for availability. The local Rust command reads one PNG at a time. It never edits assets or writes an index.

@@ -388,7 +388,14 @@ pub fn inspect(
 
 pub fn intent_data(root: &Path, text: &str) -> Result<Value, String> {
     let (phase, read_only) = crate::intent::parse(text)?;
-    let mut data = next_data(root, Some(phase))?;
+    let (mut data, state) = route_snapshot(root, Some(phase))?;
+    if phase == "/pitch" && data["route"] == phase {
+        let saved = state.as_ref().and_then(|s| s["Genre"].as_str());
+        let source = saved.filter(|g| *g != "undecided").unwrap_or(text);
+        if let Some(slug) = crate::intent::genre(source) {
+            data["genre_guide"] = json!(format!("genres/{slug}/GUIDE.md"));
+        }
+    }
     if read_only {
         data["read_only"] = json!(true);
     }

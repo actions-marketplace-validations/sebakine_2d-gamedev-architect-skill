@@ -171,6 +171,48 @@ class PhaseOne(unittest.TestCase):
         self.assertIn("error", self.rpc("prompts/get", name="prototype"))
         self.assertIn("error", self.rpc("prompts/get", name="pitch", arguments={"root": 1}))
 
+    def test_discovery_guides_and_saved_choice(self):
+        examples = {
+            "platformer": "juego de plataformas", "puzzle": "rompecabezas",
+            "top-down-rpg": "RPG cenital", "bullet-hell": "bullet hell",
+            "boomer-shooter-25d": "retro FPS", "endless-runner": "endless runner",
+            "card-game": "juego de cartas", "roguelike": "roguelike",
+            "metroidvania": "metroidvania", "visual-novel": "novela visual",
+            "farming-sim": "farming game", "survival": "supervivencia",
+            "tower-defense": "tower defense",
+        }
+        self.assertEqual(set(examples), {p.parent.name for p in (BASE / "genres").glob("*/GUIDE.md")})
+        for slug, label in examples.items():
+            with self.subTest(genre=slug):
+                goal = "Game Brief: " + label + ". No code yet."
+                data = json.loads(self.cli("next", "--intent", goal))
+                self.assertEqual(data["route"], "/pitch")
+                self.assertTrue(data["read_only"])
+                self.assertEqual(data["genre_guide"], f"genres/{slug}/GUIDE.md")
+                self.assertEqual(json.loads(self.tool("gda_next", intent=goal)["content"][0]["text"]), data)
+                resource = self.rpc("resources/read", uri=f"gda://genre/{slug}")
+                guide = resource["result"]["contents"][0]["text"]
+                first, reference = guide.split("## Implementation reference")
+                for field in ("Choice", "Default", "Watch for", "Check"):
+                    self.assertIn(f"- {field} — ", first)
+                self.assertTrue(reference.strip())
+
+        for goal in ("Quiero hacer un videojuego, pero no sé por dónde empezar",
+                     "I want to make a game but I don't know where to start",
+                     "Quiero un juego de pesca", "Game brief for a puzzle platformer"):
+            data = json.loads(self.cli("next", "--intent", goal))
+            self.assertEqual(data["route"], "/pitch")
+            self.assertNotIn("genre_guide", data)
+        self.assertEqual(json.loads(self.cli("next", "--intent", "Dirección creativa"))["route"], "/art")
+        self.cli("next", "--intent", "No quiero un juego de plataformas", code=2)
+        self.assertEqual(list(self.root.iterdir()), [])
+        self.cli("state", "init")
+        self.cli("state", "set", "Genre=card-game", "Locked=Genre")
+        before = self.state.read_bytes()
+        data = json.loads(self.cli("next", "--intent", "Game brief for a platformer"))
+        self.assertEqual(data["genre_guide"], "genres/card-game/GUIDE.md")
+        self.assertEqual(before, self.state.read_bytes())
+
     def test_mcp_template_contents(self):
         resources = self.rpc("resources/list")["result"]["resources"]
         uris = {item["uri"] for item in resources}

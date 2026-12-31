@@ -95,11 +95,19 @@ Por ejemplo, si al reiniciar cada moneda suma dos puntos, suele quedar un evento
 
 </details>
 
+### De una idea a un resumen jugable
+
+> Usa GDA /pitch. Quiero un juego de pesca relajante para el móvil. Elige tú los detalles. Muéstrame los primeros diez segundos y una forma de probar la idea. Sin programar todavía.
+
+Si falta una decisión importante, GDA pregunta de una en una. Si delegas, recibes una propuesta breve en el chat. Por ejemplo, toca la pantalla cuando se hunda el flotador. Si te adelantas, el pez escapa. Las ondas avisan de la picada incluso sin sonido. Prueba primero un estanque y deja la tienda para después. La programación se aprueba por separado.
+
+[Explorar las 13 guías de género](genres/) · [Definir la dirección creativa](modules/03-art-audio-spec.md)
+
 ## ¿Qué puedo pedirle?
 
 | En tus palabras | Ruta | Qué obtienes |
 |---|---|---|
-| Tengo una idea de juego, ¿por dónde empiezo? | [`/pitch`](modules/01-discovery-gdd.md) | 2–3 opciones concretas, motor/arte con evidencia y compuerta de aprobación |
+| Tengo una idea de juego, ¿por dónde empiezo? | [`/pitch`](modules/01-discovery-gdd.md) | Una decisión importante o un resumen con opciones ajustables |
 | ¿Qué puedo terminar este fin de semana? | [`/plan`](modules/02-agile-roadmap.md) | Un hito jugable con recortes explícitos y criterios de aceptación |
 | ¿Dónde quedamos? | [`/resume`](modules/11-resume.md) | Decisiones guardadas o revisión del juego en modo de solo lectura y un próximo paso |
 | Mi personaje atraviesa las paredes | [`/debug`](modules/18-debug.md) | Reproducción de causa raíz, revisión de colisiones, arreglo mínimo y test |

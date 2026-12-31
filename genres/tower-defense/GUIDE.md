@@ -1,5 +1,14 @@
 # tower-defense
 
+## First play
+
+- Choice — Choose where to build or when to upgrade?
+- Default — Show the path and offer two tower positions before the first wave so placement matters.
+- Watch for — Starting the wave before showing range.
+- Check — Preview both ranges. Cancelling costs nothing and a confirmed tower fires only within range.
+
+## Implementation reference
+
 Slice: Defend one path against three escalating waves using two distinct tower roles. Separate path/grid occupancy, wave scheduler, targeting priority and economy ledger from projectile visuals.
 
 - **Pathing & placement invariants:** Validate tile buildability atomically against path blockage (if mazing is allowed, reject any placement that leaves zero path from spawn to goal). Recompute flow fields or waypoints only on grid mutation.

@@ -1,5 +1,14 @@
 # bullet-hell
 
+## First play
+
+- Choice — Survive a pattern or brush bullets for points?
+- Default — Show one slow ring with a clear gap before adding scoring.
+- Watch for — A hit area larger than its visible marker.
+- Check — Pass the gap untouched. A near miss outside the core costs no health.
+
+## Implementation reference
+
 Slice: Survive a 45-second radial and aimed wave sequence with graze scoring. Separate fixed-tick bullet pool, pattern emitters and player/graze hitboxes from sprite rendering.
 
 - **Hitbox & readability invariants:** Keep the player's lethal core visibly marked and smaller than the sprite silhouette (typically 25–40% of body width), surrounded by a larger graze sensor. High-contrast bullet silhouettes must read clearly over muted scrolling backgrounds.

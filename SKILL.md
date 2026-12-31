@@ -5,7 +5,7 @@ description: Guide a 2D or 2.5D game from idea co-creation to release in Godot 4
 
 # Route one phase
 
-Resolve engine conflicts first. `gda next ROOT` suggests a route. Prefer explicit route, intent, then saved Phase (`/resume`). First Game → /pitch, Playtest → /playtest, Game Doctor → /doctor, Visual Review → /review, Game Feel → /juice, Safe Iteration → /lite. Otherwise use /doctor for engine markers or GDD, /pitch for a new game. Never require commands. Read only the matching module in `routes.json`.
+Resolve engine conflicts first. `gda next ROOT` suggests a route. Prefer explicit route, intent, then saved Phase (`/resume`). First Game, discovery or Game Brief → /pitch, Creative Direction → /art, Playtest → /playtest, Game Doctor → /doctor, Visual Review → /review, Game Feel → /juice, Safe Iteration → /lite. Otherwise use /doctor for engine markers or GDD, /pitch for a new game. Never require commands. Read only the matching module in `routes.json`.
 
 ## Working rules
 
@@ -18,7 +18,7 @@ Resolve engine conflicts first. `gda next ROOT` suggests a route. Prefer explici
 
 Use existing game `docs/STATE.md` for decisions. Without it, inspect the relevant scene, owner and closest test. Confirm uncertain scope before changes. Never require initialization for an existing game. Search relevant lessons or existing index entries only when needed. For ongoing projects with agreed tracking, update changed decisions at handoff (≤30 unique `key=value` lines). When tracking lessons, record reusable prevention once in `docs/LESSONS.md`. Never store secrets.
 
-For a new game co-create 2–3 options, recommend engine and art/audio direction with reasons. Wait for explicit approval before locking decisions or coding. Reopen locks only with consent. Resolve missing loop, win/loss, slice, cadence or contracts via `/pitch`, `/plan` or `/arch` before implementation. Use typed components, composition, FSMs and domain events with clear ownership (≤2 marker families/script). Check cycles and hot loops. Keep grayboxes in `/prototype`. Never ship placeholder art or sound.
+Offer one choice or a provisional brief if delegated. Preserve approved creative principles across phases. Flag conflicts and offer a compatible alternative before changing direction. Wait for explicit approval before locking decisions or coding. Reopen locks only with consent. Resolve missing loop, win/loss, slice, cadence or contracts via `/pitch`, `/plan` or `/arch` before implementation. Use typed components, composition, FSMs and domain events with clear ownership (≤2 marker families/script). Check cycles and hot loops. Keep grayboxes in `/prototype`. Never ship placeholder art or sound.
 
 For playable milestones inspect actual play, rendered frames, sound, resets and performance. Report pass/fail/untested by area with evidence. Never infer fun from automated tests. Block release on crashes, lost progress or unreachable goals. Label solo checks `self-review`. Never claim unobserved results.
 

@@ -1,5 +1,14 @@
 # visual-novel
 
+## First play
+
+- Choice — Change a relationship or reveal a secret?
+- Default — Give one choice a visible reaction in the next line so the player can see its effect.
+- Watch for — Different buttons that always produce identical consequences.
+- Check — Replay both choices. Check the reaction, the ending and that a new story clears the earlier choice.
+
+## Implementation reference
+
 Slice: Play a branching dialogue scene with two tracked relationship/story flags and two distinct endings. Separate the dialogue graph, condition evaluator, flag store and localization table from portrait/textbox presentation.
 
 - **Graph & reachability invariants:** Store nodes, speaker IDs, conditions and choice targets in structured data (`json`/`csv`), never hardcoded UI scripts. Validate statically that every jump target exists, every ending is reachable from valid flag assignments and no unintended infinite loops exist.

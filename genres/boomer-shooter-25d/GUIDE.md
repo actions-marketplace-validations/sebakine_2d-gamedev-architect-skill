@@ -1,5 +1,14 @@
 # boomer-shooter-25d
 
+## First play
+
+- Choice — Dodge a visible shot or race a closing door?
+- Default — Start with one slow shot so movement teaches the dodge.
+- Watch for — A damage cue hidden behind the weapon.
+- Check — Strafe past the shot unharmed. The exit stays shut until the last seal.
+
+## Implementation reference
+
 Slice: Strafe and dash through a torchlit 2.5D corridor arena, eliminate telegraphed billboard enemies, collect three key seals and extract through a gated exit portal. Keep 2D XZ collision, projectiles, enemy AI and gate rules strictly separate from 3D corridor meshes, HUD and audio.
 
 - **Movement & collision invariants:** Resolve circle-vs-tile-grid sliding independently on X and Z axes so players never clip corners; normalize diagonal strafe vectors; gate dash bursts with explicit duration, cooldown and brief invulnerability frames (`i-frames`). Support both mouse-look (with clean `Esc` cursor release) and keyboard turn (`Q/E` or arrows).

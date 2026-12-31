@@ -2,6 +2,10 @@
 
 Roles: `technical-artist` + `shader-vfx-artist` + `sound-designer`. Present direction in chat; write `docs/ART_AUDIO.md` when requested or locking the chosen visual track, asset pipeline, lighting/shader bar, texture/audio budgets and import presets before producing final assets.
 
+## Creative Direction
+
+Reuse up to three approved principles from chat or the brief. Connect each to a player action, visual cue, sound and test at play size. For quiet exploration, pair a steady outline with a soft note. Verify it works muted. Offer an alternative for conflicts. For advice only stop before asset production.
+
 ## Anti-Coder-Art Standard
 Placeholder rectangles (`ColorRect`), script-drawn ASCII pixel grids and single-oscillator sine beeps are allowed **only inside `/prototype` graybox**. Never present graybox geometry or flat unlit shapes as a finished vertical slice when the host has image generation, sprite-processing tools, shaders or licensed asset packs available.
 
