@@ -77,6 +77,9 @@ Use these prompts with the skill from this repository. The offline CLI suggests 
 | **First Game** · `/pitch` | “I want a first game about catching stars. Suggest one screen and one button. Wait for my approval, then make it playable offline and show me how to retry.” |
 | **Playtest** · `/playtest` | “Test my game from a clean start. Win, lose and restart twice. Tell me what failed and what you couldn't test. Leave the code alone.” |
 | **Game Doctor** · `/doctor` | “Each coin scores twice after a retry. Check the smallest reproduction, find evidence and tell me what to check before editing.” |
+| **Visual Review** · `/review` | “Review my screenshots at phone size. Which cue is hardest to see, where and why? Suggest one fix.” |
+| **Game Feel** · `/juice` | “The jump feels floaty. Compare the same jump before and after one change. Preserve peak height.” |
+| **Safe Iteration** · `/lite` | “Make one reversible change to increase text size. Check that the longest label fits. Tell me exactly how to undo it.” |
 
 ## Try your first review
 

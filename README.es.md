@@ -77,6 +77,9 @@ Prueba estos mensajes con la skill de este repositorio. La CLI local sugiere una
 | **First Game** · `/pitch` | «Quiero crear mi primer juego sobre atrapar estrellas. Propón una pantalla y un botón. Espera mi aprobación, hazlo jugable sin conexión y enséñame a reiniciar». |
 | **Playtest** · `/playtest` | «Prueba mi juego desde cero. Gana, pierde y reinicia dos veces. Dime qué falló y qué quedó sin probar. Deja el código intacto». |
 | **Game Doctor** · `/doctor` | «Cada moneda puntúa dos veces al reiniciar. Busca la forma más corta de reproducirlo y dime qué revisarías antes de editar». |
+| **Visual Review** · `/review` | «Revisa mis capturas a tamaño de móvil. ¿Qué señal cuesta más ver, dónde y por qué? Propón una corrección». |
+| **Game Feel** · `/juice` | «El salto se siente flotante. Compara el mismo salto antes y después de un cambio. Conserva la altura máxima». |
+| **Safe Iteration** · `/lite` | «Haz un cambio reversible para agrandar el texto. Comprueba que cabe la etiqueta más larga y dime cómo deshacerlo». |
 
 ## Tu primera revisión
 

@@ -2,6 +2,14 @@
 
 For a focused review, inspect the requested change and one adjacent risk. Return findings in chat, ordered by player impact, with location, reproduction, evidence and the smallest useful test. Preserve files. Only generate a reviewer bundle for an explicitly requested formal review.
 
+## Visual Review
+
+Start with the player's next decision. On a real frame, identify the player, threat, goal and most important UI cue before reading the code. If all you have is source, request one capture at target size or capture it when authorized. Mark visual quality untested until seen.
+
+- Inspect at actual play size. Compare the quiet and busiest moments if available. Check foreground separation, overlapping effects, readable text, safe edges and whether color alone carries meaning. On touch screens check finger coverage. Use only relevant checks.
+- Point to one location and consequence, e.g. “The white timer disappears against the top-right cloud, hiding the deadline.” Suggest the smallest correction, such as a dark backing. Preserve the art direction.
+- Retest the same scene, camera and viewport. For motion or flashing require a sequence. One still cannot prove timing. Report the top issue first and separate observed obstacles from taste. For a focused review stop here.
+
 For a playable milestone use one compact table. Mark each row pass, fail or untested with build, target and evidence. A missing capture is untested. Never average away a blocker.
 
 | Area | Observe |

@@ -1,24 +1,24 @@
 //! Opt-in bilingual hints. Never execute the requested action or infer approval.
 const HINTS: &[(&str, &str)] = &[
-    ("/pitch","make my first game|build my first game|create my first game|my first videogame|hacer mi primer juego|crear mi primer juego|mi primer videojuego|game idea|brainstorm|idea de juego|idea para un juego|crear un juego|hacer un videojuego|hacer un juego|make a game|create a game"),
+    ("/pitch","make my first game|build my first game|create my first game|my first videogame|hacer mi primer juego|crear mi primer juego|mi primer videojuego|build my very first game|empezar un juego|game idea|brainstorm|idea de juego|idea para un juego|crear un juego|hacer un videojuego|hacer un juego|make a game|create a game"),
     ("/plan","roadmap|milestones|choose an engine|hoja de ruta|hitos|motor elegir"),
     ("/art","art direction|looks flat|looks plastic|dirección artística|se ve plano|parece de plástico"),
     ("/arch","architecture|state machine|arquitectura|máquina de estados"),
-    ("/juice","game feel|hit feedback|hit stop|impacto de los golpes|sensación de los golpes"),
+    ("/juice","game feel|sensación de juego|salto se siente flotante|jump feels floaty|controles se sienten pesados|controls feel sluggish|hit feedback|hit stop|impacto de los golpes|sensación de los golpes"),
     ("/narrative","dialogue|story arc|diálogos|arco narrativo"),
     ("/ui","hud|menu layout|menús|interfaz"),
     ("/qa","regression tests|test plan|pruebas de regresión|plan de pruebas"),
     ("/security","security review|secret leaks|revisión de seguridad|filtración de secretos"),
     ("/start","initialize gda|set up gda|inicializa gda|configura gda"),
     ("/resume","where we left off|resume work|donde quedamos|retoma el trabajo"),
-    ("/doctor","game doctor|diagnose my game|diagnostica mi juego|revisa qué falla en mi juego|existing project|diagnose my project|proyecto existente|diagnostica mi proyecto"),
-    ("/review","code review|review my code|revisión de código|revisa mi código"),
+    ("/doctor","game doctor|diagnose my game|diagnostica mi juego|qué falla en mi juego|what s wrong with my game|what is wrong with my game|existing project|diagnose my project|proyecto existente|diagnostica mi proyecto"),
+    ("/review","visual review|revisión visual|review my screenshots|revisa mis capturas|revisa el aspecto visual|code review|review my code|revisión de código|revisa mi código"),
     ("/prototype","prototype|greybox|prototipo|caja gris"),
     ("/level","level design|design a level|diseño de niveles|diseña un nivel"),
     ("/balance","difficulty curve|balance the economy|curva de dificultad|equilibra la economía"),
     ("/optimize","fps|stuttering|frame pacing|tirones|rendimiento|va lento|runs slowly"),
     ("/debug","crashes|through walls|debug|se cierra|atraviesa las paredes|depura|atraviesa el suelo|se cae por el suelo|falls through the floor|falls through the ground|se duplica el daño al reiniciar|damage doubles after restart|se queda pegado a la pared|gets stuck on walls|reinicio gano el doble de puntos|score doubles when i restart|se me borró la partida|progress disappears"),
-    ("/playtest","playtest|test my first game|prueba mi primer juego|test my game|try my game|prueba mi juego|probar mi juego|prueba mi videojuego|player feedback|prueba con jugadores|opiniones de jugadores"),
+    ("/playtest","playtest|test my first game|prueba mi primer juego|test my game|try my game|prueba mi juego|probar mi juego|prueba mi videojuego|win and restart|ganar y reiniciar|player feedback|prueba con jugadores|opiniones de jugadores"),
     ("/refactor","refactor|split this script|refactoriza|divide este script"),
     ("/save","save game|save system|save files|partida guardada|sistema de guardado"),
     ("/export","export|build for android|exportar|exporta|compilar para android"),
@@ -28,7 +28,7 @@ const HINTS: &[(&str, &str)] = &[
     ("/resolve","resolve findings|triage findings|resolver hallazgos|prioriza los hallazgos"),
     ("/audit","audit the build|build audit|audita la compilación|auditoría de la build"),
     ("/bootstrap","document this game|bootstrap docs|documenta este juego|genera la documentación"),
-    ("/lite","tiny fix|small patch|arreglo mínimo|parche pequeño"),
+    ("/lite","safe iteration|iteración segura|cambio reversible|reversible change|tiny fix|small patch|arreglo mínimo|parche pequeño"),
 ];
 
 fn fold_diacritics(text: &str) -> String {
@@ -58,7 +58,8 @@ pub fn suggest(text: &str) -> Result<&'static str, String> {
         .collect();
     // Keep negations conservative except for explicit beginner or symptom phrases.
     let words = match words.as_slice() {
-        ["no", "se", "programar", "y", "quiero", rest @ ..] => rest,
+        ["no", "se", "programar", "y", "quiero", rest @ ..]
+        | ["nunca", "he", "programado", "y", "quiero", rest @ ..] => rest,
         ["i", "can", "t", "code", "and", "want", "to", rest @ ..]
         | ["i", "cannot", "code", "and", "want", "to", rest @ ..] => rest,
         ["first", "game"] | ["my", "first", "game"] | ["mi", "primer", "juego"] => {
@@ -124,6 +125,14 @@ fn bilingual_corpus() {
     assert_eq!(suggest("Mi juego parece de plástico").unwrap(), "/art");
     assert_eq!(suggest("revisa mi codigo").unwrap(), "/review");
     assert_eq!(suggest("diseno de niveles").unwrap(), "/level");
+}
+
+#[test]
+fn player_requests() {
+    for row in include_str!("../tests/evaluations/player-intents.tsv").lines() {
+        let (route, prompt) = row.split_once('\t').unwrap();
+        assert_eq!(suggest(prompt).unwrap_or("-"), route, "{prompt}");
+    }
 }
 
 #[test]

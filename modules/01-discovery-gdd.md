@@ -4,20 +4,20 @@ Use the facts already given. For a mixed design, architecture and art brief, sta
 
 ## First Game — one playable screen
 
-For a first playable game, use the choice below only if the core action is missing. Skip the full design process unless requested. Keep an existing engine and respect its project gates. For a new standalone game, propose one short chat plan:
+For a first standalone game skip the full GDD unless requested. Reuse answers. If the action is missing, offer the choice below. Propose in chat:
 
-- Picture the opening ten seconds. Show the goal, first input and immediate feedback. Pick one genre-specific decision (e.g. tap to jump vs hold to jump higher). Recommend a default. Reuse answers.
-- Agree on start, obstacle, win, loss and retry, or a natural endpoint for open play. Defer one extra feature. For desktop with no tools, suggest a self-contained HTML file with styled visuals and sound after input. For touch, include visible controls.
-- Cover scope and ownership inline. One round, one update loop owns rules and resets, input sends actions, rendering reads state. Ask once for explicit approval to build that plan. If already approved, proceed. A request for ideas alone stops here.
+- Opening ten seconds, one control, feedback, obstacle, goal, loss and retry (or open-play milestone). Defer one feature.
+- For offline desktop suggest styled, self-contained HTML with sound after input. On touch show controls.
+- One loop owns rules and resets. Input sends actions, rendering reads state. Ask once for explicit build approval unless already given. Stop for ideas alone.
 
-Only for that approved standalone game in an empty destination, build it here without another module or planning files. Open the actual file offline, inspect a rendered frame, try the first input, reject a premature win, reach each ending and restart twice. Check for duplicate responses. Give the exact file, first move, expected change, retry and one question about feel. Mark anything unobserved as untested with a manual check. Stop after handoff. For an existing project follow normal planning and implementation gates instead.
+Only with approval and an empty destination, build here without extra modules or planning files. Open offline, inspect a frame, try input, reject early wins, reach each ending and restart twice checking for duplicate events. Give file, first move, expected change, retry, one feel question and manual checks for untested behavior. Stop. For existing projects retain engine and normal implementation gates.
 
 ## Step 1 — Plain-language discovery & brainstorming (zero jargon)
 For a first game or “I have no idea”, start with one concrete choice in the user's language. Offer two versions of the same small scene, recommend one, then ask one question and wait. Example in Spanish:
 
 > Un gatito cruza tejados. Podemos hacer que salte los huecos con un toque o que cambie de dirección para esquivar palomas. Empezaría con los saltos porque podrás probarlos con un solo botón. ¿Prefieres saltar o esquivar?
 
-Keep their theme. If they delegate the choice, propose one screen, one action, a visible goal, a way to lose and an immediate retry. Show what the first ten seconds look like and one feature to save for later. Explain any technical choice through its effect on playing or sharing. Collect missing details over turns. Leave engine jargon, scoring and schedules out of this first reply. For experienced creators, go straight to unresolved tradeoffs.
+Keep their theme. If choices are delegated use the defaults above. Explain technical tradeoffs through play or sharing. Skip jargon, schedules and scoring initially. For experts focus on unresolved tradeoffs.
 
 Otherwise ask at most three missing questions about the player's repeated action, win/loss, references, platform, style or time budget. Offer 2–3 concrete twists with tradeoffs.
 
