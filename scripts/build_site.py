@@ -44,20 +44,23 @@ def build_page(lang: str, filename: str) -> None:
         page = page.replace('lang="en"', 'lang="es"').replace('#readme', '/blob/main/README.es.md')
         page = page.replace('href="es.html">Español', 'href="./">English')
     title = (
-        'GameDev Architect (GDA) | Skill de Inteligencia Artificial para Videojuegos 2D y 2.5D'
+        '2D GameDev Architect (GDA) | Skill de IA para videojuegos · sebakine'
         if es else
-        'GameDev Architect (GDA) | AI Coding Agent Skill for 2D & 2.5D Game Development'
+        '2D GameDev Architect (GDA) | AI game development skill · sebakine'
     )
     description = (
-        'Skill open source de inteligencia artificial para crear, depurar y probar videojuegos 2D y 2.5D en Godot 4, Unity, Phaser, KAPLAY y Bevy (Rust) con 12 especialistas, CLI Rust y MCP — en mejora continua.'
+        'Crea tu primer videojuego 2D o 2.5D con IA o revisa un proyecto de Godot 4, Unity, Phaser, KAPLAY o Bevy. Descarga GDA y prueba los ejemplos en GitHub.'
         if es else
-        'Open-source AI coding agent skill to design, build, debug and verify 2D & 2.5D games in Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust) with 12 studio roles, offline Rust CLI & MCP — continuously benchmarked and improved.'
+        'Build your first 2D or 2.5D game with AI or debug an existing Godot 4, Unity, Phaser, KAPLAY or Bevy project. Download GDA and explore the games on GitHub.'
     )
     canonical = url + (filename if es else '')
     schema = {
         '@context': 'https://schema.org',
         '@type': 'SoftwareSourceCode',
-        'name': 'GDA · GameDev Architect',
+        'name': '2D GameDev Architect',
+        'alternateName': ['GDA', 'GameDev Architect'],
+        'version': version,
+        'runtimePlatform': ['Claude Code', 'Codex', 'Antigravity', 'Cursor', 'Windsurf', 'Gemini CLI'],
         'url': canonical,
         'codeRepository': repo,
         'description': description,
@@ -66,7 +69,7 @@ def build_page(lang: str, filename: str) -> None:
         'inLanguage': lang,
         'programmingLanguage': ['Rust', 'Python'],
         'license': repo + '/blob/main/LICENSE',
-        'author': {'@type': 'Person', 'name': 'sebakine'},
+        'author': {'@type': 'Person', 'name': 'sebakine', 'url': 'https://github.com/sebakine'},
     }
     head = f"""<title>{title}</title>
 <meta name="description" content="{description}">
@@ -79,13 +82,20 @@ def build_page(lang: str, filename: str) -> None:
 <meta property="og:image" content="{image}">
 <meta property="og:image:width" content="1408">
 <meta property="og:image:height" content="768">
-<meta property="og:image:alt" content="GameDev Architect (GDA) — Pixel-art twilight rooftop studio with AI companion">
+<meta property="og:image:alt" content="{'Estudio de videojuegos al anochecer en pixel art' if es else 'Pixel art game studio at dusk'}">
+<meta property="og:site_name" content="2D GameDev Architect (GDA)">
+<meta name="twitter:title" content="{title}">
+<meta name="twitter:description" content="{description}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{image}">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}">
 <meta property="og:url" content="{canonical}">
 <script type="application/ld+json">{json.dumps(schema, ensure_ascii=False)}</script>"""
+    if not es:
+        head += """
+<meta name="google-site-verification" content="Jpy2JbnmzGuqzbxcwKuL05W6TaSy6dWXVKFt2c_fw1k">
+<meta name="msvalidate.01" content="7BE25BE7A0BB864FCF86694BF5BA2E1D">"""
     page = re.sub(r'<title>.*?name="description"[^>]+>', lambda _: head, page, flags=re.S)
     cards = []
     for route, path in routes.items():
@@ -101,7 +111,7 @@ build_page('en', 'index.html')
 build_page('es', 'es.html')
 (out / 'sitemap.xml').write_text(f"""<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>{url}</loc></url><url><loc>{url}es.html</loc></url></urlset>""", encoding='utf8')
-(out / 'llms.txt').write_text(f"""# GDA — GameDev Architect (AI Coding Agent Skill for Game Development)
+(out / 'llms.txt').write_text(f"""# 2D GameDev Architect (GDA) by sebakine
 
 > Apache-2.0-licensed AI coding agent skill for 2D and 2.5D game development with Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust). Built for Claude Code, Codex, Antigravity, Cursor, Windsurf and Gemini CLI.
 > Skill open source de inteligencia artificial para diseñar, programar, depurar y probar videojuegos 2D y 2.5D — en desarrollo activo y mejora continua con benchmarks reales A/B.

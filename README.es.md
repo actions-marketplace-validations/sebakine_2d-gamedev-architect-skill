@@ -1,7 +1,7 @@
 <div align="center">
 
 <img src="assets/branding/gda.svg" width="72" alt="GDA">
-<h1>GameDev Architect (GDA)</h1>
+<h1>2D GameDev Architect (GDA)</h1>
 <strong>Skill open source de Inteligencia Artificial para crear videojuegos 2D y 2.5D</strong>
 
 [English](README.md) · [Español](README.es.md) · [Qué hace GDA](#workflow) · [Instalación](#install) · [Juegos reales](#showcase) · [Benchmarks](docs/evaluation.md) · [29 Rutas](docs/commands.md) · [Web](https://sebakine.github.io/2d-gamedev-architect-skill/es.html)
@@ -12,7 +12,7 @@
 
 ![Ilustración pixel-art de GameDev Architect: un desarrollador indie frente a dos monitores creando videojuegos 2D y 2.5D junto a un dron compañero de inteligencia artificial bajo un cielo nocturno.](assets/branding/hero-studio.jpg)
 
-**GameDev Architect (GDA) es una skill de Inteligencia Artificial (IA) y verificador local en Rust** que convierte a **Claude Code, Codex, Antigravity, Cursor y Windsurf** en un estudio disciplinado de videojuegos 2D y 2.5D para **Godot 4, Unity, Phaser, KAPLAY y Bevy (Rust)**.
+**2D GameDev Architect (GDA)** es una skill de IA de código abierto creada por [sebakine](https://github.com/sebakine) para desarrollar videojuegos 2D y 2.5D en **Godot 4, Unity, Phaser, KAPLAY y Bevy (Rust)**. Crea tu [primer prototipo jugable](docs/getting-started.md) con Claude Code, Codex, Antigravity, Cursor o Windsurf. ¿Ya tienes un juego? Usa la [CLI local en Rust](docs/cli.md) para revisar dependencias, transparencias de sprites y saturación de audio.
 
 ```bash
 npx skills add sebakine/2d-gamedev-architect-skill

@@ -27,6 +27,27 @@ class DistributionPages(unittest.TestCase):
                 if href.startswith("#"):
                     self.assertIn(f'id="{href[1:]}"', text)
 
+    def test_search_metadata(self):
+        base = "https://sebakine.github.io/2d-gamedev-architect-skill/"
+        for lang, path in (("en", ""), ("es", "es.html")):
+            page = (WEB / (path or "index.html")).read_text(encoding="utf8")
+            head = page.split("</head>")[0]
+            self.assertEqual(page.count("<h1>"), 1)
+            self.assertIn("<h1>2D GameDev Architect", page)
+            self.assertIn("<title>2D GameDev Architect (GDA)", head)
+            self.assertNotIn("noindex", head.lower())
+            self.assertIn(f'rel="canonical" href="{base}{path}"', head)
+            for code, suffix in (("en", ""), ("es", "es.html"), ("x-default", "")):
+                self.assertIn(f'hreflang="{code}" href="{base}{suffix}"', head)
+            data = json.loads(re.search(r'application/ld\+json">(.*?)</script>', head)[1])
+            self.assertEqual(data["inLanguage"], lang)
+            self.assertEqual(data["url"], base + path)
+            self.assertEqual(data["codeRepository"], REPO)
+            self.assertIn(f'name="description" content="{data["description"]}"', head)
+            if lang == "en":
+                for key in ("google-site-verification", "msvalidate.01"):
+                    self.assertRegex(head, rf'name="{re.escape(key)}" content="[\w-]+"')
+
     def test_static_discovery(self):
         routes = json.loads((ROOT / "routes.json").read_text())
         links = (WEB / "llms.txt").read_text(encoding="utf8")
