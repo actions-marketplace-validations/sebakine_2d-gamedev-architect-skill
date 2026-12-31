@@ -4,6 +4,8 @@ import json
 import re
 from pathlib import Path
 
+from site_guides import directory, write_guides
+
 base = Path(__file__).resolve().parents[1]
 out = base / 'dist/public'
 out.mkdir(parents=True, exist_ok=True)
@@ -40,6 +42,7 @@ def build_page(lang: str, filename: str) -> None:
     translations = dict(zip(order, labels[lang].split('|'), strict=True))
     page = re.sub(r'\{\{([^|{}]+)\|([^{}]+)\}\}', lambda m: m[2 if es else 1], template)
     page = page.replace('@repo', repo).replace('@zip', download)
+    page = page.replace('@guides', directory(lang))
     if es:
         page = page.replace('lang="en"', 'lang="es"').replace('#readme', '/blob/main/README.es.md')
         page = page.replace('href="es.html">Español', 'href="./">English')
@@ -109,8 +112,12 @@ def build_page(lang: str, filename: str) -> None:
 
 build_page('en', 'index.html')
 build_page('es', 'es.html')
+guides = write_guides(out, url, repo, download, image)
+locations = '\n'.join(f'<url><loc>{loc}</loc></url>' for loc in (url, url + 'es.html', *guides))
+guide_links = '\n'.join(f'- [{title}]({loc})' for loc, title in guides.items())
 (out / 'sitemap.xml').write_text(f"""<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>{url}</loc></url><url><loc>{url}es.html</loc></url></urlset>""", encoding='utf8')
+{locations}
+</urlset>""", encoding='utf8')
 (out / 'llms.txt').write_text(f"""# 2D GameDev Architect (GDA) by sebakine
 
 > Apache-2.0-licensed AI coding agent skill for 2D and 2.5D game development with Godot 4, Unity, Phaser, KAPLAY and Bevy (Rust). Built for Claude Code, Codex, Antigravity, Cursor, Windsurf and Gemini CLI.
@@ -133,4 +140,8 @@ Choose /pitch for a new game, /doctor for an existing project and /resume for sa
 - [Quality baseline and limits]({repo}/blob/main/docs/quality.md)
 - [Limits]({repo}/blob/main/docs/compatibility.md)
 - [Source]({repo})
+
+## Engine and agent guides / Guías por motor y asistente
+
+{guide_links}
 """, encoding='utf8')

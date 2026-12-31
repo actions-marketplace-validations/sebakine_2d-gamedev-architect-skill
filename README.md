@@ -4,7 +4,7 @@
 <h1>2D GameDev Architect (GDA)</h1>
 <strong>Open-source AI Coding Agent Skill for 2D &amp; 2.5D Game Development</strong>
 
-[English](README.md) · [Español](README.es.md) · [What GDA Does](#workflow) · [Install](#install) · [Showcases](#showcase) · [Benchmarks](docs/evaluation.md) · [29 Routes](docs/commands.md) · [Web](https://sebakine.github.io/2d-gamedev-architect-skill/)
+[English](README.md) · [Español](README.es.md) · [What GDA Does](#workflow) · [Install](#install) · [Showcases](#showcase) · [Benchmarks](docs/evaluation.md) · [29 Routes](docs/commands.md) · [Engine and AI guides](https://sebakine.github.io/2d-gamedev-architect-skill/#guides) · [Web](https://sebakine.github.io/2d-gamedev-architect-skill/)
 
 [![Quality](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/ci.yml) [![macOS](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/macos.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/macos.yml) [![Security Audit](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/security.yml/badge.svg)](https://github.com/sebakine/2d-gamedev-architect-skill/actions/workflows/security.yml) [![Claude Directory](https://img.shields.io/badge/Claude_Directory-Official-d97757)](https://claude.ai/customize/plugins/id/3b3d677e-1a5e-47b3-9bcd-b6aff29e142c%40anthropic-plugin-directory?via=directory) [![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-51d9be)](LICENSE) [![v1.5.0](https://img.shields.io/badge/release-v1.5.0-7568df)](https://github.com/sebakine/2d-gamedev-architect-skill/releases/download/v1.5.0/gda-skills-standalone.zip)
 
@@ -38,6 +38,9 @@ flowchart LR
 ```
 
 <a id="install"></a>
+
+[Build your first game with Gemini CLI](https://sebakine.github.io/2d-gamedev-architect-skill/gemini-cli/) · [Fix a missed jump in Godot](https://sebakine.github.io/2d-gamedev-architect-skill/godot/) · [Test a Bevy game rule](https://sebakine.github.io/2d-gamedev-architect-skill/bevy/)
+
 ## Install
 
 Choose **one** method per project, then open a fresh AI coding session in your game root:
@@ -57,6 +60,7 @@ Choose **one** method per project, then open a fresh AI coding session in your g
 | Antigravity | `.agents/skills/` | `.agents/skills/gda/SKILL.md` | `Use GDA /plan` |
 | Cursor | `.cursor/skills/` | `.cursor/skills/gda/SKILL.md` | `Use GDA /debug` |
 | Windsurf | `.windsurf/skills/` | `.windsurf/skills/gda/SKILL.md` | `Use GDA /resume` |
+| Gemini CLI | `.gemini/skills/` | `.gemini/skills/gda/SKILL.md` | `Use GDA /pitch` |
 
 Codex and Antigravity share `.agents/skills/` (and `skills.sh` also places Cursor under `.agents/skills/`). Slash routes like `/pitch` are internal routing cues; you can also just write in plain English or Spanish. See [full installation](docs/installation.md), [plugin archives](docs/plugins.md), [token economy](docs/token-economy.md), and [first session](docs/getting-started.md).
 

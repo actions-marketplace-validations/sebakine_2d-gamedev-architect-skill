@@ -17,6 +17,7 @@ Unpack into a temporary folder. Copy the `gda` folder and all 12 `gda-*` folders
 | [Antigravity](https://antigravity.google/docs/skills/) | `.agents/skills/` | `Use GDA /plan to fit this level into two weekends.` |
 | [Cursor](https://cursor.com/docs/context/skills) | `.cursor/skills/` | `Use GDA /debug. One pickup scores twice after a restart.` |
 | Windsurf | `.windsurf/skills/` | `Use GDA /resume. Read my saved decisions.` |
+| [Gemini CLI](https://geminicli.com/docs/cli/using-agent-skills/) | `.gemini/skills/` | Run `/skills list` in a trusted workspace, then [try the rooftop game](https://sebakine.github.io/2d-gamedev-architect-skill/gemini-cli/). |
 
 Codex and Antigravity share a folder. If your host already discovers a shared installation, skip the second copy. When a shortcut is unavailable, select the skill or point the agent to the actual SKILL.md. For plugin archives see [plugin layouts](plugins.md).
 

@@ -60,7 +60,28 @@ const base='http://127.0.0.1:18322/';
    assert.equal(meta.image,await plain.locator('meta[property="og:image"]').getAttribute('content'));
    assert.equal(meta.downloadUrl,await plain.locator('.primary').getAttribute('href'));
    assert.equal(await plain.locator('link[hreflang]').count(),3);
+   const paths=await plain.locator('#guides .guide-link').evaluateAll(links=>links.map(a=>a.href));
+   assert.equal(paths.length,11);
+   for(const url of paths){
+     const response=await plain.goto(url);
+     assert.equal(response.status(),200);
+     assert.equal(await plain.locator('html').getAttribute('lang'),lang);
+     assert.equal(await plain.locator('article ol li').count(),3);
+     assert.ok(await plain.locator('blockquote').isVisible());
+     assert.equal(await plain.locator('button#copy').isVisible(),false);
+     assert.equal(await plain.locator('#lang').getAttribute('hreflang'),lang==='es'?'en':'es');
+     await plain.setViewportSize({width:320,height:740});
+     assert.equal(await plain.evaluate(()=>document.documentElement.scrollWidth),await plain.evaluate(()=>document.documentElement.offsetWidth),url);
+   }
  }
+ await page.goto(base+'gemini-cli/');
+ await page.click('#lang');
+ await page.waitForURL('**/es/gemini-cli/');
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.promptCopy=text}}}));
+ await page.click('#copy');
+ assert.match(await page.evaluate(()=>window.promptCopy),/Usa GDA \/pitch/);
+ await page.click('.guide-next');
+ await page.waitForURL('**/es/godot/');
  assert.deepEqual(errors,[]);
  }finally{if(browser)await browser.close();server.kill()}
 })().catch(err=>{console.error(err);process.exitCode=1});

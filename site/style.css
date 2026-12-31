@@ -158,6 +158,40 @@ input::placeholder{color:#9ca7c4}
 footer{flex-wrap:wrap;padding:36px 0;color:var(--dim)}
 .trademark-note{width:100%;margin:4px 0 0;font-size:12.5px;color:#8c96b2;max-width:none}
 
+.guide-columns,.guide-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 6%}
+.guide-columns h3{margin:20px 0 10px;font:700 23px var(--serif)}
+.guide-link{display:grid;grid-template-columns:28px 1fr auto;gap:16px;align-items:center;padding:16px 4px;border-top:1px solid var(--line);color:var(--dim);font-size:15px}
+.guide-link strong{display:block;font-size:17px;color:var(--fg)}
+.guide-link:hover,.guide-next:hover{text-decoration:none;background:var(--surface)}
+.guide-link:hover strong,.guide-link span:last-child{color:var(--sea)}
+.handbook .wrap{max-width:1090px}
+.handbook article{overflow-wrap:anywhere}
+.guide-heading{padding:clamp(36px,6vw,78px) 0 24px;border-bottom:1px solid var(--line)}
+.guide-heading h1{max-width:29ch}
+.guide-heading p{font-size:clamp(18px,2vw,21px);max-width:68ch}
+.guide-layout{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start;padding:42px 0}
+.guide-layout h2{margin:0 0 18px;max-width:none;font-size:clamp(24px,3vw,32px)}
+.guide-layout ol{padding-left:1.5rem}
+.guide-layout li{padding-left:8px;margin:0 0 18px;font-size:17px}
+.guide-layout li::marker{color:var(--sea);font:700 16px var(--mono)}
+.guide-layout aside,.guide-prompt{border-radius:14px;padding:clamp(18px,2.4vw,28px);background:var(--surface);border:1px solid var(--line)}
+.guide-layout aside h2{font-size:24px;color:var(--sea)}
+.guide-layout aside p:last-child{margin-bottom:0}
+.guide-layout hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+.guide-prompt{margin:32px 0;border-left:3px solid var(--gold)}
+.guide-prompt h2{color:var(--gold);font-size:23px}
+.guide-prompt blockquote{margin:0 0 18px;font-size:17px}
+.guide-prompt [role=status]{color:var(--sea);font-size:14px;margin-left:10px}
+.guide-next{display:block;padding:24px 0;border-block:1px solid var(--line)}
+.guide-next strong{display:block;margin-top:6px;font-size:19px}
+@media(max-width:940px){nav a[href="#showcase"]{display:none}}
+@media(max-width:820px){
+  .guide-columns,.guide-layout{grid-template-columns:minmax(0,1fr)}
+  nav a[href="#value"]{display:none}
+  .guide-layout{padding:28px 0}
+}
+@media(max-width:720px){nav .git{display:none}}
+@media(max-width:535px){nav .brand span{display:none}}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .engine-item{transition:none}

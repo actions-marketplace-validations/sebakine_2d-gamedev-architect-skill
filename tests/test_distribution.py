@@ -52,7 +52,37 @@ class DistributionPages(unittest.TestCase):
         routes = json.loads((ROOT / "routes.json").read_text())
         links = (WEB / "llms.txt").read_text(encoding="utf8")
         urls = {item.text for item in ElementTree.parse(WEB / "sitemap.xml").iterfind(".//{*}loc")}
-        self.assertEqual(len(urls), 2)
+        base = "https://sebakine.github.io/2d-gamedev-architect-skill/"
+        slugs = "godot unity phaser kaplay bevy gemini-cli claude-code codex antigravity cursor windsurf".split()
+        paths = {prefix + slug + "/" for prefix in ("", "es/") for slug in slugs}
+        self.assertEqual(urls, {base + p for p in paths | {"", "es.html"}})
+        titles = set()
+        for path in paths:
+            slug = path.split("/")[-2]
+            es = path.startswith("es/")
+            lang = "es" if es else "en"
+            home = (WEB / ("es.html" if es else "index.html")).read_text(encoding="utf8")
+            self.assertIn(f'href="{path}"', home)
+            page = (WEB / path / "index.html").read_text(encoding="utf8")
+            self.assertNotIn("noindex", page.lower())
+            self.assertIn(base + path, links)
+            self.assertIn(f'rel="canonical" href="{base}{path}"', page)
+            self.assertEqual(page.count("<h1>"), 1)
+            titles.add(re.search(r"<title>(.*?)</title>", page)[1])
+            for code, prefix in (("en", ""), ("es", "es/"), ("x-default", "")):
+                self.assertIn(f'hreflang="{code}" href="{base}{prefix}{slug}/"', page)
+            meta = json.loads(re.search(r'application/ld\+json">(.*?)</script>', page)[1])
+            self.assertEqual(meta["url"], base + path)
+            self.assertEqual(meta["inLanguage"], lang)
+            self.assertEqual(meta["@type"], "TechArticle")
+            for href in re.findall(r'(?:src|href)="([^"]+)"', page):
+                if href.startswith(REPO + "/blob/main/"):
+                    self.assertTrue((ROOT / href.split("/blob/main/")[1]).is_file(), href)
+                if not href.startswith("https://"):
+                    local = (WEB / path / href.split("#")[0]).resolve()
+                    self.assertTrue(local.is_relative_to(WEB.resolve()), href)
+                    self.assertTrue((local / "index.html" if local.is_dir() else local).is_file(), href)
+        self.assertEqual(len(titles), len(paths))
         for filename in ("index.html", "es.html"):
             page = (WEB / filename).read_text(encoding="utf8")
             self.assertNotRegex(page, r"@zip|@repo|\{\{")
@@ -65,4 +95,5 @@ class DistributionPages(unittest.TestCase):
                 if path.startswith(REPO + "/blob/main/"):
                     self.assertTrue((ROOT / path.split("/blob/main/")[1]).is_file(), path)
                 elif not path.startswith(("https://", "#", "./")):
-                    self.assertTrue((WEB / path).is_file(), path)
+                    target = WEB / path
+                    self.assertTrue((target / "index.html" if target.is_dir() else target).is_file(), path)
