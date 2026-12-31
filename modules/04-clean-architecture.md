@@ -1,6 +1,6 @@
 # /arch — isolate the simulation
 
-Present contracts in chat; write `docs/ARCHITECTURE.md` when requested or locking contracts. Map the confirmed loop to commands, authoritative transitions, events and subscribers. For example InputSource → JumpIntent → Motor → landed → Locomotion → changed → Animator. A separate LevelFlow FSM owns Ready → Playing → Won/Lost → Ready. Reject input outside Playing and clear queued commands on reset.
+Present contracts in chat. Save `docs/ARCHITECTURE.md` only on request or with agreed tracking. For a single interaction, name one state owner, allowed input, rejection, visible response and reset. Reuse existing code. Avoid extra layers for a single owner. Map the confirmed loop to commands, authoritative transitions, events and subscribers. For example InputSource → JumpIntent → Motor → landed → Locomotion → changed → Animator. When endings exist a separate LevelFlow FSM can own Ready → Playing → Won/Lost → Ready. For open play define the milestone and what persists on return. Reject input outside Playing and clear queued commands on reset.
 
 Under Godot `features`, Unity `Assets/Game/Features`, Web `src/features`, or Bevy `src/features` (or ECS plugin modules), keep deterministic domain rules separate from engine I/O. Only the composition root wires dependencies. Inject sensors and clocks so rules test headlessly. Keep ports narrow and preserve their units and ordering across adapters. Add new listeners without editing rules.
 
@@ -64,4 +64,4 @@ public sealed class Locomotion
 }
 ```
 
-Listeners may enqueue commands for the next tick only. Test walking off a ledge, apex, repeated samples and landing. Record each event's owner, payload units, lifetime and disposal site. Set Contracts=confirmed only after review. Advance to the active board item.
+Listeners may enqueue commands for the next tick only. Test walking off a ledge, apex, repeated samples and landing. Record each event's owner, payload units, lifetime and disposal site. Set Contracts=confirmed only after review. Hand off the first approved interaction and boundary check. Building needs separate authorization.

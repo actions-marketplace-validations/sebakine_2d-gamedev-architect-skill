@@ -104,6 +104,14 @@ Si falta una decisión importante, GDA pregunta de una en una. Si delegas, recib
 
 [Explorar las 13 guías de género](genres/) · [Definir la dirección creativa](modules/03-art-audio-spec.md)
 
+### Del resumen al prototipo jugable
+
+> Usa GDA /plan. Tengo cuatro horas y una escena de estanque que ya funciona. Planifica una ronda de pesca que se entienda sin sonido. ¿Qué dejarías para después? Sin programar todavía.
+
+Conserva un estanque y deja la tienda para después. Dedica tres horas a la interacción y una a integrar y probar. Tras aprobar el alcance y confirmar qué parte del juego lleva la cuenta de capturas, prueba esto en una sesión nueva.
+
+> Usa GDA /prototype. Construye la ronda aprobada. Muéstrame cómo jugar. Prueba un toque anticipado, un doble toque durante la picada y dos reintentos. Dime qué comprobaste realmente.
+
 ## ¿Qué puedo pedirle?
 
 | En tus palabras | Ruta | Qué obtienes |

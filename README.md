@@ -104,6 +104,14 @@ If a choice matters, GDA asks one question at a time. If you delegate, you get a
 
 [Explore the 13 genre guides](genres/) · [Set the creative direction](modules/03-art-audio-spec.md)
 
+### From the brief to a playable build
+
+> Use GDA /plan. I have four hours and a working pond scene. Plan one playable fishing round with the sound off. What would you cut? No code yet.
+
+Keep one pond and defer the shop. Allow three hours for the interaction and one for integration and checks. Once you approve the scope and confirm who owns the catch count, try this in a new session.
+
+> Use GDA /prototype. Build the approved round. Show me how to play. Check an early tap, a double tap during a bite and two retries. Tell me what you actually tested.
+
 ## What can you ask?
 
 | In plain words | Route | What you get |

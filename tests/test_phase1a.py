@@ -171,6 +171,34 @@ class PhaseOne(unittest.TestCase):
         self.assertIn("error", self.rpc("prompts/get", name="prototype"))
         self.assertIn("error", self.rpc("prompts/get", name="pitch", arguments={"root": 1}))
 
+    def test_brief_to_first_playable(self):
+        def check(goal, expected):
+            before = self.state.read_bytes() if self.state.exists() else None
+            data = json.loads(self.cli("next", "--intent", goal))
+            self.assertEqual(data["route"], expected, goal)
+            self.assertEqual(json.loads(self.tool("gda_next", intent=goal)["content"][0]["text"]), data)
+            self.assertEqual(self.state.read_bytes() if self.state.exists() else None, before)
+            return data
+
+        for goal in ("What can I finish this weekend?", "¿Qué puedo terminar este fin de semana?"):
+            check(goal, "/plan")
+        for goal in ("Plan a prototype from the approved Game Brief. No code yet.",
+                     "Planifica el prototipo con el resumen del juego aprobado. Sin programar."):
+            self.assertTrue(check(goal, "/plan")["read_only"])
+        goal = "Build the prototype from the approved Game Brief"
+        check(goal, "/pitch")
+        self.cli("state", "init")
+        self.cli("state", "set", "Loop=fish")
+        check(goal, "/plan")
+        self.cli("state", "set", "Slice=pond")
+        check(goal, "/arch")
+        self.cli("state", "set", "Contracts=confirmed", "Engine=web")
+        check(goal, "/prototype")
+        check("Crea la primera versión jugable con el Game Brief aprobado", "/prototype")
+        self.assertTrue(check("Prototype, read only", "/prototype")["read_only"])
+        (self.root / "project.godot").touch()
+        check(goal, "/doctor")
+
     def test_discovery_guides_and_saved_choice(self):
         examples = {
             "platformer": "juego de plataformas", "puzzle": "rompecabezas",

@@ -1,7 +1,7 @@
 //! Opt-in bilingual hints. Never execute the requested action or infer approval.
 const HINTS: &[(&str, &str)] = &[
     ("/pitch","game brief|resumen de juego|resumen del juego|smart discovery|smart defaults|genre guidance|quiero crear un videojuego|quiero hacer mi primer videojuego|quiero un videojuego|i want to build a game|create my first video game|quiero un juego|quiero hacer uno de|i want a game|make my first game|build my first game|create my first game|my first videogame|hacer mi primer juego|crear mi primer juego|mi primer videojuego|build my very first game|empezar un juego|game idea|brainstorm|idea de juego|idea para un juego|crear un juego|hacer un videojuego|hacer un juego|make a game|create a game"),
-    ("/plan","qué falta para terminar|what s left to finish|what is left to finish|roadmap|milestones|choose an engine|hoja de ruta|hitos|motor elegir"),
+    ("/plan","qué puedo terminar|what can i finish|qué puedo construir en|what can i build in|recorta el alcance|reduce el alcance|cut scope|scope down|plan a prototype|plan the prototype|planifica el prototipo|planifica un prototipo|qué falta para terminar|what s left to finish|what is left to finish|roadmap|milestones|choose an engine|hoja de ruta|hitos|motor elegir"),
     ("/art","creative direction|dirección creativa|art direction|looks flat|looks plastic|dirección artística|se ve plano|parece de plástico"),
     ("/arch","architecture|state machine|arquitectura|máquina de estados"),
     ("/juice","game feel|sensación de juego|salto se siente flotante|jump feels floaty|controles se sienten pesados|controls feel sluggish|hit feedback|hit stop|impacto de los golpes|sensación de los golpes"),
@@ -13,7 +13,7 @@ const HINTS: &[(&str, &str)] = &[
     ("/resume","cómo seguimos|what should i do next|where we left off|resume work|donde quedamos|retoma el trabajo"),
     ("/doctor","game doctor|diagnose my game|diagnostica mi juego|qué falla en mi juego|what s wrong with my game|what is wrong with my game|existing project|diagnose my project|proyecto existente|diagnostica mi proyecto"),
     ("/review","revisa mi hud|review my hud|visual review|revisión visual|review my screenshots|revisa mis capturas|revisa el aspecto visual|code review|review my code|revisión de código|revisa mi código"),
-    ("/prototype","prototype|greybox|prototipo|caja gris"),
+    ("/prototype","first playable build|primera versión jugable|prototype|greybox|prototipo|caja gris"),
     ("/level","add another level|add a level|agregar un nivel|añadir un nivel|quiero otro nivel|level design|design a level|diseño de niveles|diseña un nivel"),
     ("/balance","difficulty curve|balance the economy|curva de dificultad|equilibra la economía"),
     ("/optimize","fps|stuttering|frame pacing|tirones|rendimiento|va lento|runs slowly"),
@@ -196,6 +196,13 @@ pub fn parse(text: &str) -> Result<(&'static str, bool), String> {
     {
         return Err(error());
     }
+    // A previously approved brief is context, never permission to build.
+    let words = match words {
+        [rest @ .., "from", "the", "approved", "game", "brief"]
+        | [rest @ .., "con", "el", "game", "brief", "aprobado"]
+        | [rest @ .., "con", "el", "resumen", "del", "juego", "aprobado"] => rest,
+        _ => words,
+    };
     let matches: Vec<_> = HINTS
         .iter()
         .filter(|(_, patterns)| matches_phrase(words, patterns))
@@ -208,6 +215,16 @@ pub fn parse(text: &str) -> Result<(&'static str, bool), String> {
             && genre(text).is_some() =>
         {
             "/pitch"
+        }
+        ["/plan", "/prototype"]
+            if matches_phrase(
+                words,
+                "plan a prototype|plan the prototype|planifica el prototipo|planifica un prototipo",
+            ) && !words
+                .iter()
+                .any(|w| matches!(*w, "and" | "or" | "then" | "y" | "o" | "luego")) =>
+        {
+            "/plan"
         }
         ["/pitch", "/art"]
             if matches_phrase(words, "game brief|resumen del juego|resumen de juego") =>
@@ -309,6 +326,9 @@ fn everyday_requests_and_abstentions() {
         "No sé programar y quiero evitar crear un juego sin ayuda",
         "I can't make my first game",
         "Do not debug",
+        "Do not build the prototype from the approved Game Brief",
+        "Planifica el prototipo y luego crea la primera versión jugable",
+        "Cut scope and build a prototype",
         "Mi personaje no salta y quiero exportar",
         "My player falls through the floor and I want a code review",
     ] {

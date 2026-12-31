@@ -47,9 +47,9 @@ For a requested design document, write in clear, human, explanatory yet technica
 - **Promise** — one sentence naming audience, core verb and tension.
 - **Loop** — input → decision → consequence → readable feedback → retry or advance.
 - **Visual & Audio Direction** — art track, camera mode (fixed vs scrolling), lighting/shader bar, asset source and audio mood.
-- **Slice** — playable scope, obstacles, start, goal, loss, restart and supported inputs.
+- **Slice** — playable scope, start, challenge, ending or milestone, return path and supported inputs.
 - **Targets** — engine/version, build platform, viewport, frame budget and weakest device.
 - **Acceptance** — observable pass/fail scenarios, including a **negative acceptance test** for every gated action before its prerequisite is met (attempted action, unchanged state, observable rejection).
 - **Cost and cuts** — cadence (`jam`, `slice`, `milestone`, `maintenance`), hours, top risk experiment with fallback, and deferred features.
 
-Trace one win and one loss end-to-end without inventing mechanics. Present the proposed GDD and options to the user and **wait for explicit approval** before locking `Engine`, `Target`, `Genre`, `Loop`, `Slice` and `Language` and advancing to `/plan`. Persist decisions only with agreed tracking.
+Trace each ending or an open-play milestone and return without inventing mechanics. Present the proposed GDD and options to the user and **wait for explicit approval** before locking `Engine`, `Target`, `Genre`, `Loop`, `Slice` and `Language` and advancing to `/plan`. Persist decisions only with agreed tracking.
