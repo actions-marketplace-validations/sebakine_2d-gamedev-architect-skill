@@ -1,4 +1,4 @@
-use crate::{analyze, assets, audio, install, intent, project, report, slop, state};
+use crate::{analyze, assets, audio, install, project, report, slop, state};
 use serde_json::{json, Value};
 use std::{
     env,
@@ -443,11 +443,10 @@ fn call_tool(name: &str, args: &Value, cfg: &ServerConfig) -> Result<Value, Stri
             if phase.is_some() && intent_text.is_some() {
                 return Err("Provide either phase or intent, not both".into());
             }
-            let selected = match intent_text {
-                Some(text) => Some(intent::suggest(text)?),
-                None => phase,
-            };
-            project::next_data(&root, selected)
+            match intent_text {
+                Some(text) => project::intent_data(&root, text),
+                None => project::next_data(&root, phase),
+            }
         }
         "gda_doctor" => {
             let validate = bool_arg(args, "validate")?;

@@ -101,7 +101,7 @@ For example, two points per pickup after a restart often means an event listener
 |---|---|---|
 | I have a game idea, where do I start? | [`/pitch`](modules/01-discovery-gdd.md) | 2–3 concrete options, engine/art direction with tradeoffs and an approval gate |
 | What can I finish this weekend? | [`/plan`](modules/02-agile-roadmap.md) | One playable milestone with explicit cuts and acceptance tests |
-| Where did we leave off? | [`/resume`](modules/11-resume.md) | Saved decisions from `STATE.md` and the next test to run |
+| Where did we leave off? | [`/resume`](modules/11-resume.md) | Saved decisions or a read-only check of the existing game, followed by one next step |
 | My character clips through walls | [`/debug`](modules/18-debug.md) | Root-cause repro, collision check, minimal fix and regression test |
 | My sprites look flat or have white fringes | [`/art`](modules/03-art-audio-spec.md) | Visual translator to real fixes: alpha/halos, filtering and lighting |
 | Hits feel weak | [`/juice`](modules/05-game-feel-juice.md) | Hitstop, anticipation, camera, layered audio and impact readability |

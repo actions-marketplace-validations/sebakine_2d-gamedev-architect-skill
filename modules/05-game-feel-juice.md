@@ -1,5 +1,7 @@
 # /juice — Game Feel
 
+For existing games without state, trace the relevant behavior first. Give advice in chat. Before implementation confirm the loop, scope and ownership from evidence and the user. Stop for structural decisions rather than guessing.
+
 Identify one action and the desired sensation. Reproduce it with the same input, scene and device. Separate the input event, first simulation change and first visible response. With a recording count frames and state capture FPS. Without a trace, describe the symptom and leave latency unmeasured.
 
 Tune one existing value or cue per trial. Examples:

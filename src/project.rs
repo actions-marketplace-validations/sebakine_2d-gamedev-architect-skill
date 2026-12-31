@@ -386,6 +386,15 @@ pub fn inspect(
     Ok(ok)
 }
 
+pub fn intent_data(root: &Path, text: &str) -> Result<Value, String> {
+    let (phase, read_only) = crate::intent::parse(text)?;
+    let mut data = next_data(root, Some(phase))?;
+    if read_only {
+        data["read_only"] = json!(true);
+    }
+    Ok(data)
+}
+
 pub fn next_data(root: &Path, request: Option<&str>) -> Result<Value, String> {
     route_snapshot(root, request).map(|(decision, _)| decision)
 }
@@ -422,13 +431,22 @@ pub fn route_snapshot(
             (f["Phase"].as_str(), "Saved phase")
         }
     } else if !markers.is_empty() || root.join("docs/GDD.md").is_file() {
-        ("/doctor", "Existing project without GDA state")
+        if request == Some("/resume") {
+            (
+                "/resume",
+                "Recover the current task from project evidence in read-only mode",
+            )
+        } else {
+            ("/doctor", "Existing project without GDA state")
+        }
     } else {
         ("/pitch", "New project")
     };
     let allow_existing_patch =
         !conflict && !markers.is_empty() && matches!(route, "/lite" | "/refactor");
-    if !allow_existing_patch
+    if fields.is_none() && !markers.is_empty() && matches!(route, "/juice" | "/ui" | "/level") {
+        reason = "Inspect the existing mechanic first. Confirm scope before implementation";
+    } else if !allow_existing_patch
         && matches!(
             route,
             "/lite" | "/prototype" | "/refactor" | "/save" | "/juice" | "/ui" | "/level"

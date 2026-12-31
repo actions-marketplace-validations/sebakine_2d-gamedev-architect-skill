@@ -178,12 +178,14 @@ Workflow, State & Setup:
             }
             let filtered: Vec<_> = args[1..].iter().filter(|a| *a != "--json").collect();
             if filtered.first().is_some_and(|s| *s == "--intent") && filtered.len() == 2 {
-                let hint = intent::suggest(filtered[1].to_str().ok_or("Invalid intent")?)?;
-                return project::next(Path::new("."), Some(hint));
+                let text = filtered[1].to_str().ok_or("Invalid intent")?;
+                println!("{}", project::intent_data(Path::new("."), text)?);
+                return Ok(true);
             }
             if filtered.get(1).is_some_and(|s| *s == "--intent") && filtered.len() == 3 {
-                let hint = intent::suggest(filtered[2].to_str().ok_or("Invalid intent")?)?;
-                return project::next(Path::new(filtered[0]), Some(hint));
+                let text = filtered[2].to_str().ok_or("Invalid intent")?;
+                println!("{}", project::intent_data(Path::new(filtered[0]), text)?);
+                return Ok(true);
             }
             if filtered.len() > 2 || filtered.iter().any(|a| *a == "--intent") {
                 return Err(

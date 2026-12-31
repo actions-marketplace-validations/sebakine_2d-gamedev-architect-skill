@@ -91,6 +91,68 @@ class PhaseOne(unittest.TestCase):
         if requested == "/prototype" and expected != requested:
             self.assertNotIn("Build the smallest graybox", content)
 
+    def test_existing_game_intent_and_recovery(self):
+        def check(text, route, read_only=False):
+            data = json.loads(self.cli("next", "--intent", text, "--json"))
+            self.assertEqual(data["route"], route, text)
+            self.assertEqual(data.get("read_only", False), read_only)
+            result = self.tool("gda_next", intent=text)
+            self.assertEqual(json.loads(result["content"][0]["text"]), data)
+
+        for file, body in [("index.html", "<canvas></canvas><script></script>"),
+                           ("project.godot", "[application]")]:
+            marker = self.root / file
+            marker.write_text(body)
+            for phase in ("/resume", "/juice", "/ui", "/level"):
+                self.compare_route(phase, phase)
+            for phase in ("/save", "/prototype"):
+                self.compare_route(phase, "/pitch")
+            check("El salto se siente flotante", "/juice")
+            check("Retoma el trabajo", "/resume")
+            check("Prueba mi juego sin cambiar archivos", "/playtest", True)
+            check("Visual review of my HUD without edits", "/review", True)
+            check("Sin tocar nada, revisa mis capturas", "/review", True)
+            check("Haz un cambio reversible en el HUD", "/lite")
+            for text in ("No pruebes mi juego", "Fix my HUD and export", "Never test my game"):
+                self.cli("next", "--intent", text, code=2)
+                self.assertTrue(self.tool("gda_next", intent=text)["isError"])
+            self.assertEqual(list(self.root.iterdir()), [marker])
+            self.assertEqual(marker.read_text(), body)
+            marker.unlink()
+
+        self.state.parent.mkdir()
+        (self.state.parent / "GDD.md").write_text("Goal: escape")
+        self.compare_route("/resume", "/resume")
+        self.assertFalse(self.state.exists())
+        (self.root / "project.godot").touch()
+        self.cli("state", "init")
+        self.cli("state", "set", "Phase=/qa", "Engine=godot")
+        before = self.state.read_bytes()
+        check("How do I resume work?", "/qa")
+        check("Game feel", "/pitch")
+        self.assertEqual(self.state.read_bytes(), before)
+        (self.root / "ProjectSettings").mkdir()
+        (self.root / "ProjectSettings/ProjectVersion.txt").touch()
+        check("Game feel", "/doctor")
+        check("Prueba mi juego sin modificar nada", "/doctor", True)
+        self.assertEqual(self.state.read_bytes(), before)
+
+    def test_untracked_game_requests(self):
+        marker = self.root / "project.godot"
+        marker.touch()
+        cases = BASE / "tests/evaluations/untracked-game.tsv"
+        for line in cases.read_text(encoding="utf8").splitlines():
+            expected, text = line.split("\t")
+            with self.subTest(text=text):
+                output = self.cli("next", "--intent", text, code=2 if expected == "-" else 0)
+                if expected != "-":
+                    data = json.loads(output)
+                    self.assertEqual(data["route"], expected)
+                    if any(term in text.lower() for term in ("sin ", "without ", "read only")):
+                        self.assertTrue(data["read_only"])
+        self.assertEqual(list(self.root.iterdir()), [marker])
+        self.assertEqual(marker.read_bytes(), b"")
+
     def test_routes_use_same_prerequisites(self):
         for phase in ("/prototype", "/refactor", "/lite", "/juice", "/save", "/ui", "/level"):
             self.compare_route(phase, "/pitch")

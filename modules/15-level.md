@@ -1,5 +1,7 @@
 # /level
 
+For existing games without state, trace the relevant behavior first. Give advice in chat. Before implementation confirm the loop, scope and ownership from evidence and the user. Stop for structural decisions rather than guessing.
+
 Role perspective: `level-designer` (open `agents/level-designer.md` only for a specific gap).
 
 Design the level on an explicit tile/coordinate grid following the teach → safe practice → twist → mastery arc. Validate every gap, ledge height and sightline against measured `/arch` movement reach and camera bounds before placing art.

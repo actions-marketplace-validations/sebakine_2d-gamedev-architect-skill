@@ -1,7 +1,7 @@
 //! Opt-in bilingual hints. Never execute the requested action or infer approval.
 const HINTS: &[(&str, &str)] = &[
-    ("/pitch","make my first game|build my first game|create my first game|my first videogame|hacer mi primer juego|crear mi primer juego|mi primer videojuego|build my very first game|empezar un juego|game idea|brainstorm|idea de juego|idea para un juego|crear un juego|hacer un videojuego|hacer un juego|make a game|create a game"),
-    ("/plan","roadmap|milestones|choose an engine|hoja de ruta|hitos|motor elegir"),
+    ("/pitch","quiero un juego|quiero hacer uno de|i want a game|make my first game|build my first game|create my first game|my first videogame|hacer mi primer juego|crear mi primer juego|mi primer videojuego|build my very first game|empezar un juego|game idea|brainstorm|idea de juego|idea para un juego|crear un juego|hacer un videojuego|hacer un juego|make a game|create a game"),
+    ("/plan","qué falta para terminar|what s left to finish|what is left to finish|roadmap|milestones|choose an engine|hoja de ruta|hitos|motor elegir"),
     ("/art","art direction|looks flat|looks plastic|dirección artística|se ve plano|parece de plástico"),
     ("/arch","architecture|state machine|arquitectura|máquina de estados"),
     ("/juice","game feel|sensación de juego|salto se siente flotante|jump feels floaty|controles se sienten pesados|controls feel sluggish|hit feedback|hit stop|impacto de los golpes|sensación de los golpes"),
@@ -10,25 +10,25 @@ const HINTS: &[(&str, &str)] = &[
     ("/qa","regression tests|test plan|pruebas de regresión|plan de pruebas"),
     ("/security","security review|secret leaks|revisión de seguridad|filtración de secretos"),
     ("/start","initialize gda|set up gda|inicializa gda|configura gda"),
-    ("/resume","where we left off|resume work|donde quedamos|retoma el trabajo"),
+    ("/resume","cómo seguimos|what should i do next|where we left off|resume work|donde quedamos|retoma el trabajo"),
     ("/doctor","game doctor|diagnose my game|diagnostica mi juego|qué falla en mi juego|what s wrong with my game|what is wrong with my game|existing project|diagnose my project|proyecto existente|diagnostica mi proyecto"),
-    ("/review","visual review|revisión visual|review my screenshots|revisa mis capturas|revisa el aspecto visual|code review|review my code|revisión de código|revisa mi código"),
+    ("/review","revisa mi hud|review my hud|visual review|revisión visual|review my screenshots|revisa mis capturas|revisa el aspecto visual|code review|review my code|revisión de código|revisa mi código"),
     ("/prototype","prototype|greybox|prototipo|caja gris"),
-    ("/level","level design|design a level|diseño de niveles|diseña un nivel"),
+    ("/level","add another level|add a level|agregar un nivel|añadir un nivel|quiero otro nivel|level design|design a level|diseño de niveles|diseña un nivel"),
     ("/balance","difficulty curve|balance the economy|curva de dificultad|equilibra la economía"),
     ("/optimize","fps|stuttering|frame pacing|tirones|rendimiento|va lento|runs slowly"),
     ("/debug","crashes|through walls|debug|se cierra|atraviesa las paredes|depura|atraviesa el suelo|se cae por el suelo|falls through the floor|falls through the ground|se duplica el daño al reiniciar|damage doubles after restart|se queda pegado a la pared|gets stuck on walls|reinicio gano el doble de puntos|score doubles when i restart|se me borró la partida|progress disappears"),
-    ("/playtest","playtest|test my first game|prueba mi primer juego|test my game|try my game|prueba mi juego|probar mi juego|prueba mi videojuego|win and restart|ganar y reiniciar|player feedback|prueba con jugadores|opiniones de jugadores"),
+    ("/playtest","me pierdo después de|i get lost after|playtest|test my first game|prueba mi primer juego|test my game|try my game|prueba mi juego|probar mi juego|prueba mi videojuego|win and restart|ganar y reiniciar|player feedback|prueba con jugadores|opiniones de jugadores"),
     ("/refactor","refactor|split this script|refactoriza|divide este script"),
     ("/save","save game|save system|save files|partida guardada|sistema de guardado"),
     ("/export","export|build for android|exportar|exporta|compilar para android"),
-    ("/release","release checklist|publish on steam|launch checklist|publicar en steam|lista de lanzamiento"),
+    ("/release","ya se puede publicar|ready to publish|release checklist|publish on steam|launch checklist|publicar en steam|lista de lanzamiento"),
     ("/review-loop","review loop|independent reviews|ciclo de revisión|revisiones independientes"),
     ("/drift","design drift|compare docs|desvíos de diseño|compara la documentación"),
     ("/resolve","resolve findings|triage findings|resolver hallazgos|prioriza los hallazgos"),
     ("/audit","audit the build|build audit|audita la compilación|auditoría de la build"),
     ("/bootstrap","document this game|bootstrap docs|documenta este juego|genera la documentación"),
-    ("/lite","safe iteration|iteración segura|cambio reversible|reversible change|tiny fix|small patch|arreglo mínimo|parche pequeño"),
+    ("/lite","cambiar el color del personaje|change the character color|safe iteration|iteración segura|cambio reversible|reversible change|tiny fix|small patch|arreglo mínimo|parche pequeño"),
 ];
 
 fn fold_diacritics(text: &str) -> String {
@@ -46,7 +46,42 @@ fn fold_diacritics(text: &str) -> String {
         .collect()
 }
 
-pub fn suggest(text: &str) -> Result<&'static str, String> {
+// Only remove complete, bounded editing restrictions. Other negations stay intact.
+fn read_only_clause<'a>(words: &'a [&'a str]) -> (&'a [&'a str], bool) {
+    for clause in [
+        "en modo de solo lectura",
+        "solo lectura",
+        "read only",
+        "sin editar archivos",
+        "sin modificar nada",
+        "sin cambiar nada",
+        "sin tocar archivos",
+        "sin editar",
+        "sin modificar archivos",
+        "sin cambiar archivos",
+        "sin tocar nada",
+        "sin hacer cambios",
+        "without editing files",
+        "without making changes",
+        "without changing anything",
+        "without editing",
+        "without changes",
+        "without edits",
+        "without modifying files",
+        "without changing files",
+    ] {
+        let tokens: Vec<_> = clause.split_whitespace().collect();
+        if let Some(task) = words
+            .strip_suffix(&tokens[..])
+            .or_else(|| words.strip_prefix(&tokens[..]))
+        {
+            return (task, true);
+        }
+    }
+    (words, false)
+}
+
+pub fn parse(text: &str) -> Result<(&'static str, bool), String> {
     let error = || "No unambiguous suggestion. Choose an explicit /phase".to_string();
     if text.len() > 4096 {
         return Err(error());
@@ -56,17 +91,19 @@ pub fn suggest(text: &str) -> Result<&'static str, String> {
         .split(|c: char| !c.is_alphanumeric())
         .filter(|s| !s.is_empty())
         .collect();
+    let (words, read_only) = read_only_clause(&words);
     // Keep negations conservative except for explicit beginner or symptom phrases.
-    let words = match words.as_slice() {
-        ["no", "se", "programar", "y", "quiero", rest @ ..]
-        | ["nunca", "he", "programado", "y", "quiero", rest @ ..] => rest,
+    let words = match words {
+        ["nunca", "he", "hecho", "videojuegos", "quiero", ..]
+        | ["no", "se", "programar", "y", "quiero", ..]
+        | ["nunca", "he", "programado", "y", "quiero", ..] => &words[4..],
         ["i", "can", "t", "code", "and", "want", "to", rest @ ..]
         | ["i", "cannot", "code", "and", "want", "to", rest @ ..] => rest,
         ["first", "game"] | ["my", "first", "game"] | ["mi", "primer", "juego"] => {
-            return Ok("/pitch")
+            return Ok(("/pitch", read_only))
         }
         ["mi", "personaje", "no", "salta"] | ["my", "character", "cannot", "jump"] => {
-            return Ok("/debug")
+            return Ok(("/debug", read_only))
         }
         other => other,
     };
@@ -91,21 +128,40 @@ pub fn suggest(text: &str) -> Result<&'static str, String> {
     {
         return Err(error());
     }
-    let mut matches = HINTS.iter().filter(|(_, patterns)| {
-        patterns.split('|').any(|pattern| {
-            let folded = fold_diacritics(pattern);
-            let tokens: Vec<_> = folded.split_whitespace().collect();
-            !tokens.is_empty()
-                && words
-                    .windows(tokens.len())
-                    .any(|window| window == tokens.as_slice())
+    let matches: Vec<_> = HINTS
+        .iter()
+        .filter(|(_, patterns)| {
+            patterns.split('|').any(|pattern| {
+                let folded = fold_diacritics(pattern);
+                let tokens: Vec<_> = folded.split_whitespace().collect();
+                !tokens.is_empty()
+                    && words
+                        .windows(tokens.len())
+                        .any(|window| window == tokens.as_slice())
+            })
         })
-    });
-    let (route, _) = matches.next().ok_or_else(error)?;
-    if matches.next().is_some() {
-        return Err(error());
-    }
-    Ok(route)
+        .map(|(route, _)| *route)
+        .collect();
+    // A HUD can be the subject of a task. Never decide between separate actions.
+    let route = match matches.as_slice() {
+        [only] => *only,
+        ["/ui", action] | [action, "/ui"]
+            if matches!(*action, "/pitch" | "/review" | "/lite")
+                && words.contains(&"hud")
+                && !words
+                    .iter()
+                    .any(|w| matches!(*w, "and" | "or" | "then" | "y" | "o" | "luego")) =>
+        {
+            *action
+        }
+        _ => return Err(error()),
+    };
+    Ok((route, read_only))
+}
+
+#[cfg(test)]
+fn suggest(text: &str) -> Result<&'static str, String> {
+    parse(text).map(|(phase, _)| phase)
 }
 
 #[test]
@@ -130,6 +186,14 @@ fn bilingual_corpus() {
 #[test]
 fn player_requests() {
     for row in include_str!("../tests/evaluations/player-intents.tsv").lines() {
+        let (route, prompt) = row.split_once('\t').unwrap();
+        assert_eq!(suggest(prompt).unwrap_or("-"), route, "{prompt}");
+    }
+}
+
+#[test]
+fn field_requests() {
+    for row in include_str!("../tests/evaluations/field-requests.tsv").lines() {
         let (route, prompt) = row.split_once('\t').unwrap();
         assert_eq!(suggest(prompt).unwrap_or("-"), route, "{prompt}");
     }

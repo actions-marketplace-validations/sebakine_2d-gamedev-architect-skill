@@ -6,4 +6,4 @@ Trace one loop from input to outcome. Distinguish observed facts, assumptions an
 
 Create missing project docs only when requested or after confirming bootstrap scope. In `docs/GDD.md` record the observed goal, failure, retry and evidence. In `docs/ARCHITECTURE.md` identify ownership and event paths. Add a testable next task to a new `docs/ROADMAP.md`. For existing documents propose a small diff instead of replacing them. Keep code, imports and build configuration unchanged.
 
-Store confirmed values in docs/STATE.md within 30 lines. Leave unknowns undecided. Route to /pitch for an unclear loop, /plan for missing scope, or /review for existing contracts.
+For inspection alone, return findings in chat and stop. Persist confirmed values in docs/STATE.md only with explicit tracking approval (30 lines maximum). Leave unknowns undecided. Route to /pitch for an unclear loop, /plan for missing scope, or /review for existing contracts.

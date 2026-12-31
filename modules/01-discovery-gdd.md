@@ -44,4 +44,4 @@ For a requested design document, write in clear, human, explanatory yet technica
 - **Acceptance** — observable pass/fail scenarios, including a **negative acceptance test** for every gated action before its prerequisite is met (attempted action, unchanged state, observable rejection).
 - **Cost and cuts** — cadence (`jam`, `slice`, `milestone`, `maintenance`), hours, top risk experiment with fallback, and deferred features.
 
-Trace one win and one loss end-to-end without inventing mechanics. Present the proposed GDD and options to the user and **wait for explicit approval** before locking `Engine`, `Target`, `Genre`, `Loop`, `Slice` and `Language` in `docs/STATE.md` and advancing to `/plan`.
+Trace one win and one loss end-to-end without inventing mechanics. Present the proposed GDD and options to the user and **wait for explicit approval** before locking `Engine`, `Target`, `Genre`, `Loop`, `Slice` and `Language` and advancing to `/plan`. Persist decisions only with agreed tracking.

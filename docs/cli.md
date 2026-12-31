@@ -103,6 +103,10 @@ Review coverage manually. A self-review or a partial report can still exit 0. Ne
 
 The optional `--intent` flag (and the optional `intent` argument of MCP `gda_next`) matches a small bilingual phrase list with Spanish diacritic folding (for example `"¿Dónde quedamos?"` and `"donde quedamos"` both map to `/resume`). Give it a single task in quotes, up to 4096 UTF-8 bytes (`ROOT` defaults to `.` when omitted). It returns the inferred request and the phase allowed by project state. For example, a prototype request without an agreed loop leads to `/pitch`. Unknown, ambiguous or explicitly negated phrases return exit 2 (or an MCP error). Choose an explicit route in that case. Matching cannot interpret every negation or infer consent. The command only suggests a phase and never executes a request.
 
+When a single game is detected without saved state, `/resume` recovers context from the project in chat. `/juice`, `/ui` and `/level` start with inspection. Existing state gates and engine conflicts still take precedence. A plain `gda next` on an untracked game still suggests `/doctor`.
+
+An explicit read-only phrase at either end, such as “without edits” or “sin cambiar archivos”, adds `"read_only": true` to the CLI and MCP routing result. Keep this restriction when passing the original goal to the assistant. This flag is advisory. Its absence never grants write access. A HUD can be the subject of a visual review or small patch. For separate actions choose one phase first.
+
 ## PNG audit
 
 Run from the game root. Check `gda --help` for availability. The local Rust command reads one PNG at a time. It never edits assets or writes an index.

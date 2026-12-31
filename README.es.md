@@ -101,7 +101,7 @@ Por ejemplo, si al reiniciar cada moneda suma dos puntos, suele quedar un evento
 |---|---|---|
 | Tengo una idea de juego, ¿por dónde empiezo? | [`/pitch`](modules/01-discovery-gdd.md) | 2–3 opciones concretas, motor/arte con evidencia y compuerta de aprobación |
 | ¿Qué puedo terminar este fin de semana? | [`/plan`](modules/02-agile-roadmap.md) | Un hito jugable con recortes explícitos y criterios de aceptación |
-| ¿Dónde quedamos? | [`/resume`](modules/11-resume.md) | Decisiones guardadas en `STATE.md` y próxima prueba a correr |
+| ¿Dónde quedamos? | [`/resume`](modules/11-resume.md) | Decisiones guardadas o revisión del juego en modo de solo lectura y un próximo paso |
 | Mi personaje atraviesa las paredes | [`/debug`](modules/18-debug.md) | Reproducción de causa raíz, revisión de colisiones, arreglo mínimo y test |
 | Mis sprites se ven planos o tienen bordes blancos | [`/art`](modules/03-art-audio-spec.md) | Traductor visual a ajustes reales: alfa/halos, filtrado e iluminación |
 | Los golpes no tienen fuerza | [`/juice`](modules/05-game-feel-juice.md) | Hitstop, anticipación, cámara, sonido y respuesta de impacto |

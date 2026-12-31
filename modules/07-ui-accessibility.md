@@ -1,5 +1,7 @@
 # /ui — bind views to state changes
 
+For existing games without state, trace the relevant behavior first. Give advice in chat. Before implementation confirm the loop, scope and ownership from evidence and the user. Stop for structural decisions rather than guessing.
+
 Present screen transitions, focus order, event payloads and accessible alternatives in chat (write `docs/UI.md` when requested or locking UI specs). Model Title → Playing ↔ Paused and Playing → Results → Playing. Restore previous focus on dialog close. Block gameplay actions while modal input owns focus.
 
 Use a presenter per widget. Bind on mount, receive the current immutable snapshot once through a replaying subscription, update only on change and dispose on exit. Never query gameplay from Update, _process or the render loop. Example Web port and binding
